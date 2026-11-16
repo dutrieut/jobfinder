@@ -1,0 +1,381 @@
+import asyncio
+from datetime import UTC, datetime
+
+import pytest
+from fakes import FakeClient, answer_text
+from textual.widgets import DataTable, Input, Markdown, Select, SelectionList
+
+from jobfinder import LLMServiceConfig, cli, load_companies_config, load_config
+from jobfinder.commands import tui
+from jobfinder.commands.context import Context
+from jobfinder.scoring import ScorerSetupError, ScoreService
+from jobfinder.scoring.rubric import load_rubric
+from jobfinder.storage import StoredJob
+from jobfinder.storage.providers import SqliteStore
+from jobfinder.tui import JobFinderApp
+from jobfinder.tui.detail import job_markdown
+
+TAGS = {("greenhouse", "acme"): ["fintech"], ("greenhouse", "globex"): ["ai"]}
+
+
+def utc(*args: int) -> datetime:
+    return datetime(*args, tzinfo=UTC)
+
+
+@pytest.fixture
+def tui_store(tmp_path, make_job):
+    """A store with a scored Acme job, a scored Globex job and an unscored one."""
+    store = SqliteStore(tmp_path / "jobfinder.db")
+    asyncio.run(store.__aenter__())
+    jobs = [
+        make_job(
+            job_id="1",
+            title="Python Developer",
+            published_at=utc(2026, 8, 14),
+            description_md="## Role\n\n- Write **Python**",
+        ),
+        make_job(
+            job_id="2",
+            company="Globex",
+            company_slug="globex",
+            title="Go Engineer",
+            published_at=utc(2026, 9, 1),
+        ),
+        make_job(job_id="3", title="Rust Engineer", published_at=utc(2026, 7, 1)),
+    ]
+    asyncio.run(store.add_jobs(jobs))
+    payload = {"criteria": {"role_fit": {"justification": "good", "score": 2}}}
+    asyncio.run(store.put_score(jobs[0].uid, payload, value=80.0))
+    asyncio.run(store.put_score(jobs[1].uid, payload, value=40.0))
+    yield store
+    asyncio.run(store.__aexit__(None, None, None))
+
+
+def titles(app: JobFinderApp) -> list[str]:
+    table = app.query_one("#jobs", DataTable)
+    return [str(table.get_row_at(i)[3]) for i in range(table.row_count)]
+
+
+def run_app(store, scenario, scorer_factory=None):
+    async def main():
+        app = JobFinderApp(store, TAGS, scorer_factory)
+        async with app.run_test(size=(160, 40)) as pilot:
+            await pilot.pause()
+            await scenario(app, pilot)
+
+    asyncio.run(main())
+
+
+def test_lists_the_jobs_best_score_first(tui_store):
+    async def scenario(app, pilot):
+        assert titles(app) == ["Python Developer", "Go Engineer", "Rust Engineer"]
+        assert "3 of 3" in app.query_one("#count", Markdown).source
+
+    run_app(tui_store, scenario)
+
+
+def test_the_detail_shows_the_description_as_markdown(tui_store):
+    async def scenario(app, pilot):
+        source = app.query_one("#detail", Markdown).source
+        assert source.startswith("# Python Developer")
+        assert "Score 80/100" in source
+        assert r"- **role\_fit**: 2 — good" in source
+        assert "## Role" in source
+        assert "- Write **Python**" in source
+
+    run_app(tui_store, scenario)
+
+
+def test_moving_the_cursor_changes_the_detail(tui_store):
+    async def scenario(app, pilot):
+        await pilot.press("down")
+        await pilot.pause()
+        assert app.query_one("#detail", Markdown).source.startswith("# Go Engineer")
+
+    run_app(tui_store, scenario)
+
+
+def test_the_search_box_filters_the_jobs(tui_store):
+    async def scenario(app, pilot):
+        await pilot.press("/", *"engineer")
+        await pilot.pause()
+        assert titles(app) == ["Go Engineer", "Rust Engineer"]
+
+    run_app(tui_store, scenario)
+
+
+def test_the_filters_and_the_sectors_narrow_the_list(tui_store):
+    async def scenario(app, pilot):
+        app.query_one("#scored", Select).value = False
+        await pilot.pause()
+        assert titles(app) == ["Rust Engineer"]
+
+        app.query_one("#scored", Select).clear()
+        app.query_one("#tags", SelectionList).select("ai")
+        await pilot.pause()
+        assert titles(app) == ["Go Engineer"]
+
+        app.query_one("#tags", SelectionList).deselect_all()
+        app.query_one("#min_score", Input).value = "50"
+        await pilot.pause()
+        assert titles(app) == ["Python Developer"]
+
+        app.query_one("#min_score", Input).value = ""
+        app.query_one("#sort", Select).value = "published"
+        await pilot.pause()
+        assert titles(app) == ["Go Engineer", "Python Developer", "Rust Engineer"]
+
+    run_app(tui_store, scenario)
+
+
+def test_like_and_applied_are_stored_and_toggled(tui_store):
+    async def scenario(app, pilot):
+        await pilot.press("l", "a")
+        await pilot.pause()
+        [first] = await tui_store.list_jobs_with_scores("greenhouse:acme:1")
+        assert first.liked_at and first.applied_at
+        table = app.query_one("#jobs", DataTable)
+        assert (str(table.get_row_at(0)[0]), str(table.get_row_at(0)[1])) == ("♥", "✓")
+
+        await pilot.press("l")
+        await pilot.pause()
+        [first] = await tui_store.list_jobs_with_scores("greenhouse:acme:1")
+        assert first.liked_at is None and first.applied_at
+
+    run_app(tui_store, scenario)
+
+
+def test_open_launches_the_browser(tui_store, monkeypatch):
+    opened = []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+
+    async def scenario(app, pilot):
+        await pilot.press("o")
+        assert opened == ["https://example.com/jobs/1"]
+
+    run_app(tui_store, scenario)
+
+
+def test_job_markdown_shows_the_description_as_it_is_stored(make_job):
+    stored = StoredJob(job=make_job(description_md="Plain *text*"), score=None)
+
+    text = job_markdown(stored, ["fintech"])
+
+    assert "Not scored" in text
+    assert "Sectors: fintech" in text
+    assert text.endswith("## Description\n\nPlain *text*")
+
+
+def test_job_markdown_of_a_job_without_description(make_job):
+    stored = StoredJob(job=make_job(description_md=None), score=None)
+
+    assert job_markdown(stored).endswith("## Description\n\n(no description)")
+
+
+def test_the_tui_command_is_registered_and_builds_the_app(monkeypatch, config_file):
+    built = []
+
+    class FakeApp:
+        def __init__(self, store, company_tags, scorer_factory=None):
+            built.append((store, company_tags, scorer_factory))
+
+        async def run_async(self):
+            built.append("ran")
+
+    monkeypatch.setattr("jobfinder.tui.JobFinderApp", FakeApp)
+    args = cli.build_parser().parse_args(["tui"])
+
+    asyncio.run(
+        args.handler(
+            Context(args, load_config(None), load_companies_config(None), "the-store")
+        )
+    )
+
+    assert args.handler is tui.run
+    assert built[0][0] == "the-store"
+    assert built[0][1][("greenhouse", "acme")] == []
+    assert callable(built[0][2])
+    assert built[1] == "ran"
+
+
+def test_the_tui_command_builds_a_scorer_from_the_user_files(
+    monkeypatch, config_file, user_config_dir
+):
+    built = []
+
+    class FakeApp:
+        def __init__(self, store, company_tags, scorer_factory=None):
+            built.append(scorer_factory)
+
+        async def run_async(self):
+            pass
+
+    monkeypatch.setattr("jobfinder.tui.JobFinderApp", FakeApp)
+    monkeypatch.setattr("jobfinder.commands.tui.build_scorer", lambda **kwargs: kwargs)
+    args = cli.build_parser().parse_args(["tui"])
+    config = load_config(None)
+    asyncio.run(
+        args.handler(Context(args, config, load_companies_config(None), "the-store"))
+    )
+
+    scorer = built[0]()  # one scorer per run
+
+    assert scorer == {
+        "config": config,
+        "store": "the-store",
+        "rubric_path": user_config_dir / "matching.yaml",
+        "user_profile_path": user_config_dir / "profile.md",
+    }
+
+
+def test_the_logo_is_shown_at_the_top(tui_store):
+    async def scenario(app, pilot):
+        banner = app.query_one("#banner")
+        assert banner.size.height == 3
+        assert "watch the job boards" in str(banner.render())
+
+    run_app(tui_store, scenario)
+
+
+# ---------------------------------------------------------------------
+# Scoring
+# ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def scorer_factory(tui_store, rubric_path, profile_path):
+    def factory() -> ScoreService:
+        return ScoreService(
+            config=LLMServiceConfig(max_async_requests=2),
+            client=FakeClient(answer_text({"role_fit": 1})),
+            store=tui_store,
+            rubric=load_rubric(rubric_path),
+            user_profile=profile_path.read_text(encoding="utf-8"),
+        )
+
+    return factory
+
+
+async def wait_for_scoring(app, pilot) -> None:
+    """Waits for the run to end and for the poll to notice it."""
+    for _ in range(100):
+        await pilot.pause(0.1)
+        finished = app._runner.status().finished_at
+        if finished is not None and finished == app._seen_finish:
+            return
+    raise AssertionError("the scoring did not end")
+
+
+async def score_of(store, uid: str):
+    [stored] = await store.list_jobs_with_scores(uid)
+    return stored.score
+
+
+def test_s_scores_the_selected_job_only(tui_store, scorer_factory):
+    async def scenario(app, pilot):
+        await pilot.press("down", "down")  # the unscored Rust job
+        await pilot.press("s")
+        await pilot.pause(0.1)
+        await wait_for_scoring(app, pilot)
+
+        assert await score_of(tui_store, "greenhouse:acme:3") is not None
+        assert (
+            await score_of(tui_store, "greenhouse:globex:2") is not None
+        )  # already was
+        table = app.query_one("#jobs", DataTable)
+        assert str(table.get_row_at(2)[2]) not in ("–", "")  # now shows a score
+
+    run_app(tui_store, scenario, scorer_factory)
+
+
+def test_capital_s_is_no_longer_bound(tui_store, scorer_factory):
+    async def scenario(app, pilot):
+        await pilot.press("S")
+        await pilot.pause(0.1)
+
+        assert not app._runner.running
+        assert await score_of(tui_store, "greenhouse:acme:3") is None
+
+    run_app(tui_store, scenario, scorer_factory)
+
+
+def test_the_progress_is_shown_while_scoring(tui_store):
+    class Gate:
+        def __init__(self):
+            self.release = asyncio.Event()
+
+        async def score(self, uid=None, on_progress=None):
+            on_progress(2, 5)
+            await self.release.wait()
+
+    gate = Gate()
+
+    async def scenario(app, pilot):
+        await pilot.press("s")
+        await pilot.pause(0.7)  # one poll
+        assert "Scoring… 2/5" in str(app.query_one("#scoring").render())
+
+        await pilot.press("s")  # a second run is refused
+        gate.release.set()
+        await wait_for_scoring(app, pilot)
+        assert str(app.query_one("#scoring").render()).strip() == ""
+
+    run_app(tui_store, scenario, lambda: gate)
+
+
+def test_x_cancels_the_run(tui_store):
+    class Forever:
+        async def score(self, uid=None, on_progress=None):
+            await asyncio.Event().wait()
+
+    async def scenario(app, pilot):
+        await pilot.press("s")
+        await pilot.pause(0.1)
+        assert app._runner.running
+
+        await pilot.press("x")
+        await pilot.pause(0.1)
+
+        assert not app._runner.running
+        assert app._runner.status().error == "cancelled"
+
+    run_app(tui_store, scenario, Forever)
+
+
+def test_a_scorer_that_cannot_be_built_reports_what_to_fix(tui_store):
+    def factory():
+        raise ScorerSetupError("- profile not found: /x/profile.md")
+
+    async def scenario(app, pilot):
+        await pilot.press("s")
+        await wait_for_scoring(app, pilot)
+
+        assert app._runner.status().error == "- profile not found: /x/profile.md"
+        assert titles(app)
+
+    run_app(tui_store, scenario, factory)
+
+
+def test_a_failed_run_does_not_crash_the_app(tui_store):
+    class Broken:
+        async def score(self, uid=None, on_progress=None):
+            raise RuntimeError("no key")
+
+    async def scenario(app, pilot):
+        await pilot.press("s")
+        await wait_for_scoring(app, pilot)
+
+        assert app._runner.status().error == "RuntimeError: no key"
+        assert titles(app)  # the list is still there
+
+    run_app(tui_store, scenario, Broken)
+
+
+def test_without_a_scorer_the_keys_only_say_it_is_unavailable(tui_store):
+    async def scenario(app, pilot):
+        await pilot.press("s", "x")
+        await pilot.pause()
+
+        assert titles(app)
+
+    run_app(tui_store, scenario)

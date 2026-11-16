@@ -1,0 +1,69 @@
+# Your settings. Everything in this file is OPTIONAL: jobfinder has its own
+# (src/jobfinder/defaults/config.yaml in the sources), and the keys you write
+# here replace the built-in ones, nothing else.
+#
+# How your file combines with the built-in one
+#   * mappings are merged key by key: `http: {timeout_s: 40}` changes the
+#     timeout and keeps every other http setting;
+#   * lists are REPLACED as a whole: `locations: [Lyon]` means Lyon only, the
+#     built-in Paris is gone;
+#   * an unknown key or an invalid value stops jobfinder at startup with a
+#     message that names the key, so a typo cannot go unnoticed;
+#   * secrets (API keys) never go here: they are read from environment
+#     variables.
+#
+# Uncomment and edit what you want to change.
+
+# ---------------------------------------------------------------------------
+# What to look for
+# ---------------------------------------------------------------------------
+# The section nearly everybody edits, so it is the only one active below. The
+# example is a backend engineer who wants a job around Paris, or remote.
+#
+# A posting is kept when ALL of these hold:
+#   * its location contains one of `locations`;
+#   * its title contains one of `title_keywords`;
+#   * its title contains none of `exclude_keywords`.
+#
+# Matching is case-insensitive and on whole words: `Go` matches "Go Developer"
+# but not "Django". Accents are NOT ignored: write both `Ile-de-France` and
+# `Île-de-France`, job boards use both. A posting without a location or without
+# a title is never kept.
+#
+# With the lists below, a "Senior Backend Engineer" in "Paris, France" is kept,
+# a "Backend Intern" is not (exclude_keywords), and neither is a "Backend
+# Engineer" in "Berlin" (locations).
+search:
+  locations: [ Paris, Ile-de-France, Île-de-France, Remote ]
+  title_keywords: [ Backend, Back-end, Software Engineer, Python, Go, Golang ]
+  exclude_keywords: [ Intern, Internship, Stage, Sales, Manager ]
+
+# ---------------------------------------------------------------------------
+# Which LLM scores the postings
+# ---------------------------------------------------------------------------
+# By default a free OpenRouter model is used, and the key is read from the
+# OPENROUTER_API_KEY environment variable. Free models are rate limited: if
+# scoring fails often, send fewer requests at once. For a stronger model, name
+# it as OpenRouter does (see openrouter.ai/models). If your key lives in
+# another variable, say which one.
+#
+# llm:
+#   client:
+#     model: <provider>/<model>
+#     api_key_name: MY_OPENROUTER_KEY
+#   service:
+#     max_async_requests: 2
+
+# ---------------------------------------------------------------------------
+# Network
+# ---------------------------------------------------------------------------
+# On a slow or shared connection, if `jobfinder search` reports several
+# companies as failed, wait longer for each request and ask for fewer at once.
+# Failed requests are retried with an exponential backoff (the `retry` keys).
+#
+# http:
+#   timeout_s: 40
+#   max_async_requests: 3
+
+# The `ats` list (the endpoint of each supported job board) and `storage` are
+# not meant to be changed.

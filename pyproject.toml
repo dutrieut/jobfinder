@@ -1,0 +1,77 @@
+[project]
+name = "jobfinder"
+version = "0.1.0"
+description = "Watch the job boards of the companies you care about and score the postings against your profile with an LLM"
+readme = "README.md"
+requires-python = ">=3.13"
+keywords = ["jobs", "ats", "greenhouse", "lever", "ashby", "llm", "tui"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business",
+]
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "httpx>=0.28.1",
+    "httpx-retries>=0.6.0",
+    "openai>=3.29.0",
+    "platformdirs>=4.14.5",
+    "pydantic>=2.14.0",
+    "pyyaml>=6.0.3",
+    "textual>=8.2.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.16.10",
+    "mypy>=2.4.1",
+    "types-pyyaml>=6.0.12.20261113",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jobfinder"]
+
+[tool.uv]
+package = true
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E", "F",   # erreurs de style et erreurs réelles (pyflakes)
+    "W",        # avertissements pycodestyle
+    "I",        # tri des imports (isort)
+    "UP",       # modernise la syntaxe (ex. Optional[X] → X | None)
+    "B",        # pièges courants (flake8-bugbear)
+    "SIM",      # simplifications de code
+    "C4",       # comprehensions plus idiomatiques
+    "TID",      # imports absolus uniquement (jobfinder.x, jamais .x)
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.format]
+quote-style = "double"
+
+[project.scripts]
+jobfinder = "jobfinder.cli:main"
+
+[project.urls]
+Repository = "https://github.com/dutrieut/jobfinder"
+
+[tool.mypy]
+python_version = "3.13"
+files = ["src"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true

@@ -1,0 +1,41 @@
+# Your scoring rubric: HOW the LLM judges a posting. Everything in this file is
+# OPTIONAL, `score` uses the built-in rubric (src/jobfinder/defaults/matching.yaml
+# in the sources) and the keys you write here replace the built-in ones,
+# nothing else.
+#
+# How your file combines with the built-in one
+#   * mappings are merged key by key, so naming one criterion, or one level of
+#     one scale, is enough;
+#   * texts and lists (`knockouts`) are replaced as a whole: write all the
+#     knockouts you want to keep;
+#   * the criteria and the knockouts themselves are fixed by the application
+#     (scoring/llm_answer.py): you can change their weights, questions and
+#     scales, not add or remove one;
+#   * an unknown key or an invalid value is reported when you score, with the
+#     name of the key.
+#
+# Uncomment and edit what you want to change.
+
+# ---------------------------------------------------------------------------
+# A real use case
+# ---------------------------------------------------------------------------
+# You are a mid-level engineer. The salary matters little to you, but you do
+# not want to be sent postings that ask for much more experience than you have,
+# and you want the justifications in English.
+#
+# The score of a posting is the average of the criteria weighted by `weight`,
+# so only the proportions count: with the weights below, the salary counts for
+# half of what it did and everything else is unchanged.
+#
+# version: 2
+# output_language: English
+#
+# criteria:
+#   compensation:
+#     weight: 0.5
+#   seniority_fit:
+#     scale:
+#       1: Noticeably off, a gap of three years or more.
+#
+# Bump `version` with every change. Scores are also computed again whenever the
+# content of the rubric changes, so old and new scores are never mixed.

@@ -1,0 +1,83 @@
+import hashlib
+import json
+from dataclasses import asdict, dataclass
+from datetime import datetime
+from typing import Any, Self
+
+
+@dataclass(frozen=True, slots=True)
+class Target:
+    """A company listed on an ATS"""
+
+    ats: str
+    name: str
+    slug: str
+    endpoint: str
+
+    @property
+    def url(self) -> str:
+        return self.endpoint.format(slug=self.slug)
+
+
+@dataclass(frozen=True, slots=True)
+class Job:
+    ats: str
+    company: str
+    company_slug: str
+    job_id: str
+    title: str | None = None
+    location: str | None = None
+    url: str | None = None
+    description_md: str | None = None
+    published_at: datetime | None = None
+    updated_at: datetime | None = None
+    salary: Any | None = None
+
+    @property
+    def uid(self) -> str:
+        return f"{self.ats}:{self.company_slug}:{self.job_id}"
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        data = data.copy()
+        data.pop("uid", None)
+
+        for field in ("published_at", "updated_at"):
+            value = data.get(field)
+            if value is not None:
+                data[field] = datetime.fromisoformat(value)
+
+        return cls(**data)
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        for field in ("published_at", "updated_at"):
+            if data[field] is not None:
+                data[field] = data[field].isoformat()
+        return {"uid": self.uid, **{k: v for k, v in data.items() if v is not None}}
+
+    def to_json(
+        self,
+        ensure_ascii: bool = False,
+        indent: int | None = 2,
+        separators: tuple[str, str] | None = None,
+        sort_keys: bool = False,
+    ) -> str:
+        return json.dumps(
+            self.to_dict(),
+            ensure_ascii=ensure_ascii,
+            indent=indent,
+            separators=separators,
+            sort_keys=sort_keys,
+        )
+
+    def __repr__(self) -> str:
+        return f"Job<{self.uid}>"
+
+    def content_hash(self) -> str:
+        # the formatting of the description is not what the scoring reads
+        content = {k: v for k, v in self.to_dict().items() if k != "description_md"}
+        canonical = json.dumps(
+            content, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+        )
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

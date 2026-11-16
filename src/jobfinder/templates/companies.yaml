@@ -1,0 +1,44 @@
+# Your companies. Everything in this file is OPTIONAL: jobfinder already knows
+# about 180 companies (src/jobfinder/defaults/companies.yaml in the sources),
+# and the ones you write here are ADDED to them.
+#
+# Companies are grouped by the job board (ATS) that hosts their postings:
+# greenhouse, lever or ashbyhq. For each one you give:
+#   * name  what the dashboard shows;
+#   * slug  the identifier of the company on the job board. Open the careers
+#           page of the company and look at the URL of its board, for example
+#           boards.greenhouse.io/<slug>, jobs.lever.co/<slug> or
+#           jobs.ashbyhq.com/<slug>;
+#   * tags  optional sectors, listed in the "Sectors" filter of the dashboard.
+#
+# Uncomment and edit what you want to add.
+
+# ---------------------------------------------------------------------------
+# A real use case
+# ---------------------------------------------------------------------------
+# You want to follow "Acme Robotics" (a made-up company, replace it with yours)
+# which publishes on Greenhouse at boards.greenhouse.io/acmerobotics, and a
+# small startup that uses Lever. You also want Adyen, which is already built
+# in, filed under your own sectors.
+#
+# ats:
+#   greenhouse:
+#   - name: Acme Robotics
+#     slug: acmerobotics
+#     tags: [ robotics, hardware ]
+#   - name: Adyen
+#     slug: adyen
+#     tags: [ fintech, payments, netherlands ]
+#   lever:
+#   - name: Qux Labs
+#     slug: quxlabs
+#
+# Good to know
+#   * a company with the same slug under the same ATS replaces the built-in
+#     one, which is how you change its name or its sectors (Adyen above);
+#   * a built-in company cannot be removed from here; to look at a single
+#     company, run `jobfinder search --company <slug>`;
+#   * a slug that does not exist on the job board only makes that company fail
+#     with an HTTP error, the others are searched normally;
+#   * `jobfinder search --dry-run` shows what a new company would bring,
+#     without writing anything.

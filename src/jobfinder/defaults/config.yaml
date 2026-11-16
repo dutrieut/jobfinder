@@ -1,0 +1,27 @@
+search:
+  locations: [ Paris ]
+  title_keywords: [ Software Engineer ]
+  exclude_keywords: []
+http:
+  timeout_s: 20
+  max_async_requests: 5
+  retry:
+    number: 5
+    backoff_factor: 1.0
+    respect_retry_after_header: true
+    status_forcelist: [ 429, 500, 502, 503, 504 ]
+storage:
+  type: sqlite
+llm:
+  client:
+    provider: openrouter
+    model: nvidia/nemotron-3.5-lightning:free
+  service:
+    max_async_requests: 5
+ats:
+- name: greenhouse
+  endpoint: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
+- name: ashbyhq
+  endpoint: https://api.ashbyhq.com/posting-api/job-board/{slug}
+- name: lever
+  endpoint: https://api.lever.co/v0/postings/{slug}

@@ -1,0 +1,629 @@
+import asyncio
+from datetime import UTC, datetime
+
+import httpx
+import pytest
+
+from jobfinder import CompaniesConfig, Config, adapters
+from jobfinder.search import SearchService
+
+GREENHOUSE_ENDPOINT = "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
+LEVER_ENDPOINT = "https://api.lever.co/v0/postings/{slug}"
+
+
+class FakeBoards:
+    """Fake ATS servers: maps a URL (without query) to a status and a JSON payload."""
+
+    def __init__(self):
+        self.responses: dict[str, tuple[int, object]] = {}
+        self.requests: list[httpx.Request] = []
+
+    def add(self, url: str, payload, status: int = 200) -> None:
+        self.responses[url] = (status, payload)
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        status, payload = self.responses[str(request.url.copy_with(query=None))]
+        return httpx.Response(status, json=payload)
+
+    @property
+    def requested_urls(self) -> list[str]:
+        return sorted(str(r.url.copy_with(query=None)) for r in self.requests)
+
+
+@pytest.fixture
+def boards(monkeypatch, load_fixture):
+    fake = FakeBoards()
+    fake.add(
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+        load_fixture("greenhouse/mixed_locations.json"),
+    )
+    monkeypatch.setattr(
+        "jobfinder.search.service.build_session",
+        lambda config: httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)),
+    )
+    return fake
+
+
+@pytest.fixture
+def config(valid_config_data) -> Config:
+    valid_config_data["search"]["title_keywords"] = ["job"]
+    return Config.model_validate(valid_config_data)
+
+
+@pytest.fixture
+def companies_config() -> CompaniesConfig:
+    return CompaniesConfig.model_validate(
+        {"ats": {"greenhouse": [{"name": "Acme", "slug": "acme"}]}}
+    )
+
+
+@pytest.fixture
+def make_service(config, companies_config, store):
+    def _make(
+        config=config,
+        companies_config=companies_config,
+        ats_name=None,
+        company_slug=None,
+        dry_run=False,
+        store=store,
+    ) -> SearchService:
+        return SearchService(
+            config=config,
+            companies_config=companies_config,
+            store=store,
+            ats_name=ats_name,
+            company_slug=company_slug,
+            dry_run=dry_run,
+        )
+
+    return _make
+
+
+def search(service: SearchService) -> None:
+    asyncio.run(service.search())
+
+
+def stored_uids(store) -> list[str]:
+    return sorted(asyncio.run(store.list_job_uids()))
+
+
+def config_with(valid_config_data, **search_overrides) -> Config:
+    valid_config_data["search"].update(search_overrides)
+    return Config.model_validate(valid_config_data)
+
+
+# ---------------------------------------------------------------------
+# Saving
+# ---------------------------------------------------------------------
+
+
+def test_search_saves_the_jobs_matching_the_location(boards, make_service, store):
+    search(make_service())
+
+    # Both "Paris" and "London" are configured locations
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+def test_search_ignores_jobs_outside_the_configured_locations(
+    boards, make_service, store, valid_config_data
+):
+    config = config_with(valid_config_data, locations=["Paris"], title_keywords=["job"])
+
+    search(make_service(config=config))
+
+    assert stored_uids(store) == ["greenhouse:acme:123"]
+
+
+def test_saved_payload_is_the_parsed_job(boards, make_service, store):
+    search(make_service())
+
+    job = asyncio.run(store.get_job("greenhouse:acme:123"))
+    assert job.title == "Paris job"
+    assert job.company == "Acme"
+    assert job.description_md == "One"
+
+
+def test_search_requests_the_adapter_params(boards, make_service):
+    search(make_service())
+
+    [request] = boards.requests
+    assert request.url.params["content"] == "true"
+
+
+def test_search_twice_does_not_duplicate_jobs(boards, make_service, store):
+    search(make_service())
+    search(make_service())
+
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+def test_dry_run_saves_nothing(boards, make_service, store):
+    search(make_service(dry_run=True))
+
+    assert stored_uids(store) == []
+
+
+# ---------------------------------------------------------------------
+# Filtering
+# ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("location", "title", "kept"),
+    [
+        ("Paris, France", "Backend job", True),
+        ("PARIS", "Backend job", True),
+        ("Greater Paris Area", "Backend job", True),
+        ("Parisian suburbs", "Backend job", False),
+        ("Berlin", "Backend job", False),
+        ("Paris", "Backend jobs", False),
+        ("Paris", "JOB", True),
+        ("Paris", "Sales", False),
+    ],
+)
+def test_filter_matches_whole_words_case_insensitively(
+    boards, make_service, store, valid_config_data, location, title, kept
+):
+    boards.add(
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+        {"jobs": [{"id": 1, "title": title, "location": {"name": location}}]},
+    )
+    config = config_with(valid_config_data, locations=["Paris"], title_keywords=["job"])
+
+    search(make_service(config=config))
+
+    assert stored_uids(store) == (["greenhouse:acme:1"] if kept else [])
+
+
+def test_filter_escapes_regex_characters_of_the_terms(
+    boards, make_service, store, valid_config_data
+):
+    boards.add(
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+        {
+            "jobs": [
+                {"id": 1, "title": "C++ job", "location": {"name": "Paris"}},
+                {"id": 2, "title": "C job", "location": {"name": "Paris"}},
+            ]
+        },
+    )
+    config = config_with(valid_config_data, title_keywords=["C++"])
+
+    search(make_service(config=config))
+
+    assert stored_uids(store) == ["greenhouse:acme:1"]
+
+
+# ---------------------------------------------------------------------
+# Targets
+# ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def multi_config(valid_config_data) -> Config:
+    valid_config_data["search"]["title_keywords"] = ["job"]
+    valid_config_data["ats"] = [
+        {"name": "greenhouse", "endpoint": GREENHOUSE_ENDPOINT},
+        {"name": "lever", "endpoint": LEVER_ENDPOINT},
+        {"name": "unknown-ats", "endpoint": "https://example.com/{slug}"},
+    ]
+    return Config.model_validate(valid_config_data)
+
+
+@pytest.fixture
+def multi_companies() -> CompaniesConfig:
+    return CompaniesConfig.model_validate(
+        {
+            "ats": {
+                "greenhouse": [
+                    {"name": "Acme", "slug": "acme"},
+                    {"name": "Globex", "slug": "globex"},
+                ],
+                "lever": [{"name": "Initech", "slug": "initech"}],
+                "unknown-ats": [{"name": "Nobody", "slug": "nobody"}],
+            }
+        }
+    )
+
+
+@pytest.fixture
+def multi_boards(boards):
+    boards.add("https://boards-api.greenhouse.io/v1/boards/globex/jobs", {"jobs": []})
+    boards.add("https://api.lever.co/v0/postings/initech", [])
+    return boards
+
+
+def test_search_requests_every_company_of_supported_ats(
+    multi_boards, make_service, multi_config, multi_companies
+):
+    search(make_service(config=multi_config, companies_config=multi_companies))
+
+    assert multi_boards.requested_urls == [
+        "https://api.lever.co/v0/postings/initech",
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+        "https://boards-api.greenhouse.io/v1/boards/globex/jobs",
+    ]
+
+
+def test_search_can_be_restricted_to_one_ats(
+    multi_boards, make_service, multi_config, multi_companies
+):
+    search(
+        make_service(
+            config=multi_config, companies_config=multi_companies, ats_name="lever"
+        )
+    )
+
+    assert multi_boards.requested_urls == ["https://api.lever.co/v0/postings/initech"]
+
+
+def test_search_can_be_restricted_to_one_company(
+    multi_boards, make_service, multi_config, multi_companies
+):
+    search(
+        make_service(
+            config=multi_config, companies_config=multi_companies, company_slug="globex"
+        )
+    )
+
+    assert multi_boards.requested_urls == [
+        "https://boards-api.greenhouse.io/v1/boards/globex/jobs"
+    ]
+
+
+# ---------------------------------------------------------------------
+# Expired jobs
+# ---------------------------------------------------------------------
+
+
+def test_job_removed_from_the_board_is_deleted_from_storage(
+    boards, make_service, store, load_fixture
+):
+    search(make_service())
+    boards.add(
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+        {"jobs": [load_fixture("greenhouse/mixed_locations.json")["jobs"][0]]},
+    )
+
+    search(make_service())
+
+    assert stored_uids(store) == ["greenhouse:acme:123"]
+
+
+def test_expired_jobs_are_kept_when_searching_a_single_company(
+    boards, make_service, store
+):
+    search(make_service())
+    boards.add("https://boards-api.greenhouse.io/v1/boards/acme/jobs", {"jobs": []})
+
+    search(make_service(company_slug="acme"))
+
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+def test_expired_jobs_are_kept_on_dry_run(boards, make_service, store):
+    search(make_service())
+    boards.add("https://boards-api.greenhouse.io/v1/boards/acme/jobs", {"jobs": []})
+
+    search(make_service(dry_run=True))
+
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+def test_company_answering_an_http_error_does_not_stop_the_others(
+    multi_boards, make_service, multi_config, multi_companies, store
+):
+    multi_boards.add("https://boards-api.greenhouse.io/v1/boards/globex/jobs", {}, 500)
+
+    search(make_service(config=multi_config, companies_config=multi_companies))
+
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+def test_company_with_an_unparsable_payload_does_not_stop_the_others(
+    multi_boards, make_service, multi_config, multi_companies, store
+):
+    multi_boards.add(
+        "https://boards-api.greenhouse.io/v1/boards/globex/jobs",
+        {"jobs": [{"title": "job without id"}]},
+    )
+
+    search(make_service(config=multi_config, companies_config=multi_companies))
+
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+def test_company_with_a_null_location_does_not_stop_the_others(
+    multi_boards, make_service, multi_config, multi_companies, store
+):
+    multi_boards.add(
+        "https://boards-api.greenhouse.io/v1/boards/globex/jobs",
+        {"jobs": [{"id": 1, "title": "job", "location": None}]},
+    )
+
+    search(make_service(config=multi_config, companies_config=multi_companies))
+
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+# ---------------------------------------------------------------------
+# Use of the store
+# ---------------------------------------------------------------------
+
+WRITES = {"add_jobs", "delete_jobs", "put_score"}
+
+
+def test_new_jobs_are_added_in_a_single_call_in_the_order_received(
+    boards, make_service, recording_store
+):
+    search(make_service(store=recording_store))
+
+    [(args, kwargs)] = recording_store.calls_to("add_jobs")
+    jobs = args[0] if args else kwargs["jobs"]
+    assert [job.uid for job in jobs] == ["greenhouse:acme:123", "greenhouse:acme:456"]
+
+
+def test_search_returns_the_new_jobs(boards, make_service):
+    first = asyncio.run(make_service().search())
+    second = asyncio.run(make_service().search())
+
+    assert [job.uid for job in first] == ["greenhouse:acme:123", "greenhouse:acme:456"]
+    assert second == []
+
+
+def test_dry_run_does_not_write_to_the_store(boards, make_service, recording_store):
+    search(make_service(dry_run=True, store=recording_store))
+
+    assert not WRITES & set(recording_store.names())
+
+
+def test_expired_jobs_are_deleted_in_a_single_call(
+    boards, make_service, recording_store, load_fixture
+):
+    search(make_service(store=recording_store))
+    boards.add(
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+        {"jobs": [load_fixture("greenhouse/mixed_locations.json")["jobs"][0]]},
+    )
+    recording_store.calls.clear()
+
+    search(make_service(store=recording_store))
+
+    [(args, kwargs)] = recording_store.calls_to("delete_jobs")
+    uids = args[0] if args else kwargs["uids"]
+    assert set(uids) == {"greenhouse:acme:456"}
+
+
+def test_stored_jobs_are_loaded_once_to_clean(boards, make_service, recording_store):
+    search(make_service(store=recording_store))
+    recording_store.calls.clear()
+
+    search(make_service(store=recording_store))
+
+    assert recording_store.names().count("list_jobs_with_scores") == 1
+    assert not {"get_job", "top_scored"} & set(recording_store.names())
+
+
+def test_targeted_search_does_not_delete_anything(
+    boards, make_service, recording_store
+):
+    search(make_service(store=recording_store))
+    boards.add("https://boards-api.greenhouse.io/v1/boards/acme/jobs", {"jobs": []})
+    recording_store.calls.clear()
+
+    search(make_service(company_slug="acme", store=recording_store))
+
+    assert "delete_jobs" not in recording_store.names()
+
+
+# ---------------------------------------------------------------------
+# Liked and applied jobs that left the board
+# ---------------------------------------------------------------------
+
+BOARD = "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
+GONE = "greenhouse:acme:456"
+KEPT = "greenhouse:acme:123"
+
+
+@pytest.fixture
+def only_first_job(boards, load_fixture):
+    """Makes the board list only the first job (`KEPT`) from now on."""
+
+    def remove() -> None:
+        boards.add(
+            BOARD,
+            {"jobs": [load_fixture("greenhouse/mixed_locations.json")["jobs"][0]]},
+        )
+
+    return remove
+
+
+def entry(store, uid: str):
+    return asyncio.run(store.list_jobs_with_scores(uid))[0]
+
+
+def mark(store, uid: str, kind: str) -> None:
+    now = datetime.now(UTC)
+    asyncio.run(getattr(store, f"set_{kind}")(uid, now))
+
+
+@pytest.mark.parametrize("kind", ["liked", "applied"])
+def test_marked_job_removed_from_the_board_is_expired_not_deleted(
+    make_service, store, only_first_job, kind
+):
+    search(make_service(store=store))
+    mark(store, GONE, kind)
+    only_first_job()
+
+    search(make_service(store=store))
+
+    assert stored_uids(store) == [KEPT, GONE]
+    assert entry(store, GONE).expired_at is not None
+    assert entry(store, KEPT).expired_at is None
+
+
+def test_unmarked_job_removed_from_the_board_is_still_deleted(
+    make_service, store, only_first_job
+):
+    search(make_service(store=store))
+    only_first_job()
+
+    search(make_service(store=store))
+
+    assert stored_uids(store) == [KEPT]
+
+
+def test_the_expiration_date_is_not_renewed_by_later_searches(
+    make_service, store, only_first_job
+):
+    search(make_service(store=store))
+    mark(store, GONE, "liked")
+    only_first_job()
+    search(make_service(store=store))
+    first = entry(store, GONE).expired_at
+
+    search(make_service(store=store))
+
+    assert entry(store, GONE).expired_at == first
+
+
+def test_expired_job_listed_again_is_restored(
+    boards, make_service, store, only_first_job, load_fixture
+):
+    search(make_service(store=store))
+    mark(store, GONE, "liked")
+    only_first_job()
+    search(make_service(store=store))
+    boards.add(BOARD, load_fixture("greenhouse/mixed_locations.json"))
+
+    search(make_service(store=store))
+
+    restored = entry(store, GONE)
+    assert restored.expired_at is None
+    assert restored.liked_at is not None
+
+
+def test_expired_job_whose_marks_were_removed_is_deleted(
+    make_service, store, only_first_job
+):
+    search(make_service(store=store))
+    mark(store, GONE, "liked")
+    only_first_job()
+    search(make_service(store=store))
+    asyncio.run(store.set_liked(GONE, None))
+
+    search(make_service(store=store))
+
+    assert stored_uids(store) == [KEPT]
+
+
+def test_dry_run_does_not_expire_nor_restore(
+    boards, make_service, store, only_first_job, load_fixture
+):
+    search(make_service(store=store))
+    mark(store, GONE, "liked")
+    only_first_job()
+
+    search(make_service(store=store, dry_run=True))
+    assert entry(store, GONE).expired_at is None
+
+    search(make_service(store=store))
+    boards.add(BOARD, load_fixture("greenhouse/mixed_locations.json"))
+    search(make_service(store=store, dry_run=True))
+    assert entry(store, GONE).expired_at is not None
+
+
+def test_targeted_search_restores_but_does_not_expire(
+    boards, make_service, store, only_first_job, load_fixture
+):
+    search(make_service(store=store))
+    mark(store, GONE, "liked")
+    only_first_job()
+
+    search(make_service(store=store, company_slug="acme"))
+    assert entry(store, GONE).expired_at is None
+
+    search(make_service(store=store))
+    boards.add(BOARD, load_fixture("greenhouse/mixed_locations.json"))
+    search(make_service(store=store, company_slug="acme"))
+    assert entry(store, GONE).expired_at is None
+
+
+def test_failing_company_leaves_marked_jobs_alone(boards, make_service, store):
+    search(make_service(store=store))
+    mark(store, GONE, "liked")
+    boards.add(BOARD, {}, status=500)
+
+    search(make_service(store=store))
+
+    assert stored_uids(store) == [KEPT, GONE]
+    assert entry(store, GONE).expired_at is None
+
+
+# ---------------------------------------------------------------------
+# Descriptions
+# ---------------------------------------------------------------------
+
+
+def test_the_description_is_stored_as_markdown(boards, make_service, store):
+    search(make_service())
+
+    jobs = {
+        uid: asyncio.run(store.get_job(uid))
+        for uid in ("greenhouse:acme:123", "greenhouse:acme:456")
+    }
+    assert [j.description_md for j in jobs.values()] == ["One", "Two"]
+
+
+def test_a_stored_job_is_not_converted_again(boards, make_service, monkeypatch):
+    converted = []
+    original = adapters.html_to_markdown
+
+    def counting(html):
+        converted.append(html)
+        return original(html)
+
+    monkeypatch.setattr(adapters, "html_to_markdown", counting)
+
+    search(make_service())
+    first = len(converted)
+    search(make_service())
+
+    assert first == 2
+    assert len(converted) == first
+
+
+def test_a_filtered_out_job_is_not_converted(
+    boards, make_service, valid_config_data, monkeypatch
+):
+    converted = []
+    original = adapters.html_to_markdown
+    monkeypatch.setattr(
+        adapters,
+        "html_to_markdown",
+        lambda html: converted.append(html) or original(html),
+    )
+    config = config_with(valid_config_data, locations=["Paris"], title_keywords=["job"])
+
+    search(make_service(config=config))
+
+    assert len(converted) == 1
+
+
+def test_a_dry_run_converts_only_the_jobs_not_stored_yet(
+    boards, make_service, store, monkeypatch
+):
+    search(make_service(company_slug="acme"))
+    converted = []
+    original = adapters.html_to_markdown
+    monkeypatch.setattr(
+        adapters,
+        "html_to_markdown",
+        lambda html: converted.append(html) or original(html),
+    )
+
+    new = asyncio.run(make_service(dry_run=True).search())
+
+    assert new == []
+    assert converted == []

@@ -1,0 +1,366 @@
+```text
+    █ ▄▀▀▀▄ █▀▀▀▄ █▀▀▀▀  ▀█▀  █▄  █ █▀▀▀▄ █▀▀▀▀ █▀▀▀▄
+    █ █   █ █▄▄▄▀ █▄▄▄    █   █▀▄ █ █   █ █▄▄▄  █▄▄▄▀
+█   █ █   █ █   █ █       █   █  ██ █   █ █     █ ▀▄
+ ▀▀▀   ▀▀▀  ▀▀▀▀  ▀      ▀▀▀  ▀   ▀ ▀▀▀▀  ▀▀▀▀▀ ▀   ▀
+```
+
+**A job board in your terminal, fed by the careers pages of the companies you care about and sorted by an LLM against your own profile.**
+
+`jobfinder tui` opens a dashboard with every posting that matches your search: filter and sort them, read the full description, see why the LLM gave it its score, like it, mark it as applied to, open it in your browser. Behind it, two commands fill it: `search` fetches the postings from the public APIs of Greenhouse, Lever and Ashby (about 180 companies are built in, you add yours), and `score` asks an LLM how well each one fits you.
+
+- Searching needs no account and no API key.
+- Scoring uses an LLM through OpenRouter (a free model is the default), with a rubric you can tune.
+- Your postings, scores, likes and applications live in one SQLite file on your machine. Only the posting and your profile go to the LLM, when you score.
+
+## Quick start
+
+Python 3.13 or newer is required. Install it as a command with [uv](https://docs.astral.sh/uv/), which also fetches Python 3.13 if you do not have it (with `pipx`, Python 3.13 must already be installed):
+
+```bash
+uv tool install git+https://github.com/dutrieut/jobfinder
+```
+
+Then:
+
+```bash
+jobfinder init                 # writes your editable files, and tells you where they are
+# edit profile.md (needed to score) and config.yaml (your locations and keywords)
+jobfinder search               # fetch and filter the postings, no API key needed
+export OPENROUTER_API_KEY=...  # scoring only
+jobfinder score                # score the stored postings (or press `s` in the dashboard)
+jobfinder tui                  # browse them
+```
+
+`jobfinder` works without `init`: the built-in defaults are used (with a warning) and the search keywords are placeholders (`Paris`, `Software Engineer`). Scoring needs your own `profile.md`, so run `init` and fill it in before the first `score`.
+
+`jobfinder --version` prints the installed version, `jobfinder -h` and `jobfinder <command> -h` the options.
+
+## The dashboard
+
+```bash
+jobfinder tui
+```
+
+It reads the SQLite file directly, so a `search` can run in another terminal while it is open: press `r` to see the new postings.
+
+```
+ JOBFINDER  watch the job boards, keep what fits
+┌ sidebar ──────────┬ jobs ────────────────────────────┬ the selected job ───────────────┐
+│ Title or company  │ ♥ ✓ Score Title      Company Date │ # Backend Engineer              │
+│ Scored / Liked /  │ ♥   87    Backend …  Acme    08-14│ Acme · Paris · 2026-08-14       │
+│ Applied / Expired │     64    Platform … Globex  08-02│ Score 87/100 · Sectors: fintech │
+│ Min score         │     –     Go Engin…  Initech 07-30│ [Open the offer](…)             │
+│ Sort              │                                   │ ## Score                        │
+│ Sectors           │ 3 of 212 job(s)                   │ - role_fit: 3 — …               │
+│                   │ Scoring… 4/12  (x to cancel)      │ ## Description                  │
+└───────────────────┴───────────────────────────────────┴─────────────────────────────────┘
+```
+
+**The list** shows one row per posting, best score first: `♥` liked, `✓` applied, the score (`–` not scored yet, `×` rejected by a knockout), the title, the company and the publication date. The line under it tells how many postings are shown out of the stored ones.
+
+**The detail** on the right is the posting as Markdown: where and when, its score and sectors, the link to the offer, the justification the LLM gave for each criterion of your rubric (and the knockouts it triggered), then the description. A posting you liked or applied to that left the job board is shown as `expired`, and kept.
+
+**The sidebar** narrows the list: a text search in the title or the company, yes / no / any for *scored*, *liked*, *applied* and *expired*, a minimum score, the sort (best score first, most recent first) and the sectors of the companies (any of the ticked ones). It starts hidden on terminals narrower than 110 columns.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | Move in the list |
+| `/` | Search in the title or the company |
+| `f` | Show or hide the sidebar |
+| `l` | Like or unlike the job |
+| `a` | Mark the job as applied to, or remove the mark |
+| `o` | Open the offer in the browser |
+| `s` | Score the selected job |
+| `x` | Cancel the scoring run |
+| `r` | Reload the jobs from the store |
+| `q` | Quit |
+
+**Scoring from the dashboard.** `s` scores the selected posting in the background: the line under the list shows `Scoring… 1/1`, the list and the detail are refreshed when it ends, and a problem (no API key, an invalid rubric, no `profile.md`) appears as a notification that says what to fix. One run at a time. The key, the profile and the rubric are read when the run starts, so you can edit them without restarting the dashboard.
+
+A typical session: `jobfinder search && jobfinder score`, then `jobfinder tui`, sort by score, read the best ones, `l` the interesting ones, `o` to apply, `a` once done. The next `search` removes the postings that were taken down, except the ones you liked or applied to.
+
+## How it works
+
+Two commands, run one after the other, share a configuration and a storage backend:
+
+```
+jobfinder search                         jobfinder score
+-----------------                        ----------------
+config.yaml + companies.yaml             stored jobs  +  profile.md  +  matching.yaml
+    |                                        |
+    v                                        v
+for each company of each ATS:            for each job not scored yet (or scored
+    HTTP GET (retry + backoff)           with another model / profile / rubric / job):
+    |-- parse into a common Job model        |-- build the prompt, ask the LLM
+    |-- keep location + title matches        |-- validate its JSON answer
+    '-- add the new jobs to the store        '-- compute the 0-100 score in code
+    |                                        |
+    v                                        v
+store: jobs, expired ones deleted        store: one score per job
+```
+
+Design choices worth knowing:
+
+- **One parser per ATS.** Each ATS has its own response format. Parsers turn them into the same `Job` model (id, title, location, url, dates in UTC, description as Markdown). A field the ATS does not provide is simply `None`.
+- **No API key to search.** Only the public, read-only endpoints of each ATS are used. An API key is needed for scoring only.
+- **Requests with retry.** Requests are asynchronous, with retries and exponential backoff on 429/5xx responses (the `Retry-After` header is honoured).
+- **The model never computes the score.** The LLM only answers a rubric (an integer per criterion, and yes/no knockouts). The 0-100 score is computed in code from the rubric weights, so it is reproducible.
+- **Pluggable storage.** The pipeline only depends on a `StoreClient` interface. SQLite is the only implementation for now.
+
+### Supported ATS
+
+| ATS | Config key |
+|---|---|
+| Greenhouse | `greenhouse` |
+| Lever | `lever` |
+| Ashby | `ashbyhq` |
+
+To find the **slug** of a company, open its careers page: it is the identifier in the URL of the job board (for example `boards.greenhouse.io/<slug>`).
+
+## Customization
+
+The application ships with defaults for everything but your profile: the settings (`config.yaml`), a list of about 180 companies (`companies.yaml`) and the scoring rubric (`matching.yaml`). You **override** them with files of the same name in your configuration directory, which only need to contain what you change. `jobfinder init` writes starting points there, each one explained and with a real use case to uncomment; it never overwrites an existing file unless you pass `--force`.
+
+### Which files, and how they combine
+
+| File (in your config directory) | Required? | What it does |
+|---|---|---|
+| `config.yaml` | no | Your settings, merged over the built-in ones: mappings are merged key by key, **lists are replaced**. |
+| `companies.yaml` | no | Your companies, **added** to the built-in ones. A company with the same `slug` (under the same ATS) replaces the built-in one. |
+| `matching.yaml` | no | Your changes to the built-in rubric, merged like `config.yaml`: mappings key by key, texts and lists replaced. |
+| `profile.md` | to score | Your profile, sent with every scoring call. There is no built-in one. |
+
+Every file is validated when the program starts: an unknown key (a typo) or an invalid value stops it with a message that names the key and the directory, before any request is made.
+
+### Where the files are
+
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Config | `%APPDATA%\jobfinder` | `~/.config/jobfinder` | `~/Library/Application Support/jobfinder` |
+| Data (the database) | `%LOCALAPPDATA%\jobfinder` | `~/.local/share/jobfinder` | `~/Library/Application Support/jobfinder` |
+
+To use other directories, pass `--config <dir>` / `--data <dir>` **before** the subcommand, or set the environment variables `JOBFINDER_CONFIG_PATH` / `JOBFINDER_DATA_PATH` (the command line wins). `jobfinder init` prints the directories it uses.
+
+### Search: `config.yaml`
+
+The one section nearly everyone changes is `search`:
+
+```yaml
+search:
+  # A job is kept if its location AND its title each match one of these terms,
+  # and its title matches none of exclude_keywords.
+  locations: [Paris, Ile-de-France]
+  title_keywords: [Engineer, Backend, Python]
+  exclude_keywords: [Intern, Sales]
+```
+
+Lists are **replaced**: `locations: [Lyon]` means Lyon only, not Paris and Lyon. Matching is case-insensitive and on whole words (`Go` matches "Go Developer" but not "Django"); accents are **not** ignored (`Ile-de-France` and `Île-de-France` are different terms). A job without a location or without a title is never kept.
+
+The other sections, with their built-in values; write only the keys you want to change (for example `llm: {client: {model: ...}}`):
+
+```yaml
+http:
+  timeout_s: 20            # timeout of each request, in seconds
+  max_async_requests: 5    # requests in flight at the same time (> 0)
+  retry:
+    number: 5
+    backoff_factor: 1.0
+    respect_retry_after_header: true
+    status_forcelist: [429, 500, 502, 503, 504]
+
+storage:
+  type: sqlite             # the only one for now
+
+llm:
+  client:
+    provider: openrouter   # the only provider available for now
+    model: nvidia/nemotron-3.5-lightning:free
+    # api_key_name: OPENROUTER_API_KEY   # name of the environment variable
+    # url: https://openrouter.ai/api/v1
+  service:
+    max_async_requests: 5  # LLM calls in flight at the same time (> 0)
+```
+
+`ats` lists the endpoint of each supported ATS (`{slug}` is replaced by each company's slug); you rarely need to touch it.
+
+Secrets (API keys) never go in these files: use environment variables. Scoring needs the one named by `llm.client.api_key_name` (`OPENROUTER_API_KEY` by default).
+
+### Companies: `companies.yaml`
+
+```yaml
+ats:
+  greenhouse:
+  - name: Foo
+    slug: foo
+    tags: [ fintech, payments ]   # optional sectors, for the dashboard's filter
+  lever:
+  - name: Qux
+    slug: qux
+```
+
+Your companies are added to the built-in ones. To change the name or the sectors of a built-in company, list it again with the same `slug`. A built-in company cannot be removed; use `jobfinder search --company <slug>` to look at one company only.
+
+### Profile: `profile.md`
+
+Your target roles, skills, experience, work conditions and deal-breakers. It is sent with every call, so keep it compact and leave out personal details (name, phone, email): free LLM endpoints may log prompts. Replace the `TODO` placeholders of the template: scoring warns while some remain.
+
+### Rubric: `matching.yaml`
+
+The built-in rubric is `src/jobfinder/defaults/matching.yaml`: five weighted criteria (role fit, skills, seniority, work conditions, compensation), each with an anchored 0-3 scale, and two knockout questions. Your `matching.yaml` only needs the keys you change. Naming one criterion, or one level of one scale, is enough; texts and lists (`knockouts`) are replaced as a whole. For example, to weigh the salary less and say how far a seniority gap may go:
+
+```yaml
+version: 2
+criteria:
+  compensation:
+    weight: 0.5
+  seniority_fit:
+    scale:
+      1: Noticeably off, a gap of three years or more.
+```
+
+Bump `version` whenever you change it. Scores are also computed again when the content of the rubric changes, so the old ones are never mixed with the new ones. The criteria and knockouts expected in the answer are fixed by `src/jobfinder/scoring/llm_answer.py`: you can change their weights, questions and scales, but adding, renaming or removing one means editing that file too.
+
+## Commands
+
+Global options go **before** the subcommand: `jobfinder --config <dir> --data <dir> search`.
+
+### `init`
+
+```bash
+jobfinder init [--force]
+```
+
+Creates the configuration and data directories and writes the four template files (`config.yaml`, `companies.yaml`, `matching.yaml`, `profile.md`) into the first one. Files that exist are left alone; `--force` overwrites them.
+
+### `search`
+
+```bash
+jobfinder search [--ats greenhouse] [--company <slug>] [--dry-run]
+```
+
+Fetches every configured company concurrently, filters the jobs, then:
+
+1. adds the jobs that are not stored yet and logs how many are new, company by company;
+2. deletes the stored jobs that are no longer listed (and their scores), except the ones you liked or applied to: those are kept and marked as expired, and restored if they are listed again.
+
+Details:
+
+- Already stored jobs are never modified: a job is identified by its uid, `ats:slug:id`.
+- **A company that cannot be fetched** (HTTP error after the retries, unreadable response) keeps all its stored jobs: not seeing them says nothing about whether they still exist. A company removed from your files has its jobs deleted.
+- `--ats` and `--company` restrict the search to one ATS or one company. Nothing is deleted in that case.
+- `--dry-run` writes nothing. It logs what would be new and what would be deleted.
+
+### `score`
+
+```bash
+jobfinder score [--uid <ats:slug:id>]
+```
+
+Scores every stored job, or only `--uid`. A job is **scored again only if something changed**: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job. Expired jobs are skipped unless given with `--uid`.
+
+- The LLM answers one integer per criterion (0-3, or `null` when the posting does not say enough) and a yes/no per knockout, each with a justification. The answer is validated strictly; a markdown fence around it is tolerated.
+- The score is `100 * sum(weight * level) / (max_level * sum(weight))`, over the criteria that are not `null`. Any triggered knockout gives a `null` score.
+- A job whose LLM call fails or whose answer is unusable is logged and left unscored; the next run retries it. Every score is stored as soon as it is computed.
+- If something prevents scoring (no API key, no `profile.md`, an invalid `matching.yaml`), all the problems are listed at once, each with how to fix it.
+
+### `tui`
+
+```bash
+jobfinder tui
+```
+
+The dashboard, described [above](#the-dashboard).
+
+### `delete-jobs`
+
+```bash
+jobfinder delete-jobs [--yes] [--all]
+```
+
+Deletes the stored jobs and their scores, except the ones you liked or applied to unless `--all` is given. Asks for confirmation unless `--yes`.
+
+## Data
+
+`storage.type` selects where results are kept; only `sqlite` exists.
+
+- **`sqlite`**: one file, `jobfinder.db`, in the data directory, in WAL mode (safe for concurrent use, so `search` can run while the dashboard is open). `jobs` holds each parsed `Job` as JSON; `scores` its score (the `criteria`, `knockouts`, `value` (the 0-100 score, `null` if rejected) and `meta` (model, rubric version, hashes) used for caching); `applications`, `likes` and `expirations` the dates you applied, liked, or the job left its ATS. All of them are deleted with their job.
+- The schema is created or completed when the file is opened; a file written by a newer version is refused.
+- To start over, delete the file or run `jobfinder delete-jobs --all`.
+
+## Development
+
+```bash
+git clone https://github.com/dutrieut/jobfinder
+cd jobfinder
+uv sync                     # the application and the dev tools
+uv run pytest
+uv run ruff check . --fix   # lint first (it also sorts the imports)...
+uv run ruff format .        # ...then format
+uv run mypy                 # type check
+```
+
+Before each commit, run the three checks (lint, format, mypy) and the tests.
+
+### Project layout
+
+```
+src/jobfinder/
+|-- cli.py          # argparse, loads the config, opens the store, reports the errors
+|-- errors.py       # JobfinderError: what the user can fix, reported without a traceback
+|-- config.py       # typed, validated configuration, built-in files merged with the user's
+|-- user_path.py    # the user's config and data directories
+|-- dict_merge.py   # merge of the built-in config with the user's
+|-- yaml_io.py      # YAML reading whatever the file encoding
+|-- models.py       # Job and Target models
+|-- adapters.py     # one parser per ATS
+|-- job_query.py    # filtering and sorting of the stored jobs, used by the TUI
+|-- logo.py         # the header of the TUI
+|-- utils.py        # date and HTML helpers
+|-- defaults/       # built-in config.yaml, companies.yaml and matching.yaml
+|-- templates/      # the files written by `init`
+|-- commands/       # one module per subcommand (init, search, score, tui, delete-jobs)
+|   '-- context.py  # what cli.main gives to each handler
+|-- search/         # SearchService (fetch, filter, store, clean) and the HTTP session
+|-- scoring/        # ScoreService, rubric, prompt builder, LLM answer schema, runner
+|   '-- providers/  # LLM clients (OpenAI-compatible, OpenRouter)
+|-- storage/        # StoreClient interface, SQLite backend, factory
+'-- tui/            # the Textual dashboard
+tests/
+|-- fixtures/       # samples of ATS responses, one folder per ATS
+'-- ...
+```
+
+### Conventions
+
+- Imports are absolute (`from jobfinder.config import Config`), enforced by ruff. Every function is annotated, `mypy` is clean.
+- What the user can fix (invalid file, missing profile or API key, storage problem) is a `JobfinderError`, raised where it is detected with a message that says how to fix it. Only `cli.main` turns it into an exit; the dashboard shows it in a notification. Anything else is a bug and keeps its traceback.
+
+### Tests
+
+```bash
+uv run pytest
+uv run pytest tests/test_parsers.py -k greenhouse   # a single file / test
+uv run pytest --cov=jobfinder                       # with coverage
+```
+
+The network is never used in tests: the HTTP session is replaced by a fake that serves JSON from `tests/fixtures/`, and the LLM client is a fake too. The user's directories are redirected to temporary ones, so the tests never read nor write your own files.
+
+**Adding a test case for an ATS:**
+
+1. Save an API response in `tests/fixtures/responses/<ats>/<scenario>.json`. Keep two or three postings and strip what is not needed. Name the file after the scenario (`secondary_locations.json`, `empty_board.json`), not after a company or a date.
+2. Add a line to the `parametrize` list of the matching parser test, with the expected `Job` objects.
+
+Storage backends share the same behaviour contract (`tests/test_store.py`): a new backend must pass the same tests as `SqliteStore`.
+
+### Adding things
+
+- **A new ATS:** write a parser in `adapters.py` and register it under the name used in the YAML, add its endpoint to `defaults/config.yaml`, fixtures and tests.
+- **A new storage backend:** implement the `StoreClient` interface (`storage/providers/base.py`), register it in `storage/factory.py` and in the `storage` config, and add it to the `backend` fixture of `tests/test_store.py`.
+- **A new LLM provider:** implement the `LLMClient` protocol (`scoring/providers/base.py`) and register it in `scoring/factory.py` and in the `llm.client.provider` config.
+
+### Releasing
+
+1. Bump `version` in `pyproject.toml`.
+2. `uv build`: the wheel and the sdist are in `dist/`. Check that `defaults/` and `templates/` are in the wheel.
+3. Tag the commit (`git tag vX.Y.Z`) and publish (`uv publish`).
