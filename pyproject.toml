@@ -50,6 +50,10 @@ packages = ["src/jobfinder"]
 [tool.uv]
 package = true
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py313"
@@ -64,6 +68,9 @@ select = [
     "SIM",      # simplifications de code
     "C4",       # comprehensions plus idiomatiques
     "TID",      # imports absolus uniquement (jobfinder.x, jamais .x)
+    "PTH",      # pathlib plutôt que os.path
+    "PERF",     # pièges de performance (boucles, listes)
+    "PLE",      # erreurs détectées par pylint
 ]
 
 [tool.ruff.lint.flake8-tidy-imports]
@@ -75,6 +82,12 @@ quote-style = "double"
 [tool.mypy]
 python_version = "3.13"
 files = ["src"]
+plugins = ["pydantic.mypy"]
 warn_unused_ignores = true
 warn_redundant_casts = true
 disallow_untyped_defs = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
