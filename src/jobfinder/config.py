@@ -89,6 +89,8 @@ class _RetryConfig(_StrictConfig):
 
 class HttpConfig(_StrictConfig):
     timeout_s: float = Field(gt=0)
+    # outage-like failures in a row after which the rest of an ATS is skipped
+    ats_max_failures: int = Field(default=3, gt=0)
     max_async_requests: int = Field(default=5, gt=0)
     retry: _RetryConfig
 
