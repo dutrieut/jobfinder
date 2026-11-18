@@ -6,6 +6,7 @@ import pytest
 
 from jobfinder import CompaniesConfig, Config, adapters
 from jobfinder.search import SearchService
+from jobfinder.search.session import AtsUnavailable
 
 GREENHOUSE_ENDPOINT = "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
 LEVER_ENDPOINT = "https://api.lever.co/v0/postings/{slug}"
@@ -17,13 +18,21 @@ class FakeBoards:
     def __init__(self):
         self.responses: dict[str, tuple[int, object]] = {}
         self.requests: list[httpx.Request] = []
+        self.unavailable: set[str] = set()
 
     def add(self, url: str, payload, status: int = 200) -> None:
         self.responses[url] = (status, payload)
 
+    def make_unavailable(self, url: str) -> None:
+        """The session refuses to send this request: its host seems down."""
+        self.unavailable.add(url)
+
     def handler(self, request: httpx.Request) -> httpx.Response:
+        url = str(request.url.copy_with(query=None))
+        if url in self.unavailable:  # raised before anything is sent, not recorded
+            raise AtsUnavailable(f"{request.url.host} seems down")
         self.requests.append(request)
-        status, payload = self.responses[str(request.url.copy_with(query=None))]
+        status, payload = self.responses[url]
         return httpx.Response(status, json=payload)
 
     @property
@@ -559,6 +568,114 @@ def test_failing_company_leaves_marked_jobs_alone(boards, make_service, store):
 
     assert stored_uids(store) == [KEPT, GONE]
     assert entry(store, GONE).expired_at is None
+
+
+def test_job_deleted_meanwhile_does_not_stop_the_search(
+    make_service, store, only_first_job, monkeypatch, caplog
+):
+    search(make_service(store=store))
+    mark(store, GONE, "liked")
+    only_first_job()
+
+    async def deleted(uid, expired_at):
+        raise KeyError(uid)
+
+    monkeypatch.setattr(store, "set_expired", deleted)
+
+    with caplog.at_level("WARNING"):
+        search(make_service(store=store))
+
+    assert f"{GONE} : job deleted meanwhile" in caplog.text
+
+
+# ---------------------------------------------------------------------
+# An ATS that seems down
+# ---------------------------------------------------------------------
+
+GLOBEX = "https://boards-api.greenhouse.io/v1/boards/globex/jobs"
+GLOBEX_JOB = "greenhouse:globex:123"
+INITECH = "https://api.lever.co/v0/postings/initech"
+
+
+def test_company_of_an_ats_that_seems_down_is_skipped_not_requested(
+    multi_boards, make_service, multi_config, multi_companies, store, caplog
+):
+    multi_boards.make_unavailable(GLOBEX)
+
+    with caplog.at_level("INFO"):
+        search(make_service(config=multi_config, companies_config=multi_companies))
+
+    assert GLOBEX not in multi_boards.requested_urls
+    assert "greenhouse/globex : skipped, ATS looks down" in caplog.text
+    assert stored_uids(store) == [KEPT, GONE]  # the others went on
+
+
+def test_skipped_company_leaves_its_stored_jobs_alone(
+    multi_boards, make_service, multi_config, multi_companies, store, load_fixture
+):
+    multi_boards.add(GLOBEX, load_fixture("greenhouse/mixed_locations.json"))
+    everything = {"config": multi_config, "companies_config": multi_companies}
+    search(make_service(**everything))
+    stored = stored_uids(store)
+    assert GLOBEX_JOB in stored
+    mark(store, GLOBEX_JOB, "liked")
+    multi_boards.make_unavailable(GLOBEX)
+
+    search(make_service(**everything))
+
+    assert stored_uids(store) == stored
+    assert entry(store, GLOBEX_JOB).expired_at is None
+
+
+def test_the_summary_counts_failed_and_skipped_companies_apart(
+    multi_boards, make_service, multi_config, multi_companies, caplog
+):
+    multi_boards.make_unavailable(GLOBEX)
+    multi_boards.add(INITECH, [], status=500)
+
+    with caplog.at_level("INFO"):
+        search(make_service(config=multi_config, companies_config=multi_companies))
+
+    assert (
+        "Summary: 2 new offer(s), 1 target(s) failed, 1 target(s) skipped"
+        in caplog.text
+    )
+
+
+def test_ats_failing_for_enough_companies_is_not_queried_any_more(
+    monkeypatch, make_service, valid_config_data, caplog
+):
+    requested = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested.append(request.url.path.rsplit("/", 1)[1])
+        return httpx.Response(504)
+
+    # the real session, over a fake network
+    monkeypatch.setattr(
+        "jobfinder.search.session.httpx.AsyncHTTPTransport",
+        lambda: httpx.MockTransport(handler),
+    )
+    valid_config_data["search"]["title_keywords"] = ["job"]
+    valid_config_data["ats"] = [{"name": "lever", "endpoint": LEVER_ENDPOINT}]
+    valid_config_data["http"]["max_async_requests"] = 1  # a deterministic order
+    valid_config_data["http"]["retry"]["number"] = 0
+    valid_config_data["http"]["ats_max_failures"] = 3
+    companies = CompaniesConfig.model_validate(
+        {"ats": {"lever": [{"name": slug, "slug": slug} for slug in "abcde"]}}
+    )
+    service = make_service(
+        config=Config.model_validate(valid_config_data), companies_config=companies
+    )
+
+    with caplog.at_level("INFO"):
+        search(service)
+
+    assert requested == ["a", "b", "c"]
+    assert (
+        "Summary: 0 new offer(s), 3 target(s) failed, 2 target(s) skipped"
+        in caplog.text
+    )
 
 
 # ---------------------------------------------------------------------
