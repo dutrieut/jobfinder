@@ -1,7 +1,6 @@
 import asyncio
 import logging
 import re
-from collections import Counter
 from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -18,11 +17,30 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
-class FetchResult:
+class _Fetched:
+    """The company answered: its filtered jobs, possibly none."""
+
     target: Target
-    # Filtered jobs of the company, or None if the request failed: a failed
-    # request says nothing about which jobs still exist.
-    jobs: list[Job] | None
+    jobs: list[Job]
+
+
+@dataclass(frozen=True, slots=True)
+class _Failed:
+    """The request or the parsing of its answer failed."""
+
+    target: Target
+
+
+@dataclass(frozen=True, slots=True)
+class _Skipped:
+    """Not requested at all: its ATS looks down."""
+
+    target: Target
+
+
+# Only a company that answered says which of its jobs still exist. A failed or a
+# skipped one says nothing: its stored jobs are left alone.
+type _FetchResult = _Fetched | _Failed | _Skipped
 
 
 def _terms_pattern(terms: Iterable[str]) -> re.Pattern[str] | None:
@@ -92,43 +110,40 @@ class SearchService:
 
     async def _fetch_all(
         self, session: httpx.AsyncClient, known: Collection[str]
-    ) -> list[FetchResult]:
+    ) -> list[_FetchResult]:
         """Fetch every target concurrently. Never touches the store."""
         http = self._config.http
         semaphore = asyncio.Semaphore(http.max_async_requests)
-        skipped = Counter[str]()
 
-        async def fetch_one(target: Target) -> FetchResult:
+        async def fetch_one(target: Target) -> _FetchResult:
             adapter = ADAPTERS[target.ats]
             async with semaphore:
                 try:
                     r = await self._fetch(session, target, adapter)
                     jobs = list(adapter.parse(r.json(), target, self._keep, known))
                 except AtsUnavailable:  # the session stopped querying this ATS
-                    skipped[target.ats] += 1
                     logger.info(
-                        "%s/%s : skipped, ATS seems down", target.ats, target.slug
+                        "%s/%s : skipped, ATS looks down", target.ats, target.slug
                     )
-                    return FetchResult(target, None)
+                    return _Skipped(target)
                 except (
                     httpx.HTTPError,
                     ValueError,
                     KeyError,
                     TypeError,
                     AttributeError,
-                    TimeoutError,
                 ) as exc:
                     detail = str(exc) or type(exc).__name__
                     logger.warning(
                         "%s/%s : failure (%s)", target.ats, target.slug, detail
                     )
-                    return FetchResult(target, None)
-            return FetchResult(target, jobs)
+                    return _Failed(target)
+            return _Fetched(target, jobs)
 
         return await asyncio.gather(*(fetch_one(t) for t in self._targets()))
 
     async def _store_new(
-        self, results: list[FetchResult], known: Collection[str]
+        self, results: list[_FetchResult], known: Collection[str]
     ) -> list[Job]:
         """Store the jobs that are not stored yet and return them.
 
@@ -137,7 +152,7 @@ class SearchService:
         """
         new_jobs: list[Job] = []
         for result in results:
-            if not result.jobs:
+            if not isinstance(result, _Fetched) or not result.jobs:
                 continue
             target = result.target
             if self._dry_run:
@@ -148,19 +163,19 @@ class SearchService:
             new_jobs.extend(new)
         return new_jobs
 
-    async def _clean(self, results: list[FetchResult]) -> None:
+    async def _clean(self, results: list[_FetchResult]) -> None:
         """Reconcile the stored jobs with the postings of their company.
 
-        Only companies whose request succeeded are considered: a failed request
-        leaves that company's stored jobs untouched. A stored job that is no
-        longer listed is deleted, unless the user liked it or applied to it: it
-        is then marked as expired and kept. An expired job that is listed again is
+        Only companies that answered are considered: a failed or skipped
+        one leaves its stored jobs untouched. A stored job that is no longer
+        listed is deleted, unless the user liked it or applied to it: it is
+        then marked as expired and kept. An expired job that is listed again is
         restored. A search restricted to some companies only restores. With
         dry_run, only logs.
         """
-        succeeded = [(r.target, r.jobs) for r in results if r.jobs is not None]
-        companies = {f"{t.ats}:{t.slug}" for t, _ in succeeded}
-        current = {job.uid for _, jobs in succeeded for job in jobs}
+        fetched = [r for r in results if isinstance(r, _Fetched)]
+        companies = {f"{r.target.ats}:{r.target.slug}" for r in fetched}
+        current = {job.uid for r in fetched for job in r.jobs}
         entries = [
             entry
             for entry in await self._store.list_jobs_with_scores()
@@ -240,8 +255,12 @@ class SearchService:
 
         new_jobs = await self._store_new(results, known)
         await self._clean(results)
-        failed = sum(r.jobs is None for r in results)
+        failed = sum(isinstance(r, _Failed) for r in results)
+        skipped = sum(isinstance(r, _Skipped) for r in results)
         logger.info(
-            "Summary: %d new offer(s), %d target(s) failed", len(new_jobs), failed
+            "Summary: %d new offer(s), %d target(s) failed, %d target(s) skipped",
+            len(new_jobs),
+            failed,
+            skipped,
         )
         return new_jobs
