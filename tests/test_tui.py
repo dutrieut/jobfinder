@@ -1,8 +1,10 @@
 import asyncio
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 from fakes import FakeClient, answer_text
+from textual.css.query import NoMatches
 from textual.widgets import DataTable, Input, Markdown, Select, SelectionList
 
 from jobfinder import LLMServiceConfig, cli, load_companies_config, load_config
@@ -377,5 +379,96 @@ def test_without_a_scorer_the_keys_only_say_it_is_unavailable(tui_store):
         await pilot.pause()
 
         assert titles(app)
+
+    run_app(tui_store, scenario)
+
+
+# ---------------------------------------------------------------------
+# Closing: Textual removes the widgets before it stops the timers and the
+# handlers, so a callback can still run once they are gone
+# ---------------------------------------------------------------------
+
+
+def highlight(uid: str) -> SimpleNamespace:
+    """What `on_data_table_row_highlighted` reads of a RowHighlighted."""
+    return SimpleNamespace(row_key=SimpleNamespace(value=uid))
+
+
+LATE_CALLBACKS = {
+    "poll": lambda app: app._poll_scoring(),
+    "row highlighted": lambda app: app.on_data_table_row_highlighted(
+        highlight("greenhouse:globex:2")
+    ),
+    "input changed": lambda app: app.on_input_changed(None),
+    "select changed": lambda app: app.on_select_changed(None),
+    "selection changed": lambda app: app.on_selection_list_selected_changed(),
+}
+
+
+@pytest.mark.parametrize("call", LATE_CALLBACKS.values(), ids=LATE_CALLBACKS)
+def test_a_callback_that_runs_once_the_app_is_closed_is_ignored(
+    tui_store, scorer_factory, call
+):
+    async def main():
+        app = JobFinderApp(tui_store, TAGS, scorer_factory)
+        async with app.run_test(size=(160, 40)) as pilot:
+            await pilot.pause()
+        assert not app.is_running
+
+        await call(app)  # the widgets are gone: NoMatches without the guard
+
+    asyncio.run(main())
+
+
+class SlowReload:
+    """The store, except that once armed, a full reload waits for the widgets
+    of the app to be gone, as when the app closes during the reload."""
+
+    def __init__(self, store):
+        self._store = store
+        self.app = None
+        self.armed = False
+        self.waiting = asyncio.Event()
+
+    def __getattr__(self, name):
+        return getattr(self._store, name)
+
+    async def list_jobs_with_scores(self, uid=None):
+        jobs = await self._store.list_jobs_with_scores(uid)
+        if self.armed and uid is None:
+            self.waiting.set()
+            # no await between the widgets being gone and the reload going on,
+            # or Textual stops the timer first and the reload is just cancelled
+            while self.app.is_running or self.app.query("#sort"):
+                await asyncio.sleep(0)
+        return jobs
+
+
+def test_closing_the_app_during_the_reload_after_a_run_is_not_an_error(tui_store):
+    class Broken:
+        async def score(self, uid=None, on_progress=None):
+            raise RuntimeError("no key")
+
+    store = SlowReload(tui_store)
+
+    async def main():
+        app = JobFinderApp(store, TAGS, Broken)
+        store.app = app
+        async with app.run_test(size=(160, 40)) as pilot:
+            await pilot.pause()
+            store.armed = True
+            await pilot.press("s")
+            await asyncio.wait_for(store.waiting.wait(), timeout=5)
+        assert not app.is_running
+
+    asyncio.run(main())
+
+
+def test_a_missing_widget_still_raises_while_the_app_runs(tui_store):
+    async def scenario(app, pilot):
+        await app.query_one("#count").remove()
+
+        with pytest.raises(NoMatches):
+            await app.on_input_changed(None)
 
     run_app(tui_store, scenario)
