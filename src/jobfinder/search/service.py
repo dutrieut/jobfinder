@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+from collections import Counter
 from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -10,7 +11,7 @@ import httpx
 from jobfinder.adapters import ADAPTERS, Adapter
 from jobfinder.config import CompaniesConfig, Config
 from jobfinder.models import Job, Target
-from jobfinder.search.session import build_session
+from jobfinder.search.session import AtsUnavailable, build_session
 from jobfinder.storage import StoreClient
 
 logger = logging.getLogger(__name__)
@@ -93,7 +94,9 @@ class SearchService:
         self, session: httpx.AsyncClient, known: Collection[str]
     ) -> list[FetchResult]:
         """Fetch every target concurrently. Never touches the store."""
-        semaphore = asyncio.Semaphore(self._config.http.max_async_requests)
+        http = self._config.http
+        semaphore = asyncio.Semaphore(http.max_async_requests)
+        skipped = Counter[str]()
 
         async def fetch_one(target: Target) -> FetchResult:
             adapter = ADAPTERS[target.ats]
@@ -101,14 +104,24 @@ class SearchService:
                 try:
                     r = await self._fetch(session, target, adapter)
                     jobs = list(adapter.parse(r.json(), target, self._keep, known))
+                except AtsUnavailable:  # the session stopped querying this ATS
+                    skipped[target.ats] += 1
+                    logger.info(
+                        "%s/%s : skipped, ATS seems down", target.ats, target.slug
+                    )
+                    return FetchResult(target, None)
                 except (
                     httpx.HTTPError,
                     ValueError,
                     KeyError,
                     TypeError,
                     AttributeError,
+                    TimeoutError,
                 ) as exc:
-                    logger.warning("%s/%s : failure (%s)", target.ats, target.slug, exc)
+                    detail = str(exc) or type(exc).__name__
+                    logger.warning(
+                        "%s/%s : failure (%s)", target.ats, target.slug, detail
+                    )
                     return FetchResult(target, None)
             return FetchResult(target, jobs)
 
