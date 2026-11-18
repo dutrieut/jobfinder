@@ -5,14 +5,16 @@ sorting are in `jobfinder.job_query`, the scoring runs in the background through
 `ScoringRunner`.
 """
 
+import functools
 import webbrowser
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime
-from typing import cast
+from typing import Any, Concatenate, cast
 
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.widgets import (
     DataTable,
     Footer,
@@ -61,6 +63,23 @@ def _score_cell(stored: StoredJob) -> str:
 def _day(stored: StoredJob) -> str:
     date = stored.job.published_at or stored.job.updated_at
     return date.date().isoformat() if date else ""
+
+
+def _until_closed[S: App[Any], **P](
+    method: Callable[Concatenate[S, P], Coroutine[Any, Any, None]],
+) -> Callable[Concatenate[S, P], Coroutine[Any, Any, None]]:
+    """The widgets are gone once the app shuts down: a callback still running
+    then is not an error. Anything else that misses a widget still raises."""
+
+    @functools.wraps(method)
+    async def wrapper(self: S, *args: P.args, **kwargs: P.kwargs) -> None:
+        try:
+            await method(self, *args, **kwargs)
+        except NoMatches:
+            if self.is_running:
+                raise
+
+    return wrapper
 
 
 class JobFinderApp(App[None]):
@@ -216,6 +235,7 @@ class JobFinderApp(App[None]):
 
     # -- events --------------------------------------------------------
 
+    @_until_closed
     async def on_data_table_row_highlighted(
         self, event: DataTable.RowHighlighted
     ) -> None:
@@ -224,14 +244,17 @@ class JobFinderApp(App[None]):
             self._current = key
             await self._show_detail()
 
+    @_until_closed
     async def on_input_changed(self, event: Input.Changed) -> None:
         if self._loaded:
             await self._refresh()
 
+    @_until_closed
     async def on_select_changed(self, event: Select.Changed) -> None:
         if self._loaded:
             await self._refresh()
 
+    @_until_closed
     async def on_selection_list_selected_changed(self) -> None:
         if self._loaded:
             await self._refresh()
@@ -275,6 +298,7 @@ class JobFinderApp(App[None]):
         if self._runner is not None and self._runner.running:
             await self._runner.cancel()
 
+    @_until_closed
     async def _poll_scoring(self) -> None:
         """Shows the progress of the run; reloads the jobs when it ends."""
         if self._runner is None:
