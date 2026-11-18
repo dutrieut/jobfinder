@@ -104,7 +104,8 @@ Design choices worth knowing:
 
 - **One parser per ATS.** Each ATS has its own response format. Parsers turn them into the same `Job` model (id, title, location, url, dates in UTC, description as Markdown). A field the ATS does not provide is simply `None`.
 - **No API key to search.** Only the public, read-only endpoints of each ATS are used. An API key is needed for scoring only.
-- **Requests with retry.** Requests are asynchronous, with retries and exponential backoff on 429/5xx responses (the `Retry-After` header is honoured).
+- **Requests with retry.** Requests are asynchronous, with retries and exponential backoff on 429/5xx responses and network errors (the `Retry-After` header is honoured). Each failed attempt is logged with its number (`attempt 2/6 got HTTP 504`, where 6 is `retry.number` + 1), and so is a recovery.
+- **An ATS that is down is given up.** When several different companies of an ATS fail (a 429, a 5xx or a network error) with no answer from that ATS in between, `search` stops querying it for the run instead of waiting for every company to use up its retries: the retries in progress stop at their next attempt and the remaining companies are not requested (see `http.ats_max_failures`).
 - **The model never computes the score.** The LLM only answers a rubric (an integer per criterion, and yes/no knockouts). The 0-100 score is computed in code from the rubric weights, so it is reproducible.
 - **Pluggable storage.** The pipeline only depends on a `StoreClient` interface. SQLite is the only implementation for now.
 
@@ -163,6 +164,7 @@ The other sections, with their built-in values; write only the keys you want to 
 http:
   timeout_s: 20            # timeout of each request, in seconds
   max_async_requests: 5    # requests in flight at the same time (> 0)
+  ats_max_failures: 3      # failing companies of one ATS after which it is given up (> 0)
   retry:
     number: 5
     backoff_factor: 1.0
@@ -181,6 +183,8 @@ llm:
   service:
     max_async_requests: 5  # LLM calls in flight at the same time (> 0)
 ```
+
+`ats_max_failures` counts **different companies** of one ATS that have a failed attempt (a 429, a 5xx or a network error) with no answer from that ATS in between: any other answer, even a 404, starts the count again. A company is counted once however many times it fails, so a single flaky company never gives up its ATS (unless the value is 1), and a search with fewer companies than this value, for example one `--company`, never does. Raise the value if an unreliable connection makes `search` give up an ATS too early.
 
 `ats` lists the endpoint of each supported ATS (`{slug}` is replaced by each company's slug); you rarely need to touch it.
 
@@ -247,7 +251,8 @@ Fetches every configured company concurrently, filters the jobs, then:
 Details:
 
 - Already stored jobs are never modified: a job is identified by its uid, `ats:slug:id`.
-- **A company that cannot be fetched** (HTTP error after the retries, unreadable response) keeps all its stored jobs: not seeing them says nothing about whether they still exist. A company removed from your files has its jobs deleted.
+- **A company that cannot be fetched** (HTTP error after the retries, unreadable response) keeps all its stored jobs: not seeing them says nothing about whether they still exist. The same goes for a company that is **skipped** because its ATS was given up (see `http.ats_max_failures`): it is logged as `lever/acme : skipped, ATS looks down`. A company removed from your files has its jobs deleted.
+- The last log line sums the run up and tells the two cases apart: `Summary: 12 new offer(s), 1 target(s) failed, 3 target(s) skipped`.
 - `--ats` and `--company` restrict the search to one ATS or one company. Nothing is deleted in that case.
 - `--dry-run` writes nothing. It logs what would be new and what would be deleted.
 
