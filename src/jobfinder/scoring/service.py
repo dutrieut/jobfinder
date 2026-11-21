@@ -7,11 +7,11 @@ from pydantic import BaseModel
 
 from jobfinder.config import LLMServiceConfig
 from jobfinder.models import Job
+from jobfinder.runner import ProgressCallback
 from jobfinder.scoring.llm_answer import LLMAnswer, load_answer
 from jobfinder.scoring.message_builder import message_builder
 from jobfinder.scoring.providers import LLMClient
 from jobfinder.scoring.rubric import Rubric
-from jobfinder.scoring.runner import ProgressCallback
 from jobfinder.storage import StoreClient
 
 logger = logging.getLogger(__name__)

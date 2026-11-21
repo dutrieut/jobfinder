@@ -296,6 +296,29 @@ def test_s_scores_the_selected_job_only(tui_store, scorer_factory):
     run_app(tui_store, scenario, scorer_factory)
 
 
+def test_a_new_scorer_is_built_for_each_run(tui_store):
+    built = []
+
+    class Instant:
+        def __init__(self):
+            built.append(self)
+
+        async def score(self, uid=None, on_progress=None):
+            self.uid = uid
+
+    async def scenario(app, pilot):
+        await pilot.press("s")
+        await wait_for_scoring(app, pilot)
+        await pilot.press("s")
+        await wait_for_scoring(app, pilot)
+
+    run_app(tui_store, scenario, Instant)
+
+    first, second = built  # one scorer per run, not one for the app
+    assert first is not second
+    assert first.uid == second.uid == "greenhouse:acme:1"
+
+
 def test_capital_s_is_no_longer_bound(tui_store, scorer_factory):
     async def scenario(app, pilot):
         await pilot.press("S")
