@@ -1,22 +1,17 @@
 import logging
 from collections.abc import Callable
-from pathlib import Path
 
 from jobfinder.config import Config, LLMClientConfig
+from jobfinder.errors import JobfinderError
 from jobfinder.scoring.errors import ScorerSetupError
-from jobfinder.scoring.providers.base import ApiKeyError, LLMClient
+from jobfinder.scoring.providers.base import LLMClient
 from jobfinder.scoring.providers.openai_compatible import OpenRouter
-from jobfinder.scoring.rubric import (
-    InvalidRubricError,
-    Rubric,
-    load_rubric,
-)
+from jobfinder.scoring.rubric import load_rubric
 from jobfinder.scoring.service import ScoreService
 from jobfinder.storage import StoreClient
+from jobfinder.user_files import UserFiles
 
 logger = logging.getLogger(__name__)
-
-_INIT_HINT = "run `jobfinder init` to write the templates"
 
 
 def _build_openrouter(config: LLMClientConfig) -> LLMClient:
@@ -35,50 +30,24 @@ def build_client(config: LLMClientConfig) -> LLMClient:
         builder = _BUILDERS[config.provider]
     except KeyError:
         supported = ", ".join(sorted(_BUILDERS))
-        raise ValueError(
-            f"Unsupported llm provider {config.provider!r} (supported: {supported})"
+        raise ScorerSetupError(
+            f"unsupported llm provider {config.provider!r} (supported: {supported})"
         ) from None
     return builder(config)
 
 
-def _load_rubric(path: Path, problems: list[str]) -> Rubric | None:
+def _collect[T](problems: list[str], load: Callable[[], T]) -> T | None:
+    """What `load` returns; None if it raised an error the user can fix, whose
+    message is then added to `problems`."""
     try:
-        return load_rubric(path)
-    except InvalidRubricError as exc:
-        problems.append(f"invalid rubric {path}:\n{exc}")
-    return None
-
-
-def _load_profile(path: Path, problems: list[str]) -> str | None:
-    try:
-        profile = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        problems.append(f"profile not found: {path} ({_INIT_HINT})")
-    except UnicodeDecodeError:
-        problems.append(f"profile {path} is not UTF-8: re-save it as UTF-8")
-    else:
-        if not profile.strip():
-            problems.append(f"profile {path} is empty")
-            return None
-        if "TODO" in profile:
-            logger.warning(
-                "%s still has TODO placeholders: fill in your profile before scoring",
-                path,
-            )
-        return profile
-    return None
-
-
-def _build_client(config: LLMClientConfig, problems: list[str]) -> LLMClient | None:
-    try:
-        return build_client(config)
-    except ApiKeyError as exc:
-        problems.append(f"{exc} Export it, or change llm.client.api_key_name.")
+        return load()
+    except JobfinderError as exc:
+        problems.append(str(exc))
     return None
 
 
 def build_scorer(
-    config: Config, store: StoreClient, rubric_path: Path, user_profile_path: Path
+    config: Config, store: StoreClient, user_files: UserFiles
 ) -> ScoreService:
     """A scoring service for the configured LLM; the files and the key are read here.
 
@@ -86,9 +55,9 @@ def build_scorer(
     fixed at once. It never exits nor prints: the caller decides how to report it.
     """
     problems: list[str] = []
-    rubric = _load_rubric(rubric_path, problems)
-    user_profile = _load_profile(user_profile_path, problems)
-    client = _build_client(config.llm.client, problems)
+    rubric = _collect(problems, lambda: load_rubric(user_files))
+    user_profile = _collect(problems, user_files.read_profile)
+    client = _collect(problems, lambda: build_client(config.llm.client))
     if problems:
         raise ScorerSetupError("\n".join(f"- {p}" for p in problems))
     assert rubric is not None and user_profile is not None and client is not None

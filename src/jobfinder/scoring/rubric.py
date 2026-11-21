@@ -1,8 +1,9 @@
 """Scoring rubric loaded from matching.yaml.
 
-`load_rubric` validates the file and returns a `Rubric`:
+`load_rubric` validates the user's file merged into the built-in one and returns
+a `Rubric` (`build_rubric` does the same from a mapping, without any file):
 
-    rubric = load_rubric(Path("matching.yaml"))
+    rubric = load_rubric(user_files)
     rubric.weights            # {"role_fit": 3.0, "skills_match": 3.0, ...}
     rubric.criteria["role_fit"].weight
     rubric.for_prompt()       # same content without weights and thresholds
@@ -18,28 +19,20 @@ import json
 import re
 from collections.abc import Iterable
 from functools import cached_property
-from pathlib import Path
 from typing import Any
 
-import yaml
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationError,
     field_validator,
     model_validator,
 )
 
-from jobfinder.config import read_default
 from jobfinder.dict_merge import deep_merge
-from jobfinder.errors import JobfinderError, validation_message
-from jobfinder.yaml_io import read_yaml
-
-
-class InvalidRubricError(JobfinderError):
-    pass
-
+from jobfinder.errors import readable_errors
+from jobfinder.file_io import read_default
+from jobfinder.user_files import RUBRIC_FILE, UserFiles
 
 # Criterion names and knockout ids become JSON keys in the model's answer.
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -168,30 +161,16 @@ class PromptRubric(_Frozen):
     knockouts: list[_Knockout]
 
 
-def _read_user_rubric(path: Path) -> dict[str, Any]:
-    """What the user's file overrides: nothing if it does not exist."""
-    try:
-        data = read_yaml(path.read_bytes())
-    except FileNotFoundError:
-        return {}
-    except (yaml.YAMLError, UnicodeDecodeError) as exc:
-        raise InvalidRubricError(f"  not readable as YAML: {exc}") from exc
-    if data is None:  # empty, or only comments
-        return {}
-    if not isinstance(data, dict):
-        raise InvalidRubricError("  expected a YAML mapping at the top level")
-    return data
-
-
-def load_rubric(path: Path) -> Rubric:
-    """The built-in rubric, overridden by the user's file at `path` if it exists.
+def build_rubric(overrides: dict[str, Any] | None = None) -> Rubric:
+    """The built-in rubric, overridden by `overrides`.
 
     Mappings are merged key by key (one criterion, one scale level), anything
-    else replaces the built-in value. Raises InvalidRubricError, with a readable
-    message, if the file cannot be read or the merged rubric is not valid.
+    else replaces the built-in value.
     """
-    merged = deep_merge(read_default("matching.yaml"), _read_user_rubric(path))
-    try:
-        return Rubric.model_validate(merged)
-    except ValidationError as exc:
-        raise InvalidRubricError(validation_message(exc)) from exc
+    return Rubric.model_validate(deep_merge(read_default(RUBRIC_FILE), overrides or {}))
+
+
+def load_rubric(user_files: UserFiles) -> Rubric:
+    """The built-in rubric, overridden by the user's matching.yaml if it exists."""
+    with readable_errors(user_files.rubric_path):
+        return build_rubric(user_files.read_rubric())

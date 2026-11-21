@@ -1,5 +1,4 @@
 from jobfinder.commands.context import Context, Subparsers
-from jobfinder.config import user_matching_config_path, user_profile_path
 from jobfinder.scoring import build_scorer
 
 
@@ -16,7 +15,6 @@ async def run(ctx: Context) -> None:
     scorer = build_scorer(
         config=ctx.config,
         store=ctx.store,
-        rubric_path=user_matching_config_path(ctx.args.config),
-        user_profile_path=user_profile_path(ctx.args.config),
+        user_files=ctx.user_files,
     )
     await scorer.score(ctx.args.uid)

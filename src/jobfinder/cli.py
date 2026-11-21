@@ -11,10 +11,10 @@ from jobfinder.config import (
     Config,
     load_companies_config,
     load_config,
-    warn_if_not_initialized,
 )
 from jobfinder.errors import JobfinderError
 from jobfinder.storage import StoreClient, build_store
+from jobfinder.user_files import UserFiles
 
 
 def _version() -> str:
@@ -44,8 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-async def _run_init(args: argparse.Namespace) -> None:
-    await args.handler(args)
+async def _run_init(args: argparse.Namespace, user_files: UserFiles) -> None:
+    await args.handler(args, user_files)
 
 
 async def _run(
@@ -53,9 +53,10 @@ async def _run(
     config: Config,
     companies_config: CompaniesConfig,
     store: StoreClient,
+    user_files: UserFiles,
 ) -> None:
     async with store:  # open before the handler, close after, even on error
-        await args.handler(Context(args, config, companies_config, store))
+        await args.handler(Context(args, config, companies_config, store, user_files))
 
 
 def main() -> None:
@@ -77,12 +78,13 @@ def main() -> None:
 
 
 def _execute(args: argparse.Namespace) -> None:
+    user_files = UserFiles.locate(args.config, args.data)
     if args.command == "init":
-        asyncio.run(_run_init(args))
+        asyncio.run(_run_init(args, user_files))
         return
 
-    warn_if_not_initialized(args.config)
-    config = load_config(args.config)
-    companies_config = load_companies_config(args.config)
-    store = build_store(config.storage, args.data)
-    asyncio.run(_run(args, config, companies_config, store))
+    user_files.warn_if_not_initialized()
+    config = load_config(user_files)
+    companies_config = load_companies_config(user_files)
+    store = build_store(config.storage, user_files.db_path)
+    asyncio.run(_run(args, config, companies_config, store, user_files))
