@@ -10,6 +10,7 @@ import httpx
 from jobfinder.adapters import ADAPTERS, Adapter
 from jobfinder.config import CompaniesConfig, Config
 from jobfinder.models import Job, Target
+from jobfinder.runner import ProgressCallback
 from jobfinder.search.session import AtsUnavailable, build_session
 from jobfinder.storage import StoreClient
 
@@ -41,6 +42,22 @@ class _Skipped:
 # Only a company that answered says which of its jobs still exist. A failed or a
 # skipped one says nothing: its stored jobs are left alone.
 type _FetchResult = _Fetched | _Failed | _Skipped
+
+
+@dataclass(frozen=True, slots=True)
+class SearchReport:
+    """What a search did."""
+
+    new_jobs: list[Job]  # stored by this search (with dry_run: would have been)
+    failed: list[Target]  # requested, but no usable answer
+    skipped: list[Target]  # not requested: their ATS looked down
+    total: int  # companies searched
+
+    def summary(self) -> str:
+        return (
+            f"{len(self.new_jobs)} new offer(s), {len(self.failed)} target(s) failed,"
+            f" {len(self.skipped)} target(s) skipped"
+        )
 
 
 def _terms_pattern(terms: Iterable[str]) -> re.Pattern[str] | None:
@@ -109,11 +126,17 @@ class SearchService:
         return response
 
     async def _fetch_all(
-        self, session: httpx.AsyncClient, known: Collection[str]
+        self,
+        session: httpx.AsyncClient,
+        targets: list[Target],
+        known: Collection[str],
+        on_progress: ProgressCallback | None,
     ) -> list[_FetchResult]:
-        """Fetch every target concurrently. Never touches the store."""
+        """Fetch every target concurrently, telling `on_progress` as each one ends.
+        Never touches the store."""
         http = self._config.http
         semaphore = asyncio.Semaphore(http.max_async_requests)
+        done = 0
 
         async def fetch_one(target: Target) -> _FetchResult:
             adapter = ADAPTERS[target.ats]
@@ -140,7 +163,15 @@ class SearchService:
                     return _Failed(target)
             return _Fetched(target, jobs)
 
-        return await asyncio.gather(*(fetch_one(t) for t in self._targets()))
+        async def fetch_and_count(target: Target) -> _FetchResult:
+            nonlocal done
+            result = await fetch_one(target)
+            done += 1
+            if on_progress is not None:
+                on_progress(done, len(targets))
+            return result
+
+        return await asyncio.gather(*(fetch_and_count(t) for t in targets))
 
     async def _store_new(
         self, results: list[_FetchResult], known: Collection[str]
@@ -248,19 +279,24 @@ class SearchService:
         deleted = await self._store.delete_jobs(uids)
         logger.info("Deleted %d/%d expired offer(s):\n%s", deleted, len(uids), listing)
 
-    async def search(self) -> list[Job]:
+    async def search(self, on_progress: ProgressCallback | None = None) -> SearchReport:
+        """Fetch, store and clean. `on_progress` gets (companies answered or given
+        up, companies to search), from (0, total); the store is written after the
+        last company, so the search ends shortly after (total, total)."""
+        targets = list(self._targets())
+        if on_progress is not None:
+            on_progress(0, len(targets))
         async with build_session(self._config.http) as session:
             known = await self._store.list_job_uids()
-            results = await self._fetch_all(session, known)
+            results = await self._fetch_all(session, targets, known, on_progress)
 
         new_jobs = await self._store_new(results, known)
         await self._clean(results)
-        failed = sum(isinstance(r, _Failed) for r in results)
-        skipped = sum(isinstance(r, _Skipped) for r in results)
-        logger.info(
-            "Summary: %d new offer(s), %d target(s) failed, %d target(s) skipped",
-            len(new_jobs),
-            failed,
-            skipped,
+        report = SearchReport(
+            new_jobs=new_jobs,
+            failed=[r.target for r in results if isinstance(r, _Failed)],
+            skipped=[r.target for r in results if isinstance(r, _Skipped)],
+            total=len(targets),
         )
-        return new_jobs
+        logger.info("Summary: %s", report.summary())
+        return report

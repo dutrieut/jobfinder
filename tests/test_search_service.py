@@ -373,12 +373,16 @@ def test_new_jobs_are_added_in_a_single_call_in_the_order_received(
     assert [job.uid for job in jobs] == ["greenhouse:acme:123", "greenhouse:acme:456"]
 
 
-def test_search_returns_the_new_jobs(boards, make_service):
+def test_search_reports_the_new_jobs(boards, make_service):
     first = asyncio.run(make_service().search())
     second = asyncio.run(make_service().search())
 
-    assert [job.uid for job in first] == ["greenhouse:acme:123", "greenhouse:acme:456"]
-    assert second == []
+    assert [job.uid for job in first.new_jobs] == [
+        "greenhouse:acme:123",
+        "greenhouse:acme:456",
+    ]
+    assert second.new_jobs == []
+    assert (first.total, first.failed, first.skipped) == (1, [], [])
 
 
 def test_dry_run_does_not_write_to_the_store(boards, make_service, recording_store):
@@ -642,6 +646,60 @@ def test_the_summary_counts_failed_and_skipped_companies_apart(
     )
 
 
+def test_the_report_names_the_failed_and_the_skipped_companies(
+    multi_boards, make_service, multi_config, multi_companies
+):
+    multi_boards.make_unavailable(GLOBEX)
+    multi_boards.add(INITECH, [], status=500)
+    service = make_service(config=multi_config, companies_config=multi_companies)
+
+    report = asyncio.run(service.search())
+
+    assert [(t.ats, t.slug) for t in report.failed] == [("lever", "initech")]
+    assert [(t.ats, t.slug) for t in report.skipped] == [("greenhouse", "globex")]
+    assert report.total == 3
+    assert len(report.new_jobs) == 2
+
+
+def test_progress_is_reported_from_zero_to_the_number_of_companies(
+    multi_boards, make_service, multi_config, multi_companies
+):
+    calls = []
+    service = make_service(config=multi_config, companies_config=multi_companies)
+
+    asyncio.run(service.search(on_progress=lambda done, total: calls.append(done)))
+
+    assert calls == [0, 1, 2, 3]  # the company of an unsupported ATS is not counted
+
+
+def test_failed_and_skipped_companies_count_as_handled(
+    multi_boards, make_service, multi_config, multi_companies
+):
+    multi_boards.make_unavailable(GLOBEX)
+    multi_boards.add(INITECH, [], status=500)
+    calls = []
+    service = make_service(config=multi_config, companies_config=multi_companies)
+
+    asyncio.run(service.search(on_progress=lambda *progress: calls.append(progress)))
+
+    assert calls[0] == (0, 3)
+    assert calls[-1] == (3, 3)
+
+
+def test_a_search_without_companies_reports_zero_of_zero(boards, make_service, config):
+    calls = []
+    nobody = CompaniesConfig.model_validate({"ats": {"greenhouse": []}})
+
+    report = asyncio.run(
+        make_service(companies_config=nobody).search(
+            on_progress=lambda *progress: calls.append(progress)
+        )
+    )
+
+    assert calls == [(0, 0)]
+    assert report.total == 0
+
+
 def test_ats_failing_for_enough_companies_is_not_queried_any_more(
     monkeypatch, make_service, valid_config_data, caplog
 ):
@@ -740,7 +798,7 @@ def test_a_dry_run_converts_only_the_jobs_not_stored_yet(
         lambda html: converted.append(html) or original(html),
     )
 
-    new = asyncio.run(make_service(dry_run=True).search())
+    report = asyncio.run(make_service(dry_run=True).search())
 
-    assert new == []
+    assert report.new_jobs == []
     assert converted == []
