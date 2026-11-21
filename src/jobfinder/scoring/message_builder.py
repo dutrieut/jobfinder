@@ -40,7 +40,9 @@ _JOB_TEMPLATE = """\
 """
 
 
-def _rubric_to_str(r: PromptRubric) -> str:
+def rubric_text(r: PromptRubric) -> str:
+    """The rubric as the model reads it in the scoring prompt (no weights): give
+    the same text to anything else that evaluates a job, an agent for instance."""
     criteria_str = ""
     for name, desc in r.criteria.items():
         scale_str = "\n".join(
@@ -66,7 +68,7 @@ class _LLMMessageBuilder:
         self._prompt_rubric = prompt_rubric
         self._user_profile = user_profile
         self._system_message = _SYSTEM_TEMPLATE.format(
-            rubric=_rubric_to_str(self._prompt_rubric),
+            rubric=rubric_text(self._prompt_rubric),
             user_profile=self._user_profile,
         )
 
