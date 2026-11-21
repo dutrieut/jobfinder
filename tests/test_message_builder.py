@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from jobfinder.scoring.message_builder import message_builder
+from jobfinder.scoring.message_builder import message_builder, rubric_text
 from jobfinder.scoring.rubric import build_rubric
 
 PROFILE = "# Candidate\n\n- Python, Go"
@@ -65,3 +65,11 @@ def test_system_message_is_the_same_for_every_job(builder, make_job):
 
     assert first.system == second.system
     assert first.user != second.user
+
+
+def test_the_rubric_text_is_the_one_of_the_scoring_prompt(builder, rubric):
+    text = rubric_text(rubric.for_prompt())
+
+    assert text in builder._system_message
+    assert "### role_fit" in text
+    assert "weight" not in text
