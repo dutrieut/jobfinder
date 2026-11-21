@@ -1,54 +1,49 @@
-"""Runs the scoring in the background, one run at a time.
+"""Runs one task at a time in the background, and keeps its outcome.
 
-Used by the terminal dashboard.
+The terminal dashboard runs the scoring with it. A task is an async function
+given a `ProgressCallback`: what it returns is kept in the status of the run.
 """
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Protocol
 
 from jobfinder.errors import JobfinderError
 
 logger = logging.getLogger(__name__)
 
-# called with (jobs handled, jobs to score) as the run advances
+# called with (items handled, items to handle) as a task advances
 ProgressCallback = Callable[[int, int], None]
+# what a runner runs: given where to report its progress, returns its result
+type Runnable[R] = Callable[[ProgressCallback], Awaitable[R]]
 
 
-class Scorer(Protocol):
-    async def score(
-        self, uid: str | None = None, on_progress: ProgressCallback | None = None
-    ) -> None: ...
-
-
-class ScoringBusyError(Exception):
-    """A scoring run is already in progress."""
+class RunnerBusyError(Exception):
+    """A run is already in progress."""
 
 
 @dataclass(frozen=True, slots=True)
-class RunStatus:
+class RunStatus[R]:
     running: bool
-    uid: str | None  # job of the current or last run, None for every job
+    label: str | None  # what the current or last run is about, as given to start
     started_at: datetime | None
     finished_at: datetime | None
     error: str | None  # why the last run failed, None if it did not
-    done: int = 0  # jobs handled so far in the current or last run
-    total: int | None = None  # jobs to score in it, None until known
+    result: R | None = None  # what the last run returned, None unless it succeeded
+    done: int = 0  # items handled so far in the current or last run
+    total: int | None = None  # items to handle in it, None until known
 
 
-class ScoringRunner:
-    def __init__(self, scorer_factory: Callable[[], Scorer]) -> None:
-        # The scorer is built for each run, so that an edited profile or rubric,
-        # or a key set in the meantime, is taken into account.
-        self._scorer_factory = scorer_factory
+class Runner[R]:
+    def __init__(self) -> None:
         self._task: asyncio.Task[None] | None = None
-        self._uid: str | None = None
+        self._label: str | None = None
         self._started_at: datetime | None = None
         self._finished_at: datetime | None = None
         self._error: str | None = None
+        self._result: R | None = None
         self._done = 0
         self._total: int | None = None
 
@@ -56,49 +51,58 @@ class ScoringRunner:
     def running(self) -> bool:
         return self._task is not None and not self._task.done()
 
-    def status(self) -> RunStatus:
+    def status(self) -> RunStatus[R]:
         return RunStatus(
             running=self.running,
-            uid=self._uid,
+            label=self._label,
             started_at=self._started_at,
             finished_at=self._finished_at,
             error=self._error,
+            result=self._result,
             done=self._done,
             total=self._total,
         )
 
-    def start(self, uid: str | None = None) -> RunStatus:
-        """Starts a run in the background.
+    def start(self, task: Runnable[R], label: str | None = None) -> RunStatus[R]:
+        """Starts `task` in the background.
 
-        Raises ScoringBusyError if a run is already in progress.
+        Raises RunnerBusyError if a run is already in progress.
         """
         if self.running:
-            raise ScoringBusyError
-        self._uid = uid
+            raise RunnerBusyError
+        self._label = label
         self._started_at = datetime.now(UTC)
         self._finished_at = None
         self._error = None
+        self._result = None
         self._done = 0
         self._total = None
-        self._task = asyncio.create_task(self._run(uid))
+        self._task = asyncio.create_task(self._run(task))
         return self.status()
 
     def _on_progress(self, done: int, total: int) -> None:
         self._done, self._total = done, total
 
-    async def _run(self, uid: str | None) -> None:
+    async def _run(self, task: Runnable[R]) -> None:
         try:
-            await self._scorer_factory().score(uid, on_progress=self._on_progress)
+            self._result = await task(self._on_progress)
         except asyncio.CancelledError:
             self._error = "cancelled"
             raise
         except JobfinderError as exc:  # the user can fix it: no traceback
             self._error = str(exc)
         except Exception as exc:
-            logger.exception("scoring failed")
+            logger.exception("%s failed", self._label or "background run")
             self._error = f"{type(exc).__name__}: {exc}"
         finally:
             self._finished_at = datetime.now(UTC)
+
+    async def wait(self) -> RunStatus[R]:
+        """The status once the current run, if any, has ended. Cancelling the
+        wait (by a timeout, for instance) does not cancel the run."""
+        if self._task is not None and not self._task.done():
+            await asyncio.wait({self._task})
+        return self.status()
 
     async def cancel(self) -> None:
         """Stops the current run, if any."""

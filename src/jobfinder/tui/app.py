@@ -2,14 +2,14 @@
 
 It reads and writes the store directly (no HTTP server). The filtering and the
 sorting are in `jobfinder.job_query`, the scoring runs in the background through
-`ScoringRunner`.
+a `jobfinder.runner.Runner`.
 """
 
 import functools
 import webbrowser
 from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime
-from typing import Any, Concatenate, cast
+from typing import Any, Concatenate, Protocol, cast
 
 from rich.text import Text
 from textual.app import App, ComposeResult
@@ -34,7 +34,7 @@ from jobfinder.job_query import (
     tags_of,
 )
 from jobfinder.logo import LOGO_SMALL_LINES, TAGLINE
-from jobfinder.scoring.runner import Scorer, ScoringBusyError, ScoringRunner
+from jobfinder.runner import ProgressCallback, Runner, RunnerBusyError
 from jobfinder.storage import StoreClient, StoredJob
 from jobfinder.tui.detail import job_markdown
 
@@ -47,6 +47,14 @@ _LOGO_WIDTH = max(map(len, LOGO_SMALL_LINES)) + 3
 _LOGO_COLOURS = ("#ffaf5f", "#ff8700", "#d75f00")
 # the filters that are a yes/no/any choice, in the order of the sidebar
 _FLAGS = ("scored", "liked", "applied", "expired")
+
+
+class Scorer(Protocol):
+    """What the TUI needs of a ScoreService."""
+
+    async def score(
+        self, uid: str | None = None, on_progress: ProgressCallback | None = None
+    ) -> None: ...
 
 
 def _mark(flag: bool, symbol: str) -> str:
@@ -115,7 +123,8 @@ class JobFinderApp(App[None]):
         super().__init__()
         self._store = store
         # without a scorer factory the scoring keys only say it is unavailable
-        self._runner = ScoringRunner(scorer_factory) if scorer_factory else None
+        self._scorer_factory = scorer_factory
+        self._runner: Runner[None] | None = Runner() if scorer_factory else None
         self._seen_finish: datetime | None = None  # end of the last reported run
         self._company_tags = company_tags or {}
         self._entries: list[StoredJob] = []
@@ -280,12 +289,19 @@ class JobFinderApp(App[None]):
             await self._reload_one(stored.job.uid)
 
     def _start_scoring(self, uid: str | None) -> None:
-        if self._runner is None:
+        if self._runner is None or self._scorer_factory is None:
             self.notify("Scoring is not available here.", severity="warning")
             return
+        new_scorer = self._scorer_factory
+
+        async def score(on_progress: ProgressCallback) -> None:
+            # The scorer is built for each run, so that an edited profile or
+            # rubric, or a key set in the meantime, is taken into account.
+            await new_scorer().score(uid, on_progress=on_progress)
+
         try:
-            self._runner.start(uid)
-        except ScoringBusyError:
+            self._runner.start(score, label=f"scoring of {uid or 'every job'}")
+        except RunnerBusyError:
             self.notify("A scoring run is already in progress.", severity="warning")
 
     def action_score(self) -> None:
