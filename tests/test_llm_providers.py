@@ -4,9 +4,10 @@ from types import SimpleNamespace
 import pytest
 
 from jobfinder import LLMClientConfig
-from jobfinder.scoring import build_client
+from jobfinder.scoring import ScorerSetupError, build_client
 from jobfinder.scoring.message_builder import _LLMMessage
-from jobfinder.scoring.providers.base import ApiKeyError, Response
+from jobfinder.scoring.providers.base import Response
+from jobfinder.scoring.providers.errors import ApiKeyError
 from jobfinder.scoring.providers.openai_compatible import OpenRouter
 
 
@@ -176,7 +177,7 @@ def test_build_client_rejects_unsupported_provider():
     # model_construct skips the validation of the provider Literal
     config = LLMClientConfig.model_construct(provider="unknown", model="some/model")
 
-    with pytest.raises(ValueError, match="Unsupported llm provider"):
+    with pytest.raises(ScorerSetupError, match="unsupported llm provider 'unknown'"):
         build_client(config)
 
 

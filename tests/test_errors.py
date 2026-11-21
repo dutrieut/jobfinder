@@ -3,8 +3,7 @@ import pytest
 from jobfinder import cli
 from jobfinder.errors import ConfigError, JobfinderError
 from jobfinder.scoring import ScorerSetupError
-from jobfinder.scoring.providers.base import ApiKeyError
-from jobfinder.scoring.rubric import InvalidRubricError
+from jobfinder.scoring.providers.errors import ApiKeyError
 from jobfinder.storage import StoreError
 
 
@@ -14,12 +13,21 @@ from jobfinder.storage import StoreError
         ConfigError,
         ScorerSetupError,
         ApiKeyError,
-        InvalidRubricError,
         StoreError,
     ],
 )
 def test_the_errors_the_user_can_fix_share_one_base(error):
     assert issubclass(error, JobfinderError)
+
+
+def test_a_missing_api_key_is_a_scorer_setup_problem_that_says_how_to_fix_it():
+    error = ApiKeyError("MY_KEY")
+
+    assert isinstance(error, ScorerSetupError)
+    assert str(error) == (
+        "Environment variable 'MY_KEY' is not set."
+        " Export it, or change llm.client.api_key_name."
+    )
 
 
 def test_report_is_the_message_by_default():
@@ -59,7 +67,7 @@ def test_main_does_not_hide_a_bug(monkeypatch, config_file):
 
 
 def test_main_reports_the_errors_of_init_too(monkeypatch):
-    def fail(args):
+    def fail(args, user_files):
         raise JobfinderError("cannot create the directory")
 
     monkeypatch.setattr("jobfinder.cli._run_init", fail)

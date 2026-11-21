@@ -250,22 +250,24 @@ def test_corrupted_entries_are_skipped_and_logged_in_listings(
 # ---------------------------------------------------------------------
 
 
-def test_build_store_returns_a_sqlite_store(config_file):
-    config = load_config(None)
+def test_build_store_returns_a_sqlite_store(config_file, user_files):
+    config = load_config(user_files)
 
-    assert isinstance(build_store(config.storage), SqliteStore)
+    assert isinstance(build_store(config.storage, user_files.db_path), SqliteStore)
 
 
 def test_the_sqlite_store_is_built_in_the_user_data_directory(
-    config_file, user_data_dir
+    config_file, user_data_dir, user_files
 ):
-    store = build_store(load_config(None).storage)
+    store = build_store(load_config(user_files).storage, user_files.db_path)
 
     assert store._path == user_data_dir / "jobfinder.db"
 
 
-def test_building_a_sqlite_store_does_not_touch_the_disk(config_file, user_data_dir):
-    build_store(load_config(None).storage)
+def test_building_a_sqlite_store_does_not_touch_the_disk(
+    config_file, user_data_dir, user_files
+):
+    build_store(load_config(user_files).storage, user_files.db_path)
 
     assert not user_data_dir.exists()
 

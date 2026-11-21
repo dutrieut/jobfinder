@@ -1,0 +1,20 @@
+# What the tests use as the built-in companies.yaml: a few companies of each
+# ATS, in the format of src/jobfinder/defaults/companies.yaml.
+ats:
+  greenhouse:
+  - name: A-TEK
+    slug: atek
+    tags: [ consulting, defense ]
+  - name: Adyen
+    slug: adyen
+    tags: [ fintech, payments ]
+  - name: Initech
+    slug: initech
+  ashbyhq:
+  - name: Hooli
+    slug: hooli
+    tags: [ ai ]
+  lever:
+  - name: Pigment
+    slug: pigment
+    tags: [ saas ]

@@ -1,19 +1,17 @@
 import copy
+from importlib.resources import files
 
 import pytest
 import yaml
 from pydantic import ValidationError
 
-from jobfinder.scoring.rubric import (
-    InvalidRubricError,
-    Rubric,
-    load_rubric,
-)
+from jobfinder.errors import ConfigError
+from jobfinder.scoring.rubric import Rubric, build_rubric, load_rubric
 
 
 @pytest.fixture
-def rubric_data(rubric_path):
-    return yaml.safe_load(rubric_path.read_text(encoding="utf-8"))
+def rubric_data(default_rubric_path):
+    return yaml.safe_load(default_rubric_path.read_text(encoding="utf-8"))
 
 
 def build(data) -> Rubric:
@@ -25,21 +23,26 @@ def build(data) -> Rubric:
 # ---------------------------------------------------------------------
 
 
-def test_the_built_in_rubric_is_used_without_a_user_file(tmp_path, rubric_path):
-    built_in = load_rubric(tmp_path / "missing.yaml")
+def test_the_built_in_rubric_is_used_without_a_user_file(user_files):
+    built_in = load_rubric(user_files)
 
     assert built_in.criteria
-    assert built_in == load_rubric(rubric_path)  # a full copy overrides nothing
+    assert built_in == build_rubric()
 
 
-def test_the_init_template_overrides_nothing(tmp_path, templates_dir):
-    built_in = load_rubric(tmp_path / "missing.yaml")
-
-    assert load_rubric(templates_dir / "matching.yaml") == built_in
+def test_a_full_copy_of_the_built_in_rubric_overrides_nothing(user_files, rubric_path):
+    assert load_rubric(user_files) == build_rubric()
 
 
-def test_load_rubric_reads_a_valid_file(rubric_path):
-    rubric = load_rubric(rubric_path)
+def test_the_init_template_overrides_nothing(user_files, write_user_file):
+    template = files("jobfinder.templates").joinpath("matching.yaml")
+    write_user_file("matching.yaml", template.read_text(encoding="utf-8"))
+
+    assert load_rubric(user_files) == build_rubric()
+
+
+def test_load_rubric_reads_a_valid_file(user_files, rubric_path):
+    rubric = load_rubric(user_files)
 
     assert rubric.version == 1
     assert list(rubric.criteria) == [
@@ -55,12 +58,11 @@ def test_load_rubric_reads_a_valid_file(rubric_path):
     ]
 
 
-def test_load_rubric_rejects_non_mapping_yaml(tmp_path):
-    path = tmp_path / "rubric.yaml"
-    path.write_text("- a\n- list\n", encoding="utf-8")
+def test_load_rubric_rejects_non_mapping_yaml(user_files, write_user_file):
+    write_user_file("matching.yaml", "- a\n- list\n")
 
-    with pytest.raises(InvalidRubricError, match="YAML mapping"):
-        load_rubric(path)
+    with pytest.raises(ConfigError, match="expected 'key: value' pairs"):
+        load_rubric(user_files)
 
 
 # ---------------------------------------------------------------------
@@ -188,27 +190,29 @@ def test_knockouts_are_optional(rubric_data):
     assert build(rubric_data).knockouts == []
 
 
-def test_an_empty_user_file_overrides_nothing(tmp_path):
-    path = tmp_path / "rubric.yaml"
-    path.write_text("# nothing", encoding="utf-8")
+def test_an_empty_user_file_overrides_nothing(user_files, write_user_file):
+    write_user_file("matching.yaml", "# nothing")
 
-    assert load_rubric(path) == load_rubric(tmp_path / "missing.yaml")
-
-
-def test_load_rubric_rejects_broken_yaml(tmp_path):
-    path = tmp_path / "rubric.yaml"
-    path.write_text("a: [", encoding="utf-8")
-
-    with pytest.raises(InvalidRubricError, match="not readable as YAML"):
-        load_rubric(path)
+    assert load_rubric(user_files) == build_rubric()
 
 
-def test_load_rubric_names_the_invalid_keys(rubric_path, rubric_data):
+def test_load_rubric_rejects_broken_yaml(user_files, write_user_file):
+    path = write_user_file("matching.yaml", "a: [")
+
+    with pytest.raises(ConfigError, match="not valid YAML") as raised:
+        load_rubric(user_files)
+
+    assert str(path) in str(raised.value)
+
+
+def test_load_rubric_names_the_invalid_keys(user_files, rubric_path, rubric_data):
     rubric_data["version"] = "one"
     rubric_path.write_text(yaml.safe_dump(rubric_data), encoding="utf-8")
 
-    with pytest.raises(InvalidRubricError, match="version:"):
-        load_rubric(rubric_path)
+    with pytest.raises(ConfigError, match="version:") as raised:
+        load_rubric(user_files)
+
+    assert str(rubric_path) in str(raised.value)
 
 
 # ---------------------------------------------------------------------
@@ -216,16 +220,25 @@ def test_load_rubric_names_the_invalid_keys(rubric_path, rubric_data):
 # ---------------------------------------------------------------------
 
 
-def override(tmp_path, data) -> Rubric:
-    path = tmp_path / "rubric.yaml"
-    path.write_text(yaml.safe_dump(data), encoding="utf-8")
-    return load_rubric(path)
+@pytest.fixture
+def override(user_files, write_user_file):
+    """The rubric loaded with `data` as the user's matching.yaml."""
+
+    def _override(data) -> Rubric:
+        write_user_file("matching.yaml", data)
+        return load_rubric(user_files)
+
+    return _override
 
 
-def test_a_weight_can_be_overridden_alone(tmp_path):
-    built_in = load_rubric(tmp_path / "missing.yaml")
+def test_build_rubric_applies_the_overrides_without_any_file():
+    assert build_rubric({"version": 9}).version == 9
 
-    rubric = override(tmp_path, {"criteria": {"compensation": {"weight": 0.5}}})
+
+def test_a_weight_can_be_overridden_alone(override):
+    built_in = build_rubric()
+
+    rubric = override({"criteria": {"compensation": {"weight": 0.5}}})
 
     assert rubric.weights["compensation"] == 0.5
     assert (
@@ -234,11 +247,11 @@ def test_a_weight_can_be_overridden_alone(tmp_path):
     assert rubric.weights["role_fit"] == built_in.weights["role_fit"]
 
 
-def test_one_scale_level_can_be_overridden_alone(tmp_path):
-    built_in = load_rubric(tmp_path / "missing.yaml")
+def test_one_scale_level_can_be_overridden_alone(override):
+    built_in = build_rubric()
 
     rubric = override(
-        tmp_path, {"criteria": {"seniority_fit": {"scale": {1: "A gap of 3 years."}}}}
+        {"criteria": {"seniority_fit": {"scale": {1: "A gap of 3 years."}}}}
     )
 
     scale = rubric.criteria["seniority_fit"].scale
@@ -247,35 +260,33 @@ def test_one_scale_level_can_be_overridden_alone(tmp_path):
     assert scale[3] == built_in.criteria["seniority_fit"].scale[3]
 
 
-def test_texts_are_replaced(tmp_path):
-    rubric = override(tmp_path, {"output_language": "English", "version": 7})
+def test_texts_are_replaced(override):
+    rubric = override({"output_language": "English", "version": 7})
 
     assert rubric.output_language == "English"
     assert rubric.version == 7
     assert "ONE job posting" in rubric.instructions  # untouched
 
 
-def test_the_knockouts_list_is_replaced_not_merged(tmp_path):
-    rubric = override(
-        tmp_path, {"knockouts": [{"id": "only_one", "question": "Is it remote?"}]}
-    )
+def test_the_knockouts_list_is_replaced_not_merged(override):
+    rubric = override({"knockouts": [{"id": "only_one", "question": "Is it remote?"}]})
 
     assert [k.id for k in rubric.knockouts] == ["only_one"]
 
 
-def test_an_unknown_key_in_the_user_file_is_rejected(tmp_path):
-    with pytest.raises(InvalidRubricError, match="wieght"):
-        override(tmp_path, {"criteria": {"role_fit": {"wieght": 2}}})
+def test_an_unknown_key_in_the_user_file_is_rejected(override):
+    with pytest.raises(ConfigError, match="wieght"):
+        override({"criteria": {"role_fit": {"wieght": 2}}})
 
 
-def test_an_invalid_override_is_rejected_as_a_whole(tmp_path):
-    with pytest.raises(InvalidRubricError, match="scale"):
-        override(tmp_path, {"criteria": {"role_fit": {"scale": {5: "gap"}}}})
+def test_an_invalid_override_is_rejected_as_a_whole(override):
+    with pytest.raises(ConfigError, match="scale"):
+        override({"criteria": {"role_fit": {"scale": {5: "gap"}}}})
 
 
-def test_an_override_changes_the_content_hash(tmp_path):
-    built_in = load_rubric(tmp_path / "missing.yaml")
+def test_an_override_changes_the_content_hash(override):
+    built_in = build_rubric()
 
-    rubric = override(tmp_path, {"criteria": {"compensation": {"weight": 0.5}}})
+    rubric = override({"criteria": {"compensation": {"weight": 0.5}}})
 
     assert rubric.content_hash() != built_in.content_hash()

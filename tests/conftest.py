@@ -9,10 +9,20 @@ import yaml
 
 from jobfinder.models import Job
 from jobfinder.storage.providers import SqliteStore
-from jobfinder.user_path import JOBFINDER_CONFIG_ENV, JOBFINDER_DATA_ENV
+from jobfinder.user_files import CONFIG_PATH_ENV, DATA_PATH_ENV, UserFiles
 
-ROOT_DIR = Path(__file__).parent.parent
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
+# the tests' description of the built-in files of src/jobfinder/defaults/
+DEFAULTS_DIR = FIXTURES_DIR / "defaults"
+
+
+@pytest.fixture(autouse=True)
+def builtin_files(request, monkeypatch) -> None:
+    """The built-in files are the ones of tests/fixtures/defaults/, so that a
+    change of a built-in value breaks no test. The tests marked `real_defaults`
+    check the files shipped with the application instead."""
+    if request.node.get_closest_marker("real_defaults") is None:
+        monkeypatch.setattr("jobfinder.file_io.DEFAULTS", DEFAULTS_DIR)
 
 
 # ---------------------------------------------------------------------
@@ -67,7 +77,7 @@ def user_config_dir(tmp_path, monkeypatch) -> Path:
     """The user's config directory, so that no test reads the real one."""
     path = tmp_path / "user_config"
     path.mkdir()
-    monkeypatch.setenv(JOBFINDER_CONFIG_ENV, str(path))
+    monkeypatch.setenv(CONFIG_PATH_ENV, str(path))
     return path
 
 
@@ -75,8 +85,13 @@ def user_config_dir(tmp_path, monkeypatch) -> Path:
 def user_data_dir(tmp_path, monkeypatch) -> Path:
     """The user's data directory, so that no test writes in the real one."""
     path = tmp_path / "user_data"
-    monkeypatch.setenv(JOBFINDER_DATA_ENV, str(path))
+    monkeypatch.setenv(DATA_PATH_ENV, str(path))
     return path
+
+
+@pytest.fixture
+def user_files(user_config_dir, user_data_dir) -> UserFiles:
+    return UserFiles(config_dir=user_config_dir, data_dir=user_data_dir)
 
 
 @pytest.fixture
@@ -179,25 +194,21 @@ def recording_store(store) -> RecordingStore:
 
 @pytest.fixture
 def default_rubric_path() -> Path:
-    """The rubric embedded in the application."""
-    return ROOT_DIR / "src" / "jobfinder" / "defaults" / "matching.yaml"
+    """The tests' built-in rubric."""
+    return DEFAULTS_DIR / "matching.yaml"
 
 
 @pytest.fixture
-def templates_dir() -> Path:
-    return ROOT_DIR / "src" / "jobfinder" / "templates"
-
-
-@pytest.fixture
-def rubric_path(tmp_path, default_rubric_path) -> Path:
-    """The user's rubric file: a full copy of the default one, free to modify."""
-    path = tmp_path / "rubric.yaml"
+def rubric_path(user_config_dir, default_rubric_path) -> Path:
+    """The user's matching.yaml: a full copy of the built-in one, free to modify."""
+    path = user_config_dir / "matching.yaml"
     path.write_text(default_rubric_path.read_text(encoding="utf-8"), encoding="utf-8")
     return path
 
 
 @pytest.fixture
-def profile_path(tmp_path) -> Path:
-    path = tmp_path / "profile.md"
+def profile_path(user_config_dir) -> Path:
+    """The user's profile.md."""
+    path = user_config_dir / "profile.md"
     path.write_text("# Candidate\n\n- Python, Go", encoding="utf-8")
     return path

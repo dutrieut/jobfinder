@@ -101,13 +101,13 @@ def test_tags_without_a_mapping_match_nothing(entries):
 
 
 def test_company_tags_come_from_the_companies_configuration(
-    write_user_file, valid_companies_data
+    write_user_file, valid_companies_data, user_files
 ):
     valid_companies_data["ats"]["greenhouse"][0]["tags"] = ["fintech", "ai"]
     valid_companies_data["ats"]["lever"] = [{"name": "Bar", "slug": "bar"}]
     write_user_file("companies.yaml", valid_companies_data)
 
-    tags = company_tags(load_companies_config(None))
+    tags = company_tags(load_companies_config(user_files))
 
     assert tags[("greenhouse", "atek")] == ["fintech", "ai"]
     assert tags[("greenhouse", "acme")] == []
