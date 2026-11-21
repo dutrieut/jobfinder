@@ -3,6 +3,7 @@
 import codecs
 import locale
 from importlib.resources import files
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any
 
@@ -54,12 +55,21 @@ def read_yaml(from_: Path | bytes) -> Any:
 
 
 def read_text(from_: Path | bytes) -> str:
-    """Read a text file regardless of its encoding. Expands `~` in the path."""
+    """Read a text file regardless of its encoding. Expands `~` in the path.
+
+    Line endings become `\\n`, as `open()` does: the same file saved on Windows
+    or elsewhere gives the same text (and the same hash in the score cache).
+    """
     if isinstance(from_, Path):
         from_ = from_.expanduser().read_bytes()
-    return decode_text(from_)
+    return decode_text(from_).replace("\r\n", "\n").replace("\r", "\n")
+
+
+# the built-in files; the tests point it to their own description of them, so
+# that a change of a built-in value does not break them
+DEFAULTS: Traversable = files("jobfinder.defaults")
 
 
 def read_default(name: str) -> Any:
     """A YAML file embedded in the application, in `jobfinder/defaults/`."""
-    return read_yaml(files("jobfinder.defaults").joinpath(name).read_bytes())
+    return read_yaml(DEFAULTS.joinpath(name).read_bytes())
