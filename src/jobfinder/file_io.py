@@ -1,5 +1,8 @@
+"""Reading the files of the application and of the user, whatever their encoding."""
+
 import codecs
 import locale
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -48,3 +51,15 @@ def read_yaml(from_: Path | bytes) -> Any:
     if isinstance(from_, Path):
         from_ = from_.expanduser().read_bytes()
     return yaml.safe_load(decode_text(from_))
+
+
+def read_text(from_: Path | bytes) -> str:
+    """Read a text file regardless of its encoding. Expands `~` in the path."""
+    if isinstance(from_, Path):
+        from_ = from_.expanduser().read_bytes()
+    return decode_text(from_)
+
+
+def read_default(name: str) -> Any:
+    """A YAML file embedded in the application, in `jobfinder/defaults/`."""
+    return read_yaml(files("jobfinder.defaults").joinpath(name).read_bytes())

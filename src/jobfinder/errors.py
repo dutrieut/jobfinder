@@ -1,3 +1,8 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import yaml
 from pydantic import ValidationError
 
 
@@ -24,3 +29,17 @@ def validation_message(exc: ValidationError) -> str:
         where = ".".join(str(part) for part in error["loc"]) or "(top level)"
         lines.append(f"  {where}: {error['msg']}")
     return "\n".join(lines)
+
+
+@contextmanager
+def readable_errors(path: Path) -> Iterator[None]:
+    """Turn what goes wrong while reading or validating the user's file at `path`
+    into a ConfigError naming it. The original error stays chained."""
+    try:
+        yield
+    except ValidationError as exc:
+        raise ConfigError(f"{path} is invalid:\n{validation_message(exc)}") from exc
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{path} is not valid YAML:\n{exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise ConfigError(f"{path} cannot be read: {exc.reason}") from exc

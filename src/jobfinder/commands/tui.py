@@ -1,5 +1,4 @@
 from jobfinder.commands.context import Context, Subparsers
-from jobfinder.config import user_matching_config_path, user_profile_path
 from jobfinder.job_query import company_tags
 from jobfinder.scoring import ScoreService, build_scorer
 
@@ -19,10 +18,7 @@ async def run(ctx: Context) -> None:
     # built for each run: the files and the key are read then
     def new_scorer() -> ScoreService:
         return build_scorer(
-            config=ctx.config,
-            store=ctx.store,
-            rubric_path=user_matching_config_path(ctx.args.config),
-            user_profile_path=user_profile_path(ctx.args.config),
+            config=ctx.config, store=ctx.store, user_files=ctx.user_files
         )
 
     tags = company_tags(ctx.companies_config)

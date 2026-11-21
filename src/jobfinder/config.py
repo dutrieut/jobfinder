@@ -1,68 +1,21 @@
+"""The models of config.yaml and companies.yaml.
+
+`build_*` merge the built-in file with overrides given as a mapping and validate
+the result (pydantic's ValidationError); `load_*` read the overrides from the
+user's file and raise a ConfigError naming it.
+"""
+
 import logging
-from collections.abc import Iterator
-from contextlib import contextmanager
-from importlib.resources import files
-from pathlib import Path
 from typing import Annotated, Any, Literal, Self
 
-import yaml
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from jobfinder import user_path
 from jobfinder.dict_merge import deep_merge
-from jobfinder.errors import ConfigError, validation_message
-from jobfinder.yaml_io import read_yaml
-
-_CONFIG = "config.yaml"
-_COMPANIES_CONFIG = "companies.yaml"
-_MATCHING_CONFIG = "matching.yaml"
-_USER_PROFILE = "profile.md"
-# the files that are optional: the application has its own
-_USER_FILES = (_CONFIG, _COMPANIES_CONFIG, _MATCHING_CONFIG)
-
+from jobfinder.errors import readable_errors
+from jobfinder.file_io import read_default
+from jobfinder.user_files import COMPANIES_FILE, CONFIG_FILE, UserFiles
 
 logger = logging.getLogger(__name__)
-
-
-def _user_dir(cli_user_config_path: str | None) -> Path:
-    return user_path.config_dir(cli_user_config_path)
-
-
-def read_default(name: str) -> Any:
-    """A file embedded in the application."""
-    return read_yaml(files("jobfinder.defaults").joinpath(name).read_bytes())
-
-
-def _read_user(name: str, cli_user_config_path: str | None) -> Any | None:
-    """A file of the user's config directory; None if absent or empty."""
-    path = _user_dir(cli_user_config_path) / name
-    try:
-        data = read_yaml(path.read_bytes())
-    except FileNotFoundError:
-        return None
-    if data is not None and not isinstance(data, dict):
-        raise ConfigError(f"{path}: expected a YAML mapping at the top level")
-    return data
-
-
-def warn_if_not_initialized(cli_user_config_path: str | None = None) -> None:
-    """One warning naming the user files that are missing: the defaults are used."""
-    where = _user_dir(cli_user_config_path)
-    missing = [n for n in _USER_FILES if not (where / n).is_file()]
-    if missing:
-        logger.warning(
-            "using the default config: %s missing in %s (run `jobfinder init`)",
-            ", ".join(missing),
-            where,
-        )
-
-
-def user_matching_config_path(cli_user_config_path: str | None) -> Path:
-    return _user_dir(cli_user_config_path) / _MATCHING_CONFIG
-
-
-def user_profile_path(cli_user_config_path: str | None = None) -> Path:
-    return _user_dir(cli_user_config_path) / _USER_PROFILE
 
 
 class _StrictConfig(BaseModel):
@@ -123,32 +76,15 @@ class Config(_StrictConfig):
     llm: LLMConfig
 
 
-@contextmanager
-def _readable_errors(cli_user_config_path: str | None) -> Iterator[None]:
-    """Reports what is wrong in the config files as a ConfigError naming their dir."""
-    where = _user_dir(cli_user_config_path)
-    try:
-        yield
-    except ValidationError as exc:
-        message = f"Invalid configuration in {where}:\n{validation_message(exc)}"
-        raise ConfigError(message) from exc
-    except yaml.YAMLError as exc:
-        message = f"A configuration file in {where} is not valid YAML:\n{exc}"
-        raise ConfigError(message) from exc
-    except UnicodeDecodeError as exc:
-        message = f"A configuration file in {where} cannot be read: {exc}"
-        raise ConfigError(message) from exc
+def build_config(overrides: dict[str, Any] | None = None) -> Config:
+    """The built-in config, overridden key by key by `overrides`."""
+    return Config.model_validate(deep_merge(read_default(CONFIG_FILE), overrides or {}))
 
 
-def load_config(cli_user_config_path: str | None) -> Config:
-    with _readable_errors(cli_user_config_path):
-        return _load_config(cli_user_config_path)
-
-
-def _load_config(cli_user_config_path: str | None) -> Config:
-    default_config = read_default(_CONFIG)
-    user_config = _read_user(_CONFIG, cli_user_config_path)
-    return Config.model_validate(deep_merge(default_config, user_config or {}))
+def load_config(user_files: UserFiles) -> Config:
+    """The built-in config, overridden by the user's config.yaml if it exists."""
+    with readable_errors(user_files.config_path):
+        return build_config(user_files.read_config())
 
 
 class _CompanyConfig(_StrictConfig):
@@ -177,13 +113,16 @@ class CompaniesConfig(_StrictConfig):
         return cls(ats=ats)
 
 
-def load_companies_config(cli_user_config_path: str | None) -> CompaniesConfig:
-    with _readable_errors(cli_user_config_path):
-        return _load_companies_config(cli_user_config_path)
-
-
-def _load_companies_config(cli_user_config_path: str | None) -> CompaniesConfig:
-    default = CompaniesConfig.model_validate(read_default(_COMPANIES_CONFIG))
-    user_config = _read_user(_COMPANIES_CONFIG, cli_user_config_path)
-    user = CompaniesConfig.model_validate(user_config or {"ats": {}})
+def build_companies_config(
+    overrides: dict[str, Any] | None = None,
+) -> CompaniesConfig:
+    """The built-in companies, plus those of `overrides` (same slug: replaced)."""
+    default = CompaniesConfig.model_validate(read_default(COMPANIES_FILE))
+    user = CompaniesConfig.model_validate(overrides or {"ats": {}})
     return CompaniesConfig.concat(default, user)
+
+
+def load_companies_config(user_files: UserFiles) -> CompaniesConfig:
+    """The built-in companies, plus those of the user's companies.yaml."""
+    with readable_errors(user_files.companies_path):
+        return build_companies_config(user_files.read_companies())

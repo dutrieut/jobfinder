@@ -3,12 +3,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from jobfinder.commands.context import Subparsers
-from jobfinder.user_path import (
-    JOBFINDER_CONFIG_ENV,
-    JOBFINDER_DATA_ENV,
-    config_dir,
-    data_dir,
-)
+from jobfinder.user_files import CONFIG_PATH_ENV, DATA_PATH_ENV, UserFiles
 
 
 def _write_templates(config_path: Path, force: bool) -> None:
@@ -38,21 +33,21 @@ def register_parser(subparsers: Subparsers) -> None:
     parser.set_defaults(handler=run)
 
 
-async def run(args: argparse.Namespace) -> None:
-    config_path = config_dir(cli_config_path=args.config)
+async def run(args: argparse.Namespace, user_files: UserFiles) -> None:
+    config_path = user_files.config_dir
     config_path.mkdir(parents=True, exist_ok=True)
     print(
         f"Application config path is set to {config_path}\n"
-        f"Use --config with jobfinder or set env var {JOBFINDER_CONFIG_ENV} "
+        f"Use --config with jobfinder or set env var {CONFIG_PATH_ENV} "
         "to change it.\n"
     )
     _write_templates(config_path, args.force)
 
-    data_path = data_dir(cli_data_path=args.data)
+    data_path = user_files.data_dir
     data_path.mkdir(parents=True, exist_ok=True)
     print(
         f"\nApplication data path is set to {data_path}\n"
-        f"Use --data with jobfinder or set env var {JOBFINDER_DATA_ENV} "
+        f"Use --data with jobfinder or set env var {DATA_PATH_ENV} "
         "to change it.\n"
     )
     print(

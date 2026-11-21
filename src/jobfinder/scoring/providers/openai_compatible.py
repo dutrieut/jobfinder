@@ -6,7 +6,8 @@ from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
 from jobfinder.scoring.message_builder import _LLMMessage
-from jobfinder.scoring.providers.base import ApiKeyError, Response
+from jobfinder.scoring.providers.base import Response
+from jobfinder.scoring.providers.errors import ApiKeyError
 
 
 class OpenAiCompatible:
