@@ -4,6 +4,7 @@ A new backend must pass them: add it to the `backend` fixture params.
 """
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -49,6 +50,14 @@ def run(coro):
 
 def add(client, *jobs: Job) -> list[Job]:
     return run(client.add_jobs(list(jobs)))
+
+
+def undated(entries):
+    """The entries (or the entry) without their found_at, the instant they were
+    added, which the tests comparing whole entries cannot know."""
+    if isinstance(entries, StoredJob):
+        return replace(entries, found_at=None)
+    return [replace(entry, found_at=None) for entry in entries]
 
 
 def score_of(client, uid: str) -> dict | None:
@@ -108,7 +117,7 @@ def test_data_survives_closing_and_reopening(backend, tmp_path, job):
 
     run(write())
 
-    assert run(read()) == [StoredJob(job=job, score=stored_score(70.0))]
+    assert undated(run(read())) == [StoredJob(job=job, score=stored_score(70.0))]
 
 
 # ---------------------------------------------------------------------
@@ -154,6 +163,57 @@ def test_add_jobs_does_not_score_the_jobs(client, job):
     add(client, job)
 
     assert score_of(client, job.uid) is None
+
+
+def found_at(client, uid: str) -> datetime | None:
+    [stored] = run(client.list_jobs_with_scores(uid))
+    return stored.found_at
+
+
+def test_add_jobs_records_when_a_new_job_was_found(client, job):
+    before = datetime.now(UTC)
+    add(client, job)
+    after = datetime.now(UTC)
+
+    found = found_at(client, job.uid)
+    assert found is not None and found.tzinfo is not None
+    assert before <= found <= after
+
+
+def test_the_jobs_of_one_batch_are_found_at_the_same_instant(client, make_job):
+    add(client, make_job(job_id="1"), make_job(job_id="2"))
+
+    assert found_at(client, "greenhouse:acme:1") == found_at(
+        client, "greenhouse:acme:2"
+    )
+
+
+def test_a_job_already_stored_keeps_when_it_was_found(client, make_job):
+    add(client, make_job(job_id="1"))
+    first = found_at(client, "greenhouse:acme:1")
+
+    add(client, make_job(job_id="1"), make_job(job_id="2"))
+
+    assert found_at(client, "greenhouse:acme:1") == first
+    assert found_at(client, "greenhouse:acme:2") >= first
+
+
+def test_a_job_added_again_after_its_deletion_is_found_again(client, job):
+    add(client, job)
+    first = found_at(client, job.uid)
+    run(client.delete_jobs([job.uid]))
+
+    add(client, job)
+
+    assert found_at(client, job.uid) >= first
+
+
+def test_the_found_date_is_listed_with_every_entry(client, make_job):
+    add(client, make_job(job_id="1"), make_job(job_id="2"))
+
+    entries = run(client.list_jobs_with_scores())
+
+    assert all(entry.found_at is not None for entry in entries)
 
 
 def test_same_job_id_for_two_companies_gives_two_jobs(client, make_job):
@@ -217,7 +277,9 @@ def test_job_with_fields_missing_from_the_ats_makes_a_round_trip(client, make_jo
     add(client, job)
 
     assert run(client.get_job(job.uid)) == job
-    assert run(client.list_jobs_with_scores()) == [StoredJob(job=job, score=None)]
+    assert undated(run(client.list_jobs_with_scores())) == [
+        StoredJob(job=job, score=None)
+    ]
 
 
 def test_dates_keep_their_timezone(client, make_job):
@@ -313,7 +375,7 @@ def test_delete_jobs_keeps_the_other_jobs_and_their_scores(client, make_job):
 
     run(client.delete_jobs([first.uid]))
 
-    assert run(client.list_jobs_with_scores()) == [
+    assert undated(run(client.list_jobs_with_scores())) == [
         StoredJob(job=second, score=stored_score(20.0))
     ]
 
@@ -344,7 +406,9 @@ def test_put_score_unknown_job_stores_nothing(client, job):
     with pytest.raises(KeyError):
         run(client.put_score("greenhouse:acme:404", score_payload(), value=1.0))
 
-    assert run(client.list_jobs_with_scores()) == [StoredJob(job=job, score=None)]
+    assert undated(run(client.list_jobs_with_scores())) == [
+        StoredJob(job=job, score=None)
+    ]
 
 
 def test_put_score_payload_is_returned_unchanged(client, job):
@@ -679,7 +743,9 @@ def test_list_jobs_with_scores_returns_scored_and_unscored_jobs(client, make_job
     add(client, scored, unscored)
     run(client.put_score(scored.uid, score_payload(), value=40.0))
 
-    stored = sorted(run(client.list_jobs_with_scores()), key=lambda s: s.job.job_id)
+    stored = sorted(
+        undated(run(client.list_jobs_with_scores())), key=lambda s: s.job.job_id
+    )
 
     assert stored == [
         StoredJob(job=scored, score=stored_score(40.0)),
@@ -692,10 +758,10 @@ def test_list_jobs_with_scores_for_a_uid_returns_only_that_job(client, make_job)
     add(client, first, second)
     run(client.put_score(second.uid, score_payload(), value=40.0))
 
-    assert run(client.list_jobs_with_scores(second.uid)) == [
+    assert undated(run(client.list_jobs_with_scores(second.uid))) == [
         StoredJob(job=second, score=stored_score(40.0))
     ]
-    assert run(client.list_jobs_with_scores(first.uid)) == [
+    assert undated(run(client.list_jobs_with_scores(first.uid))) == [
         StoredJob(job=first, score=None)
     ]
 
@@ -762,7 +828,7 @@ def test_top_scored_limit_larger_than_the_result(client, ranked):
 def test_top_scored_returns_the_job_and_the_score(client, ranked):
     [best] = run(client.top_scored(min_value=90))
 
-    assert best == StoredJob(job=ranked["a"], score=stored_score(90.0))
+    assert undated(best) == StoredJob(job=ranked["a"], score=stored_score(90.0))
 
 
 def test_top_scored_nothing_above_min_value(client, ranked):
@@ -793,7 +859,7 @@ def test_awkward_job_ids_make_a_round_trip(client, make_job, job_id):
 
     assert run(client.get_job(job.uid)) == job
     assert job.uid in run(client.list_job_uids())
-    assert run(client.list_jobs_with_scores()) == [
+    assert undated(run(client.list_jobs_with_scores())) == [
         StoredJob(job=job, score=stored_score(30.0))
     ]
     assert [s.job.uid for s in run(client.top_scored())] == [job.uid]
@@ -811,7 +877,7 @@ def test_deleting_a_job_does_not_delete_a_job_whose_id_starts_the_same(
 
     assert run(client.delete_jobs([short.uid])) == 1
 
-    assert run(client.list_jobs_with_scores()) == [
+    assert undated(run(client.list_jobs_with_scores())) == [
         StoredJob(job=long, score=stored_score(20.0))
     ]
 
@@ -821,7 +887,9 @@ def test_job_ids_that_look_like_a_score_are_listed_as_jobs(client, make_job):
     add(client, plain, lookalike)
     run(client.put_score(plain.uid, score_payload(), value=10.0))
 
-    stored = sorted(run(client.list_jobs_with_scores()), key=lambda s: s.job.job_id)
+    stored = sorted(
+        undated(run(client.list_jobs_with_scores())), key=lambda s: s.job.job_id
+    )
 
     assert stored == [
         StoredJob(job=plain, score=stored_score(10.0)),

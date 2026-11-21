@@ -1,8 +1,10 @@
 """SQLite implementation of the StoreClient interface.
 
-Five tables, in a single file (WAL mode, so a reader never blocks the writer)::
+Six tables, in a single file (WAL mode, so a reader never blocks the writer)::
 
     jobs   (uid PRIMARY KEY, data)                          the parsed Job, as JSON
+    discoveries (uid PRIMARY KEY -> jobs.uid ON DELETE CASCADE,
+            found_at)                                       ISO 8601, UTC
     scores (uid PRIMARY KEY -> jobs.uid ON DELETE CASCADE,  the score of a job
             value, payload)                                 `value` is indexed
     applications (uid PRIMARY KEY -> jobs.uid ON DELETE CASCADE,
@@ -13,9 +15,10 @@ Five tables, in a single file (WAL mode, so a reader never blocks the writer)::
             expired_at)                                     ISO 8601, UTC
 
 `value` is kept out of the JSON payload column so that `top_scored` sorts in SQL
-without reading any payload. Deleting a job deletes its score and its application
-mark through the foreign key. Every write runs in one transaction, so `add_jobs`
-and `delete_jobs` are atomic for the whole batch.
+without reading any payload. `found_at` is written by `add_jobs` with the job; the
+jobs stored before schema version 5 have none. Deleting a job deletes its score,
+its marks and its discovery date through the foreign key. Every write runs in one
+transaction, so `add_jobs` and `delete_jobs` are atomic for the whole batch.
 
 The standard `sqlite3` module is blocking: every call runs in a thread, one at a
 time (a threading lock guards the single connection). The store is therefore
@@ -39,11 +42,15 @@ from jobfinder.storage.providers.base import StoredJob, StoreError
 
 logger = logging.getLogger(__name__)
 
-_SCHEMA_VERSION = 4
+_SCHEMA_VERSION = 5
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
     uid  TEXT PRIMARY KEY,
     data TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS discoveries (
+    uid      TEXT PRIMARY KEY REFERENCES jobs (uid) ON DELETE CASCADE,
+    found_at TEXT NOT NULL
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS scores (
     uid     TEXT PRIMARY KEY REFERENCES jobs (uid) ON DELETE CASCADE,
@@ -67,15 +74,17 @@ CREATE INDEX IF NOT EXISTS scores_by_value ON scores (value);
 # stays well under the limit of variables of a SQL statement
 _CHUNK = 500
 
-# uid, job as JSON, score as JSON, application, like and expiration dates
-_Row = tuple[str, str, str | None, str | None, str | None, str | None]
+# uid, job as JSON, score as JSON, application, like, expiration, discovery dates
+_Row = tuple[str, str, str | None, str | None, str | None, str | None, str | None]
 _ENTRY = (
-    "SELECT j.uid, j.data, s.payload, a.applied_at, l.liked_at, e.expired_at "
+    "SELECT j.uid, j.data, s.payload, a.applied_at, l.liked_at, e.expired_at, "
+    "d.found_at "
     "FROM jobs j "
     "LEFT JOIN scores s ON s.uid = j.uid "
     "LEFT JOIN applications a ON a.uid = j.uid "
     "LEFT JOIN likes l ON l.uid = j.uid "
-    "LEFT JOIN expirations e ON e.uid = j.uid"
+    "LEFT JOIN expirations e ON e.uid = j.uid "
+    "LEFT JOIN discoveries d ON d.uid = j.uid"
 )
 
 
@@ -102,7 +111,7 @@ def _load_job(uid: str, data: str) -> Job:
 
 
 def _load_entry(row: _Row) -> StoredJob:
-    uid, data, payload, applied, liked, expired = row
+    uid, data, payload, applied, liked, expired, found = row
     job = _load_job(uid, data)
     try:
         score = None if payload is None else json.loads(payload)
@@ -112,6 +121,7 @@ def _load_entry(row: _Row) -> StoredJob:
         applied_at = None if applied is None else datetime.fromisoformat(applied)
         liked_at = None if liked is None else datetime.fromisoformat(liked)
         expired_at = None if expired is None else datetime.fromisoformat(expired)
+        found_at = None if found is None else datetime.fromisoformat(found)
     except ValueError as exc:
         raise StoreError(f"cannot load the dates of {uid}") from exc
     return StoredJob(
@@ -120,6 +130,7 @@ def _load_entry(row: _Row) -> StoredJob:
         applied_at=applied_at,
         liked_at=liked_at,
         expired_at=expired_at,
+        found_at=found_at,
     )
 
 
@@ -205,6 +216,7 @@ class SqliteStore:
         for job in jobs:
             unique.setdefault(job.uid, job)
         new = []
+        found_at = datetime.now(UTC).isoformat()  # one instant for the whole batch
         with _transaction(conn):
             for uid, job in unique.items():
                 cursor = conn.execute(
@@ -212,6 +224,11 @@ class SqliteStore:
                     (uid, _dumps(job.to_dict())),
                 )
                 if cursor.rowcount == 1:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO discoveries (uid, found_at) "
+                        "VALUES (?, ?)",
+                        (uid, found_at),
+                    )
                     new.append(job)
         return new
 
