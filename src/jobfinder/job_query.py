@@ -1,18 +1,25 @@
-"""Filtering and sorting of the stored jobs, used by the TUI."""
+"""Filtering and sorting of the stored jobs, for the interfaces (the TUI first).
+
+Keep the rules here, not in the interfaces: they all filter the same way.
+"""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from jobfinder.models import Job
 from jobfinder.storage import StoredJob
+from jobfinder.text_match import terms_pattern
 
 if TYPE_CHECKING:
     from jobfinder.config import CompaniesConfig
 
 Sort = Literal["score", "published"]
+# "any": one of the words is enough; "all": every word must appear
+TextMode = Literal["any", "all"]
 # (ats, company slug) -> sectors of that company
 CompanyTags = Mapping[tuple[str, str], Sequence[str]]
 
@@ -30,6 +37,9 @@ class JobFilter:
     expired: bool | None = None
     tags: Iterable[str] = ()  # sectors: the jobs of any of them
     min_score: float | None = None
+    # whole words (case ignored) in the title, the location or the description
+    text: Iterable[str] = ()
+    text_mode: TextMode = "any"
 
 
 def company_tags(config: CompaniesConfig) -> dict[tuple[str, str], list[str]]:
@@ -53,6 +63,56 @@ def _date(stored: StoredJob) -> float:
     job = stored.job
     date = job.published_at or job.updated_at
     return date.timestamp() if date else float("-inf")
+
+
+def _searched_text(job: Job) -> str:
+    return "\n".join(
+        part for part in (job.title, job.location, job.description_md) if part
+    )
+
+
+def _text_matcher(terms: Iterable[str], mode: TextMode) -> Callable[[Job], bool] | None:
+    """Whether a job has the words of `terms`; None when there is no word."""
+    words = [term for term in map(str.strip, terms) if term]
+    if not words:
+        return None
+    groups = [words] if mode == "any" else [[word] for word in words]
+    patterns = [p for p in map(terms_pattern, groups) if p is not None]
+
+    def matches(job: Job) -> bool:
+        text = _searched_text(job)
+        return all(pattern.search(text) for pattern in patterns)
+
+    return matches
+
+
+def text_excerpt(job: Job, terms: Iterable[str], width: int = 80) -> str | None:
+    """The first passage of the description where one of `terms` appears, with
+    about `width` characters on each side, on one line, cut between words; None
+    when no term is in the description (it may be in the title or the location).
+    """
+    pattern = terms_pattern(terms)
+    if pattern is None or not job.description_md:
+        return None
+    text = " ".join(job.description_md.split())
+    match = pattern.search(text)
+    if match is None:
+        return None
+    return _around(text, match, width)
+
+
+def _around(text: str, match: re.Match[str], width: int) -> str:
+    start = max(0, match.start() - width)
+    end = min(len(text), match.end() + width)
+    if start > 0:
+        space = text.find(" ", start, match.start())
+        start = start if space == -1 else space + 1
+    if end < len(text):
+        space = text.rfind(" ", match.end(), end)
+        end = end if space == -1 else space
+    head = "…" if start > 0 else ""
+    tail = "…" if end < len(text) else ""
+    return f"{head}{text[start:end]}{tail}"
 
 
 def _sort_key(sort: Sort) -> Callable[[StoredJob], tuple]:
@@ -80,6 +140,7 @@ def select_jobs(
     needle = f.q.casefold() if f.q else None
     wanted = {tag.casefold() for tag in f.tags}
     company_sectors = tags or {}
+    has_text = _text_matcher(f.text, f.text_mode)
 
     def keep(stored: StoredJob) -> bool:
         job = stored.job
@@ -103,6 +164,7 @@ def select_jobs(
                 or needle in (job.title or "").casefold()
                 or needle in job.company.casefold()
             )
+            and (has_text is None or has_text(job))
         )
 
     return sorted((s for s in entries if keep(s)), key=_sort_key(sort))
