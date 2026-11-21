@@ -315,9 +315,9 @@ src/jobfinder/
 |-- cli.py          # argparse, loads the config, opens the store, reports the errors
 |-- errors.py       # JobfinderError: what the user can fix, reported without a traceback
 |-- config.py       # typed, validated configuration, built-in files merged with the user's
-|-- user_path.py    # the user's config and data directories
+|-- user_files.py   # the user's directories, the names of their files, how to read them
 |-- dict_merge.py   # merge of the built-in config with the user's
-|-- yaml_io.py      # YAML reading whatever the file encoding
+|-- file_io.py      # text and YAML reading whatever the file encoding, built-in files
 |-- models.py       # Job and Target models
 |-- adapters.py     # one parser per ATS
 |-- job_query.py    # filtering and sorting of the stored jobs, used by the TUI
