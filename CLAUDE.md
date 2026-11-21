@@ -25,7 +25,7 @@ uv run jobfinder --config other_dir --data other_data search   # global options 
 
 After any code change, run `uv run ruff check . --fix`, `uv run ruff format .` then `uv run mypy` before finishing (and before each commit), so the code is always linted and formatted.
 
-Scoring needs the env var named by `llm.client.api_key_name` (OpenRouter by default). Tests never hit the network: the HTTP session is faked with JSON from `tests/fixtures/responses/<ats>/`.
+Scoring needs the env var named by `llm.client.api_key_name` (OpenRouter by default). Tests never hit the network: the HTTP session is faked with JSON from `tests/fixtures/responses/<ats>/`. They never read the real built-in files either: the autouse `builtin_files` fixture points `file_io.DEFAULTS` to `tests/fixtures/defaults/`, the tests' own description of them, so changing a built-in value breaks no test. Only the tests marked `real_defaults` (`tests/test_builtin_files.py`) read the shipped files, to check that they are valid, that the rubric matches `llm_answer.py`, and that the fixture has the same keys: when a key is added to or removed from a built-in file, update `tests/fixtures/defaults/` too. Use the `user_files` fixture (a `UserFiles` on the temporary user directories) and the `build_*` functions rather than reading files.
 
 ## Architecture
 
