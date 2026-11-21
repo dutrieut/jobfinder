@@ -9,6 +9,7 @@ from jobfinder.commands import delete_jobs
 from jobfinder.commands.context import Context
 from jobfinder.errors import JobfinderError
 from jobfinder.storage.providers import SqliteStore
+from jobfinder.user_files import UserFiles
 
 
 @pytest.fixture
@@ -29,9 +30,14 @@ def filled(store, make_job):
 
 
 def delete(store, *, yes: bool, all: bool = False) -> None:
-    config, companies_config = load_config(None), load_companies_config(None)
+    user_files = UserFiles.locate()  # the test directories, see conftest
+    config, companies_config = (
+        load_config(user_files),
+        load_companies_config(user_files),
+    )
     args = argparse.Namespace(yes=yes, all=all)
-    asyncio.run(delete_jobs.run(Context(args, config, companies_config, store)))
+    ctx = Context(args, config, companies_config, store, user_files)
+    asyncio.run(delete_jobs.run(ctx))
 
 
 def stored(store) -> set[str]:

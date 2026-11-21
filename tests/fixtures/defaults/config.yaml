@@ -1,0 +1,30 @@
+# What the tests use as the built-in config.yaml: same keys as
+# src/jobfinder/defaults/config.yaml, with values chosen by the tests. When a key
+# is added, renamed or removed in the Config model, update this file too.
+search:
+  locations: [ Paris ]
+  title_keywords: [ Software Engineer ]
+  exclude_keywords: []
+http:
+  timeout_s: 20
+  max_async_requests: 5
+  retry:
+    number: 5
+    backoff_factor: 1.0
+    respect_retry_after_header: true
+    status_forcelist: [ 429, 500, 502, 503, 504 ]
+storage:
+  type: sqlite
+llm:
+  client:
+    provider: openrouter
+    model: test/model
+  service:
+    max_async_requests: 5
+ats:
+- name: greenhouse
+  endpoint: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
+- name: ashbyhq
+  endpoint: https://api.ashbyhq.com/posting-api/job-board/{slug}
+- name: lever
+  endpoint: https://api.lever.co/v0/postings/{slug}
