@@ -835,10 +835,10 @@ def test_job_ids_that_look_like_a_score_are_listed_as_jobs(client, make_job):
 # ---------------------------------------------------------------------
 
 
-def test_build_store_rejects_unsupported_type(config_file):
-    storage = load_config(None).storage.model_copy(
+def test_build_store_rejects_unsupported_type(config_file, user_files):
+    storage = load_config(user_files).storage.model_copy(
         update={"storage_type": "postgresql"}
     )
 
     with pytest.raises(ValueError, match="Unsupported storage type"):
-        build_store(storage)
+        build_store(storage, user_files.db_path)

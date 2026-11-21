@@ -9,7 +9,7 @@ from httpx_retries import RetryTransport
 
 from jobfinder import HttpConfig, cli
 from jobfinder.adapters import ADAPTERS
-from jobfinder.scoring.rubric import load_rubric
+from jobfinder.scoring.rubric import build_rubric
 from jobfinder.search.session import build_session
 from jobfinder.storage import StoreError, build_store
 from jobfinder.storage.providers import SqliteStore
@@ -133,8 +133,6 @@ def test_main_runs_the_score_handler(
     monkeypatch, config_file, tmp_path, rubric_path, profile_path
 ):
     monkeypatch.chdir(tmp_path)
-    (config_file.parent / "matching.yaml").write_bytes(rubric_path.read_bytes())
-    (config_file.parent / "profile.md").write_bytes(profile_path.read_bytes())
     calls = []
 
     class FakeScoreService:
@@ -163,7 +161,7 @@ def test_main_runs_the_score_handler(
     options, uid = calls
     assert uid == "greenhouse:acme:1"
     assert options["user_profile"] == "# Candidate\n\n- Python, Go"
-    assert options["rubric"].version == load_rubric(rubric_path).version
+    assert options["rubric"] == build_rubric()  # the user's copy overrides nothing
     assert options["client"].model == "some/model"
     assert options["config"].max_async_requests == 5
 
@@ -195,7 +193,7 @@ def events(monkeypatch) -> list:
             if events.count("fail"):
                 raise RuntimeError("search failed")
 
-    monkeypatch.setattr("jobfinder.cli.build_store", lambda config, data=None: store)
+    monkeypatch.setattr("jobfinder.cli.build_store", lambda config, db_path: store)
     monkeypatch.setattr("jobfinder.commands.search.SearchService", FakeSearchService)
     return events
 
@@ -343,7 +341,7 @@ def test_an_unreadable_encoding_is_reported_without_a_traceback(
     monkeypatch, user_config_dir
 ):
     (user_config_dir / "config.yaml").write_bytes(b"\xff\xfe\x00 not utf")
-    monkeypatch.setattr("jobfinder.yaml_io.locale.getencoding", lambda: "ascii")
+    monkeypatch.setattr("jobfinder.file_io.locale.getencoding", lambda: "ascii")
 
     with pytest.raises(SystemExit, match="cannot be read"):
         run_main(monkeypatch, "search", "--dry-run")
@@ -353,8 +351,6 @@ def test_a_missing_api_key_says_which_variable_to_export(
     monkeypatch, config_file, rubric_path, profile_path
 ):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    (config_file.parent / "matching.yaml").write_bytes(rubric_path.read_bytes())
-    (config_file.parent / "profile.md").write_bytes(profile_path.read_bytes())
 
     with pytest.raises(SystemExit, match="(?s)Cannot score:.*OPENROUTER_API_KEY"):
         run_main(monkeypatch, "score")
@@ -404,8 +400,29 @@ def test_ctrl_c_exits_quietly(monkeypatch, config_file):
     assert stop.value.code == 130
 
 
-def test_the_data_option_chooses_the_database_directory(monkeypatch, tmp_path):
-    store = build_store(cli.load_config(None).storage, str(tmp_path / "elsewhere"))
+def test_the_data_option_chooses_the_database_directory(
+    monkeypatch, tmp_path, config_file, events
+):
+    db_paths = []
+
+    def build(config, db_path):
+        db_paths.append(db_path)
+        return FakeStore(events)
+
+    monkeypatch.setattr("jobfinder.cli.build_store", build)
+    monkeypatch.setattr(
+        "sys.argv", ["jobfinder", "--data", str(tmp_path / "elsewhere"), "search"]
+    )
+
+    cli.main()
+
+    assert db_paths == [tmp_path / "elsewhere" / "jobfinder.db"]
+
+
+def test_build_store_puts_the_sqlite_database_at_the_given_path(tmp_path, user_files):
+    path = tmp_path / "elsewhere" / "jobfinder.db"
+
+    store = build_store(cli.load_config(user_files).storage, path)
 
     assert isinstance(store, SqliteStore)
-    assert store._path == tmp_path / "elsewhere" / "jobfinder.db"
+    assert store._path == path

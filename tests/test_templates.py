@@ -32,10 +32,12 @@ def test_every_template_explains_itself_and_says_it_is_optional(name):
     assert "Uncomment and edit" in text
 
 
-def test_the_config_examples_are_valid_settings(write_user_file, monkeypatch):
+def test_the_config_examples_are_valid_settings(
+    write_user_file, monkeypatch, user_files
+):
     write_user_file("config.yaml", uncommented("config.yaml"))
 
-    config = load_config(None)
+    config = load_config(user_files)
 
     assert config.search.locations == [
         "Paris",
@@ -57,10 +59,10 @@ def test_the_config_template_only_activates_the_search():
     assert not any(line.startswith(("llm", "http")) for line in active)
 
 
-def test_the_companies_examples_are_valid_companies(write_user_file):
+def test_the_companies_examples_are_valid_companies(write_user_file, user_files):
     write_user_file("companies.yaml", uncommented("companies.yaml"))
 
-    companies = load_companies_config(None)
+    companies = load_companies_config(user_files)
 
     greenhouse = {c.slug: c for c in companies.ats["greenhouse"]}
     assert greenhouse["acmerobotics"].tags == ["robotics", "hardware"]
@@ -68,17 +70,17 @@ def test_the_companies_examples_are_valid_companies(write_user_file):
     assert [c.slug for c in companies.ats["lever"]][-1] == "quxlabs"
 
 
-def test_the_companies_template_adds_nothing_as_it_is(write_user_file):
-    built_in = load_companies_config(None)
+def test_the_companies_template_adds_nothing_as_it_is(write_user_file, user_files):
+    built_in = load_companies_config(user_files)
     write_user_file("companies.yaml", template("companies.yaml"))
 
-    assert load_companies_config(None) == built_in
+    assert load_companies_config(user_files) == built_in
 
 
-def test_the_matching_examples_are_a_valid_override(write_user_file, user_config_dir):
+def test_the_matching_examples_are_a_valid_override(write_user_file, user_files):
     write_user_file("matching.yaml", uncommented("matching.yaml"))
 
-    rubric = load_rubric(user_config_dir / "matching.yaml")
+    rubric = load_rubric(user_files)
 
     assert rubric.version == 2
     assert rubric.output_language == "English"

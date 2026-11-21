@@ -1,32 +1,27 @@
 from importlib.resources import files
-from pathlib import Path
 
 import pytest
 import yaml
 from pydantic import ValidationError
 
 from jobfinder import CompaniesConfig, Config, load_companies_config, load_config
-from jobfinder.config import (
-    read_default,
-    user_matching_config_path,
-    user_profile_path,
-    warn_if_not_initialized,
-)
+from jobfinder.config import build_companies_config, build_config
 from jobfinder.errors import ConfigError
+from jobfinder.user_files import UserFiles
 
 # ---------------------------------------------------------------------
 # Configuration loading
 # ---------------------------------------------------------------------
 
 
-def test_load_config_returns_config_instance(config_file):
-    config = load_config(None)
+def test_load_config_returns_config_instance(config_file, user_files):
+    config = load_config(user_files)
 
     assert isinstance(config, Config)
 
 
-def test_load_config_reads_all_sections(config_file):
-    config = load_config(None)
+def test_load_config_reads_all_sections(config_file, user_files):
+    config = load_config(user_files)
 
     assert [(ats.name, ats.endpoint) for ats in config.ats] == [
         ("greenhouse", "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs")
@@ -71,11 +66,11 @@ def test_load_config_rejects_empty_locations(valid_config_data):
 # ---------------------------------------------------------------------
 
 
-def test_invalid_yaml_raises_error(write_user_file):
+def test_invalid_yaml_raises_error(write_user_file, user_files):
     write_user_file("config.yaml", "ats: [invalid\nhttp: {")
 
     with pytest.raises(ConfigError, match="not valid YAML") as raised:
-        load_config(None)
+        load_config(user_files)
 
     assert isinstance(raised.value.__cause__, yaml.YAMLError)
 
@@ -317,29 +312,41 @@ def test_invalid_location_item_type_is_rejected(valid_config_data):
 # Defaults and user overrides
 # ---------------------------------------------------------------------
 
-# the embedded defaults have no `search` section: the user's file must give it
+# the built-in values are those of tests/fixtures/defaults/config.yaml
 SEARCH = {"locations": ["Paris"], "title_keywords": ["Engineer"]}
 
 
-def test_the_embedded_defaults_are_the_application_settings():
-    defaults = read_default("config.yaml")
+def test_build_config_without_overrides_is_the_built_in_config():
+    config = build_config()
 
-    assert set(defaults) == {"search", "http", "storage", "llm", "ats"}
-    names = {ats["name"] for ats in defaults["ats"]}
-    assert names == {"greenhouse", "ashbyhq", "lever"}
-    assert defaults["storage"] == {"type": "sqlite"}
+    assert config.search.locations == ["Paris"]
+    assert config.llm.client.model == "test/model"
+    assert {ats.name for ats in config.ats} == {"greenhouse", "ashbyhq", "lever"}
 
 
-def test_the_search_falls_back_to_the_defaults(write_user_file):
+def test_build_config_merges_the_overrides_key_by_key():
+    config = build_config({"http": {"retry": {"number": 1}}})
+
+    assert config.http.retry.number == 1
+    assert config.http.retry.backoff_factor == 1.0
+    assert config.http.timeout_s == 20
+
+
+def test_build_config_raises_the_validation_error():
+    with pytest.raises(ValidationError):
+        build_config({"http": {"timeout_s": 0}})
+
+
+def test_the_search_falls_back_to_the_defaults(write_user_file, user_files):
     write_user_file("config.yaml", {"http": {"timeout_s": 7}})
 
-    assert load_config(None).search.locations == ["Paris"]
+    assert load_config(user_files).search.locations == ["Paris"]
 
 
-def test_the_defaults_and_the_search_make_a_valid_config(write_user_file):
+def test_the_defaults_and_the_search_make_a_valid_config(write_user_file, user_files):
     write_user_file("config.yaml", {"search": SEARCH})
 
-    config = load_config(None)
+    config = load_config(user_files)
 
     assert {ats.name for ats in config.ats} == {"greenhouse", "ashbyhq", "lever"}
     assert config.storage.storage_type == "sqlite"
@@ -347,19 +354,18 @@ def test_the_defaults_and_the_search_make_a_valid_config(write_user_file):
     assert config.search.exclude_keywords == []
 
 
-def test_the_user_file_overrides_only_what_it_sets(write_user_file):
+def test_the_user_file_overrides_only_what_it_sets(write_user_file, user_files):
     write_user_file("config.yaml", {"search": SEARCH, "http": {"timeout_s": 7}})
 
-    config = load_config(None)
+    config = load_config(user_files)
 
-    default_retry = read_default("config.yaml")["http"]["retry"]
     assert config.http.timeout_s == 7
-    assert config.http.retry.number == default_retry["number"]
+    assert config.http.retry.number == 5
     assert config.http.max_async_requests == 5
     assert config.llm.client.provider == "openrouter"
 
 
-def test_the_user_lists_replace_the_default_ones(write_user_file):
+def test_the_user_lists_replace_the_default_ones(write_user_file, user_files):
     write_user_file(
         "config.yaml",
         {
@@ -368,43 +374,45 @@ def test_the_user_lists_replace_the_default_ones(write_user_file):
         },
     )
 
-    config = load_config(None)
+    config = load_config(user_files)
 
     assert config.http.retry.status_forcelist == [503]
     assert config.http.retry.number == 5
 
 
-def test_an_unknown_key_in_the_user_file_is_rejected(write_user_file):
+def test_an_unknown_key_in_the_user_file_is_rejected(write_user_file, user_files):
     write_user_file("config.yaml", {"search": {**SEARCH, "locatons": ["Paris"]}})
 
     with pytest.raises(ConfigError, match="search.locatons") as raised:
-        load_config(None)
+        load_config(user_files)
 
     assert isinstance(raised.value.__cause__, ValidationError)
 
 
-def test_an_invalid_value_in_the_user_file_is_rejected(write_user_file):
+def test_an_invalid_value_in_the_user_file_is_rejected(write_user_file, user_files):
     write_user_file("config.yaml", {"search": SEARCH, "http": {"timeout_s": 0}})
 
     with pytest.raises(ConfigError, match="http.timeout_s"):
-        load_config(None)
+        load_config(user_files)
 
 
-def test_a_config_error_names_the_directory(write_user_file, user_config_dir):
-    write_user_file("companies.yaml", {"ats": "nope"})
+def test_a_config_error_names_the_file(write_user_file, user_files):
+    path = write_user_file("companies.yaml", {"ats": "nope"})
 
-    with pytest.raises(ConfigError, match="Invalid configuration in") as raised:
-        load_companies_config(None)
+    with pytest.raises(ConfigError, match="is invalid") as raised:
+        load_companies_config(user_files)
 
-    assert str(user_config_dir) in str(raised.value)
+    assert str(path) in str(raised.value)
 
 
-def test_an_unreadable_file_is_a_config_error(user_config_dir, monkeypatch):
-    (user_config_dir / "config.yaml").write_bytes(b"\xff\xfe\x00 not utf")
-    monkeypatch.setattr("jobfinder.yaml_io.locale.getencoding", lambda: "ascii")
+def test_an_unreadable_file_is_a_config_error(user_config_dir, user_files, monkeypatch):
+    (user_config_dir / "config.yaml").write_bytes("city: Zoé".encode("cp1252"))
+    monkeypatch.setattr("jobfinder.file_io.locale.getencoding", lambda: "ascii")
 
-    with pytest.raises(ConfigError, match="cannot be read"):
-        load_config(None)
+    with pytest.raises(ConfigError, match="cannot be read") as raised:
+        load_config(user_files)
+
+    assert str(user_files.config_path) in str(raised.value)
 
 
 def test_the_config_directory_can_be_given_explicitly(tmp_path):
@@ -414,32 +422,28 @@ def test_the_config_directory_can_be_given_explicitly(tmp_path):
         yaml.safe_dump({"search": SEARCH, "http": {"timeout_s": 3}}), encoding="utf-8"
     )
 
-    assert load_config(str(other)).http.timeout_s == 3
+    assert load_config(UserFiles.locate(str(other))).http.timeout_s == 3
 
 
-def test_the_user_file_is_read_whatever_its_encoding(user_config_dir):
+def test_the_user_file_is_read_whatever_its_encoding(user_config_dir, user_files):
     text = yaml.safe_dump(
         {"search": {"locations": ["Zürich"], "title_keywords": ["Engineer"]}}
     )
     (user_config_dir / "config.yaml").write_bytes(text.encode("utf-16"))
 
-    assert load_config(None).search.locations == ["Zürich"]
+    assert load_config(user_files).search.locations == ["Zürich"]
 
 
-def test_the_config_template_written_by_init_makes_a_valid_config(write_user_file):
+def test_the_config_template_written_by_init_makes_a_valid_config(
+    write_user_file, user_files
+):
     template = files("jobfinder.templates").joinpath("config.yaml").read_text("utf-8")
     write_user_file("config.yaml", template)
 
-    config = load_config(None)
+    config = load_config(user_files)
 
     assert config.search.locations
     assert config.search.title_keywords
-
-
-def test_matching_and_profile_paths_are_in_the_user_config_directory(user_config_dir):
-    assert user_matching_config_path(None) == user_config_dir / "matching.yaml"
-    assert user_profile_path(None) == user_config_dir / "profile.md"
-    assert user_profile_path("elsewhere") == Path("elsewhere") / "profile.md"
 
 
 # ---------------------------------------------------------------------
@@ -447,24 +451,24 @@ def test_matching_and_profile_paths_are_in_the_user_config_directory(user_config
 # ---------------------------------------------------------------------
 
 
-def test_the_embedded_companies_are_valid_and_cover_every_ats():
-    companies = CompaniesConfig.model_validate(read_default("companies.yaml"))
+def test_build_companies_config_without_overrides_is_the_built_in_list():
+    companies = build_companies_config()
 
-    assert set(companies.ats) == {"greenhouse", "ashbyhq", "lever"}
-    assert all(companies.ats.values())
+    assert [c.slug for c in companies.ats["greenhouse"]] == ["atek", "adyen", "initech"]
+    assert [c.slug for c in companies.ats["lever"]] == ["pigment"]
 
 
 def test_load_companies_config_returns_the_defaults_without_user_companies(
-    write_user_file,
+    write_user_file, user_files
 ):
     write_user_file("companies.yaml", "# nothing yet\n")
 
-    companies = load_companies_config(None)
+    companies = load_companies_config(user_files)
 
-    assert companies == CompaniesConfig.model_validate(read_default("companies.yaml"))
+    assert companies == build_companies_config()
 
 
-def test_user_companies_are_added_to_the_defaults(write_user_file):
+def test_user_companies_are_added_to_the_defaults(write_user_file, user_files):
     write_user_file(
         "companies.yaml",
         {
@@ -474,9 +478,9 @@ def test_user_companies_are_added_to_the_defaults(write_user_file):
             }
         },
     )
-    default = CompaniesConfig.model_validate(read_default("companies.yaml"))
+    default = build_companies_config()
 
-    companies = load_companies_config(None)
+    companies = load_companies_config(user_files)
 
     greenhouse = {c.slug: c for c in companies.ats["greenhouse"]}
     assert greenhouse["foo"].tags == ["fintech"]
@@ -485,24 +489,26 @@ def test_user_companies_are_added_to_the_defaults(write_user_file):
     assert len(companies.ats["ashbyhq"]) == len(default.ats["ashbyhq"])
 
 
-def test_a_user_company_replaces_the_default_one_with_the_same_slug(write_user_file):
+def test_a_user_company_replaces_the_default_one_with_the_same_slug(
+    write_user_file, user_files
+):
     write_user_file(
         "companies.yaml",
         {"ats": {"greenhouse": [{"name": "Renamed", "slug": "atek", "tags": ["x"]}]}},
     )
 
-    companies = load_companies_config(None)
+    companies = load_companies_config(user_files)
 
     [atek] = [c for c in companies.ats["greenhouse"] if c.slug == "atek"]
     assert (atek.name, atek.tags) == ("Renamed", ["x"])
 
 
-def test_user_companies_can_come_with_a_new_ats(write_user_file):
+def test_user_companies_can_come_with_a_new_ats(write_user_file, user_files):
     write_user_file(
         "companies.yaml", {"ats": {"workable": [{"name": "Foo", "slug": "foo"}]}}
     )
 
-    companies = load_companies_config(None)
+    companies = load_companies_config(user_files)
 
     assert [c.slug for c in companies.ats["workable"]] == ["foo"]
 
@@ -579,57 +585,20 @@ def test_concat_does_not_modify_its_inputs():
 # ---------------------------------------------------------------------
 
 
-def test_a_non_mapping_user_file_is_a_config_error(write_user_file):
+def test_a_non_mapping_user_file_is_a_config_error(write_user_file, user_files):
     write_user_file("config.yaml", "- a\n- list\n")
 
-    with pytest.raises(ConfigError, match="expected a YAML mapping"):
-        load_config(None)
+    with pytest.raises(ConfigError, match="expected 'key: value' pairs"):
+        load_config(user_files)
 
 
-def test_loading_without_user_files_is_silent_and_gives_the_defaults(caplog):
+def test_loading_without_user_files_is_silent_and_gives_the_defaults(
+    user_files, caplog
+):
     with caplog.at_level("WARNING"):
-        config = load_config(None)
-        companies = load_companies_config(None)
+        config = load_config(user_files)
+        companies = load_companies_config(user_files)
 
     assert caplog.records == []
     assert config.search.locations == ["Paris"]
-    assert companies.ats
-
-
-def test_one_warning_names_every_missing_user_file(user_config_dir, caplog):
-    with caplog.at_level("WARNING"):
-        warn_if_not_initialized(None)
-
-    [record] = caplog.records
-    assert "config.yaml, companies.yaml, matching.yaml" in record.getMessage()
-    assert str(user_config_dir) in record.getMessage()
-    assert "jobfinder init" in record.getMessage()
-
-
-def test_only_the_missing_file_is_named(write_user_file, caplog):
-    write_user_file("config.yaml", {"search": SEARCH})
-
-    with caplog.at_level("WARNING"):
-        warn_if_not_initialized(None)
-
-    [record] = caplog.records
-    assert "companies.yaml, matching.yaml missing" in record.getMessage()
-
-
-def test_no_warning_when_the_user_files_exist(write_user_file, caplog):
-    write_user_file("config.yaml", {"search": SEARCH})
-    write_user_file("companies.yaml", {"ats": {}})
-    write_user_file("matching.yaml", "# nothing to override")
-
-    with caplog.at_level("WARNING"):
-        warn_if_not_initialized(None)
-
-    assert caplog.records == []
-
-
-def test_the_defaults_are_packaged():
-    from importlib.resources import files
-
-    names = sorted(f.name for f in files("jobfinder.defaults").iterdir() if f.is_file())
-
-    assert names == ["companies.yaml", "config.yaml", "matching.yaml"]
+    assert companies == build_companies_config()

@@ -174,7 +174,20 @@ def test_job_markdown_of_a_job_without_description(make_job):
     assert job_markdown(stored).endswith("## Description\n\n(no description)")
 
 
-def test_the_tui_command_is_registered_and_builds_the_app(monkeypatch, config_file):
+def context(args, user_files, store) -> Context:
+    """What cli.main gives the handler of a command."""
+    return Context(
+        args,
+        load_config(user_files),
+        load_companies_config(user_files),
+        store,
+        user_files,
+    )
+
+
+def test_the_tui_command_is_registered_and_builds_the_app(
+    monkeypatch, config_file, user_files
+):
     built = []
 
     class FakeApp:
@@ -187,11 +200,7 @@ def test_the_tui_command_is_registered_and_builds_the_app(monkeypatch, config_fi
     monkeypatch.setattr("jobfinder.tui.JobFinderApp", FakeApp)
     args = cli.build_parser().parse_args(["tui"])
 
-    asyncio.run(
-        args.handler(
-            Context(args, load_config(None), load_companies_config(None), "the-store")
-        )
-    )
+    asyncio.run(args.handler(context(args, user_files, "the-store")))
 
     assert args.handler is tui.run
     assert built[0][0] == "the-store"
@@ -201,7 +210,7 @@ def test_the_tui_command_is_registered_and_builds_the_app(monkeypatch, config_fi
 
 
 def test_the_tui_command_builds_a_scorer_from_the_user_files(
-    monkeypatch, config_file, user_config_dir
+    monkeypatch, config_file, user_files
 ):
     built = []
 
@@ -215,18 +224,15 @@ def test_the_tui_command_builds_a_scorer_from_the_user_files(
     monkeypatch.setattr("jobfinder.tui.JobFinderApp", FakeApp)
     monkeypatch.setattr("jobfinder.commands.tui.build_scorer", lambda **kwargs: kwargs)
     args = cli.build_parser().parse_args(["tui"])
-    config = load_config(None)
-    asyncio.run(
-        args.handler(Context(args, config, load_companies_config(None), "the-store"))
-    )
+    ctx = context(args, user_files, "the-store")
+    asyncio.run(args.handler(ctx))
 
     scorer = built[0]()  # one scorer per run
 
     assert scorer == {
-        "config": config,
+        "config": ctx.config,
         "store": "the-store",
-        "rubric_path": user_config_dir / "matching.yaml",
-        "user_profile_path": user_config_dir / "profile.md",
+        "user_files": user_files,
     }
 
 
@@ -245,14 +251,14 @@ def test_the_logo_is_shown_at_the_top(tui_store):
 
 
 @pytest.fixture
-def scorer_factory(tui_store, rubric_path, profile_path):
+def scorer_factory(tui_store, user_files, profile_path):
     def factory() -> ScoreService:
         return ScoreService(
             config=LLMServiceConfig(max_async_requests=2),
             client=FakeClient(answer_text({"role_fit": 1})),
             store=tui_store,
-            rubric=load_rubric(rubric_path),
-            user_profile=profile_path.read_text(encoding="utf-8"),
+            rubric=load_rubric(user_files),
+            user_profile=user_files.read_profile(),
         )
 
     return factory

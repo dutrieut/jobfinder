@@ -3,14 +3,14 @@ import json
 import pytest
 
 from jobfinder.scoring.message_builder import message_builder
-from jobfinder.scoring.rubric import load_rubric
+from jobfinder.scoring.rubric import build_rubric
 
 PROFILE = "# Candidate\n\n- Python, Go"
 
 
 @pytest.fixture
-def rubric(rubric_path):
-    return load_rubric(rubric_path)
+def rubric():
+    return build_rubric()
 
 
 @pytest.fixture

@@ -24,14 +24,16 @@ def stored_job(store, make_job):
 
 
 @pytest.fixture
-def build_service(store, rubric_path, profile_path, client):
+def build_service(store, user_files, rubric_path, profile_path, client):
+    """A scoring service reading the user's rubric and profile at each build."""
+
     def _build(**overrides) -> ScoreService:
         kwargs = {
             "config": LLMServiceConfig(max_async_requests=2),
             "client": client,
             "store": store,
-            "rubric": load_rubric(rubric_path),
-            "user_profile": profile_path.read_text(encoding="utf-8"),
+            "rubric": load_rubric(user_files),
+            "user_profile": user_files.read_profile(),
         }
         return ScoreService(**{**kwargs, **overrides})
 
@@ -334,7 +336,7 @@ def test_nothing_is_put_when_the_llm_fails(
 
 
 def test_expired_jobs_are_not_scored_unless_asked_for(
-    tmp_path, client, rubric_path, profile_path, make_job
+    tmp_path, client, user_files, profile_path, make_job
 ):
     sqlite = SqliteStore(tmp_path / "jobfinder.db")
     asyncio.run(sqlite.__aenter__())
@@ -346,8 +348,8 @@ def test_expired_jobs_are_not_scored_unless_asked_for(
             config=LLMServiceConfig(max_async_requests=2),
             client=client,
             store=sqlite,
-            rubric=load_rubric(rubric_path),
-            user_profile=profile_path.read_text(encoding="utf-8"),
+            rubric=load_rubric(user_files),
+            user_profile=user_files.read_profile(),
         )
 
         score(service)

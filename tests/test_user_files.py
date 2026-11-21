@@ -1,51 +1,214 @@
+import logging
 from pathlib import Path
 
-from jobfinder import user_path
-from jobfinder.user_path import (
-    JOBFINDER_CONFIG_ENV,
-    JOBFINDER_DATA_ENV,
-    config_dir,
-    data_dir,
-    db_path,
-)
+import pytest
+
+from jobfinder import user_files as user_files_module
+from jobfinder.errors import ConfigError
+from jobfinder.user_files import CONFIG_PATH_ENV, DATA_PATH_ENV, UserFiles
+
+# ---------------------------------------------------------------------
+# Directories
+# ---------------------------------------------------------------------
 
 
 def test_the_cli_path_wins_over_the_environment():
-    assert config_dir("from-cli") == Path("from-cli")
-    assert data_dir("from-cli") == Path("from-cli")
+    files = UserFiles.locate("cfg-from-cli", "data-from-cli")
+
+    assert files.config_dir == Path("cfg-from-cli")
+    assert files.data_dir == Path("data-from-cli")
 
 
 def test_the_environment_gives_the_directories(user_config_dir, user_data_dir):
-    assert config_dir() == user_config_dir
-    assert data_dir() == user_data_dir
+    files = UserFiles.locate()
+
+    assert files.config_dir == user_config_dir
+    assert files.data_dir == user_data_dir
 
 
 def test_the_standard_directories_are_used_without_cli_path_nor_environment(
     monkeypatch,
 ):
-    monkeypatch.delenv(JOBFINDER_CONFIG_ENV)
-    monkeypatch.delenv(JOBFINDER_DATA_ENV)
-    monkeypatch.setattr(user_path, "user_config_path", lambda *a, **k: Path("std-cfg"))
-    monkeypatch.setattr(user_path, "user_data_path", lambda *a, **k: Path("std-data"))
+    monkeypatch.delenv(CONFIG_PATH_ENV)
+    monkeypatch.delenv(DATA_PATH_ENV)
+    monkeypatch.setattr(
+        user_files_module, "user_config_path", lambda *a, **k: Path("std-cfg")
+    )
+    monkeypatch.setattr(
+        user_files_module, "user_data_path", lambda *a, **k: Path("std-data")
+    )
 
-    assert config_dir() == Path("std-cfg")
-    assert data_dir() == Path("std-data")
+    files = UserFiles.locate()
+
+    assert files.config_dir == Path("std-cfg")
+    assert files.data_dir == Path("std-data")
 
 
 def test_an_empty_environment_variable_is_ignored(monkeypatch):
-    monkeypatch.setenv(JOBFINDER_CONFIG_ENV, "")
-    monkeypatch.setattr(user_path, "user_config_path", lambda *a, **k: Path("std-cfg"))
+    monkeypatch.setenv(CONFIG_PATH_ENV, "")
+    monkeypatch.setattr(
+        user_files_module, "user_config_path", lambda *a, **k: Path("std-cfg")
+    )
 
-    assert config_dir() == Path("std-cfg")
+    assert UserFiles.locate().config_dir == Path("std-cfg")
 
 
 def test_the_standard_directories_are_named_after_the_application(monkeypatch):
-    monkeypatch.delenv(JOBFINDER_CONFIG_ENV)
-    monkeypatch.delenv(JOBFINDER_DATA_ENV)
+    monkeypatch.delenv(CONFIG_PATH_ENV)
+    monkeypatch.delenv(DATA_PATH_ENV)
 
-    assert config_dir().name == "jobfinder"
-    assert data_dir().parts[-1] == "jobfinder"
+    files = UserFiles.locate()
+
+    assert files.config_dir.name == "jobfinder"
+    assert files.data_dir.parts[-1] == "jobfinder"
 
 
-def test_the_database_is_in_the_data_directory(user_data_dir):
-    assert db_path() == user_data_dir / "jobfinder.db"
+def test_the_files_are_in_their_directories(tmp_path):
+    files = UserFiles(config_dir=tmp_path / "cfg", data_dir=tmp_path / "data")
+
+    assert files.config_path == tmp_path / "cfg" / "config.yaml"
+    assert files.companies_path == tmp_path / "cfg" / "companies.yaml"
+    assert files.rubric_path == tmp_path / "cfg" / "matching.yaml"
+    assert files.profile_path == tmp_path / "cfg" / "profile.md"
+    assert files.db_path == tmp_path / "data" / "jobfinder.db"
+
+
+# ---------------------------------------------------------------------
+# The YAML files: optional
+# ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "read"),
+    [
+        ("config.yaml", UserFiles.read_config),
+        ("companies.yaml", UserFiles.read_companies),
+        ("matching.yaml", UserFiles.read_rubric),
+    ],
+)
+def test_each_yaml_file_is_read_as_a_mapping(user_files, write_user_file, name, read):
+    write_user_file(name, {"key": "value"})
+
+    assert read(user_files) == {"key": "value"}
+
+
+def test_a_missing_yaml_file_is_none(user_files):
+    assert user_files.read_config() is None
+
+
+def test_an_empty_yaml_file_is_none(user_files, write_user_file):
+    write_user_file("config.yaml", "# only comments\n")
+
+    assert user_files.read_config() is None
+
+
+def test_a_yaml_file_that_is_not_a_mapping_is_a_config_error(
+    user_files, write_user_file
+):
+    path = write_user_file("config.yaml", "- a\n- list\n")
+
+    with pytest.raises(ConfigError, match="expected 'key: value' pairs") as raised:
+        user_files.read_config()
+
+    assert str(path) in str(raised.value)
+    assert "got a list" in str(raised.value)
+
+
+# ---------------------------------------------------------------------
+# The profile: required
+# ---------------------------------------------------------------------
+
+
+def test_the_profile_is_read(user_files, profile_path):
+    assert user_files.read_profile() == "# Candidate\n\n- Python, Go"
+
+
+def test_the_profile_is_the_same_text_whatever_its_line_endings(
+    user_files, user_config_dir
+):
+    (user_config_dir / "profile.md").write_bytes(b"# Candidate\r\n\r\n- Go")
+
+    assert user_files.read_profile() == "# Candidate\n\n- Go"
+
+
+def test_the_profile_is_read_whatever_its_encoding(user_files, user_config_dir):
+    (user_config_dir / "profile.md").write_bytes("# Zoé".encode("utf-16"))
+
+    assert user_files.read_profile() == "# Zoé"
+
+
+def test_a_missing_profile_says_how_to_get_one(user_files):
+    with pytest.raises(ConfigError, match="profile not found.*jobfinder init"):
+        user_files.read_profile()
+
+
+def test_an_empty_profile_is_a_config_error(user_files, profile_path):
+    profile_path.write_text("  \n", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="is empty"):
+        user_files.read_profile()
+
+
+def test_an_unreadable_profile_is_a_config_error(user_files, profile_path, monkeypatch):
+    profile_path.write_bytes("Zoé".encode("cp1252"))
+    monkeypatch.setattr("jobfinder.file_io.locale.getencoding", lambda: "ascii")
+
+    with pytest.raises(ConfigError, match="cannot be read.*re-save") as raised:
+        user_files.read_profile()
+
+    assert str(profile_path) in str(raised.value)
+
+
+def test_a_profile_with_todo_placeholders_is_reported(user_files, profile_path, caplog):
+    profile_path.write_text("- Target roles: TODO", encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING):
+        user_files.read_profile()
+
+    assert "TODO placeholders" in caplog.text
+    assert str(profile_path) in caplog.text
+
+
+def test_a_filled_profile_gives_no_warning(user_files, profile_path, caplog):
+    with caplog.at_level(logging.WARNING):
+        user_files.read_profile()
+
+    assert caplog.records == []
+
+
+# ---------------------------------------------------------------------
+# Missing user files
+# ---------------------------------------------------------------------
+
+SEARCH = {"locations": ["Paris"], "title_keywords": ["Engineer"]}
+
+
+def test_one_warning_names_every_missing_user_file(user_files, caplog):
+    with caplog.at_level("WARNING"):
+        user_files.warn_if_not_initialized()
+
+    [record] = caplog.records
+    assert "config.yaml, companies.yaml, matching.yaml" in record.getMessage()
+    assert str(user_files.config_dir) in record.getMessage()
+    assert "jobfinder init" in record.getMessage()
+
+
+def test_only_the_missing_file_is_named(user_files, write_user_file, caplog):
+    write_user_file("config.yaml", {"search": SEARCH})
+
+    with caplog.at_level("WARNING"):
+        user_files.warn_if_not_initialized()
+
+    [record] = caplog.records
+    assert "companies.yaml, matching.yaml missing" in record.getMessage()
+
+
+def test_no_warning_when_the_user_files_exist(user_files, write_user_file, caplog):
+    write_user_file("config.yaml", {"search": SEARCH})
+    write_user_file("companies.yaml", {"ats": {}})
+    write_user_file("matching.yaml", "# nothing to override")
+
+    with caplog.at_level("WARNING"):
+        user_files.warn_if_not_initialized()
+
+    assert caplog.records == []

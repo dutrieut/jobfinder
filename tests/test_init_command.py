@@ -1,25 +1,27 @@
 import asyncio
+from collections.abc import Sequence
 from importlib.resources import files
 
 import pytest
 
 from jobfinder import cli, load_companies_config, load_config
-from jobfinder.user_path import JOBFINDER_CONFIG_ENV, JOBFINDER_DATA_ENV
+from jobfinder.user_files import CONFIG_PATH_ENV, DATA_PATH_ENV, UserFiles
 
 TEMPLATES = ["companies.yaml", "config.yaml", "matching.yaml", "profile.md"]
 
 
-def run_init(*argv: str) -> None:
-    args = cli.build_parser().parse_args(["init", *argv])
-    asyncio.run(args.handler(args))
+def run_init(*init_args: str, options: Sequence[str] = ()) -> None:
+    """`jobfinder [options] init [init_args]`, as cli.main runs it."""
+    args = cli.build_parser().parse_args([*options, "init", *init_args])
+    asyncio.run(args.handler(args, UserFiles.locate(args.config, args.data)))
 
 
 @pytest.fixture
 def fresh_dirs(tmp_path, monkeypatch):
     """Config and data directories that do not exist yet."""
     config, data = tmp_path / "new_config", tmp_path / "new_data"
-    monkeypatch.setenv(JOBFINDER_CONFIG_ENV, str(config))
-    monkeypatch.setenv(JOBFINDER_DATA_ENV, str(data))
+    monkeypatch.setenv(CONFIG_PATH_ENV, str(config))
+    monkeypatch.setenv(DATA_PATH_ENV, str(data))
     return config, data
 
 
@@ -43,11 +45,8 @@ def test_init_writes_the_templates_and_creates_the_directories(fresh_dirs):
 
 def test_init_uses_the_directories_given_on_the_command_line(tmp_path):
     config, data = tmp_path / "cli_config", tmp_path / "cli_data"
-    args = cli.build_parser().parse_args(
-        ["--config", str(config), "--data", str(data), "init"]
-    )
 
-    asyncio.run(args.handler(args))
+    run_init(options=["--config", str(config), "--data", str(data)])
 
     assert sorted(p.name for p in config.iterdir()) == TEMPLATES
     assert data.is_dir()
@@ -105,8 +104,8 @@ def test_init_tells_where_the_directories_are_and_how_to_change_them(
     out = capsys.readouterr().out
     assert str(config) in out
     assert str(data) in out
-    assert JOBFINDER_CONFIG_ENV in out
-    assert JOBFINDER_DATA_ENV in out
+    assert CONFIG_PATH_ENV in out
+    assert DATA_PATH_ENV in out
 
 
 def test_main_runs_init_without_loading_the_config_nor_opening_the_store(
@@ -128,6 +127,9 @@ def test_main_runs_init_without_loading_the_config_nor_opening_the_store(
 
 def test_a_config_made_by_init_is_loadable(fresh_dirs):
     run_init()
+    user_files = UserFiles.locate()  # the directories init just wrote
 
-    assert load_config(None).search.locations
-    assert load_companies_config(None).ats  # the defaults: the user's list is empty
+    assert load_config(user_files).search.locations
+    assert load_companies_config(
+        user_files
+    ).ats  # the defaults: the user's list is empty

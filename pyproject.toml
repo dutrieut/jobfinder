@@ -53,6 +53,9 @@ package = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
+markers = [
+    "real_defaults: read the built-in files shipped with the application, not the tests' description of them",
+]
 
 [tool.ruff]
 line-length = 88
