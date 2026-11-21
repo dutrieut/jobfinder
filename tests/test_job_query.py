@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 import pytest
 
 from jobfinder import load_companies_config
-from jobfinder.job_query import JobFilter, company_tags, select_jobs
+from jobfinder.job_query import JobFilter, company_tags, select_jobs, text_excerpt
 from jobfinder.storage import StoredJob
 
 NOW = datetime(2026, 9, 1, tzinfo=UTC)
@@ -112,3 +112,123 @@ def test_company_tags_come_from_the_companies_configuration(
     assert tags[("greenhouse", "atek")] == ["fintech", "ai"]
     assert tags[("greenhouse", "acme")] == []
     assert tags[("lever", "bar")] == []
+
+
+# ---------------------------------------------------------------------
+# Words in the title, the location or the description
+# ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def described(make_job):
+    """Jobs whose description says what the title does not."""
+    return [
+        StoredJob(
+            job=make_job(
+                job_id="django",
+                title="Software Engineer",
+                location="Paris",
+                description_md="Our **backend** runs on Django and PostgreSQL.",
+            ),
+            score=None,
+        ),
+        StoredJob(
+            job=make_job(
+                job_id="golang",
+                title="Backend Engineer",
+                location="Remote",
+                description_md="Services in Go, deployed on Google Cloud.",
+            ),
+            score=None,
+        ),
+        StoredJob(
+            job=make_job(
+                job_id="python",
+                title="Python Developer",
+                location="Lyon",
+                description_md=None,
+            ),
+            score=None,
+        ),
+    ]
+
+
+def text_ids(entries, *words, mode="any") -> list[str]:
+    selected = select_jobs(entries, JobFilter(text=words, text_mode=mode))
+    return sorted(ids(selected))
+
+
+def test_words_are_searched_in_the_description_too(described):
+    assert text_ids(described, "django") == ["django"]
+
+
+def test_words_are_searched_in_the_title_and_the_location(described):
+    assert text_ids(described, "python") == ["python"]
+    assert text_ids(described, "remote") == ["golang"]
+
+
+def test_a_word_matches_whole_words_only(described):
+    assert text_ids(described, "go") == ["golang"]  # not "Google" nor "Django"
+    assert text_ids(described, "post") == []
+
+
+def test_one_of_the_words_is_enough_by_default(described):
+    assert text_ids(described, "django", "python") == ["django", "python"]
+
+
+def test_with_all_every_word_must_appear_anywhere(described):
+    assert text_ids(described, "backend", "remote", mode="all") == ["golang"]
+    assert text_ids(described, "backend", "django", mode="all") == ["django"]
+    assert text_ids(described, "django", "python", mode="all") == []
+
+
+def test_blank_words_do_not_filter(described):
+    assert text_ids(described, "", "  ") == ["django", "golang", "python"]
+
+
+def test_the_company_is_not_searched_by_the_words(described):
+    assert text_ids(described, "acme") == []  # that is what `q` is for
+
+
+def test_the_words_combine_with_the_other_filters(described):
+    selected = select_jobs(described, JobFilter(text=["backend"], q="software"))
+
+    assert ids(selected) == ["django"]
+
+
+# ---------------------------------------------------------------------
+# Excerpts
+# ---------------------------------------------------------------------
+
+
+def test_the_excerpt_is_the_passage_around_the_first_word_found(make_job):
+    job = make_job(description_md="We build APIs.\n\nThe stack is Python and Django.")
+
+    assert text_excerpt(job, ["django", "python"]) == (
+        "We build APIs. The stack is Python and Django."
+    )
+
+
+def test_a_long_description_is_cut_between_words_on_both_sides(make_job):
+    before = " ".join(f"word{i}" for i in range(30))
+    after = " ".join(f"next{i}" for i in range(30))
+    job = make_job(description_md=f"{before} Kubernetes {after}")
+
+    excerpt = text_excerpt(job, ["kubernetes"], width=20)
+
+    assert excerpt.startswith("…") and excerpt.endswith("…")
+    assert "Kubernetes" in excerpt
+    inside = excerpt.strip("…").split()
+    assert all(w.startswith(("word", "next")) or w == "Kubernetes" for w in inside)
+    assert len(excerpt) <= len("Kubernetes") + 2 * 20 + 2
+
+
+def test_no_excerpt_when_the_word_is_not_in_the_description(make_job):
+    job = make_job(title="Python Developer", description_md="Build things")
+
+    assert text_excerpt(job, ["python"]) is None
+
+
+def test_no_excerpt_without_description_or_words(make_job):
+    assert text_excerpt(make_job(description_md=None), ["python"]) is None
+    assert text_excerpt(make_job(description_md="Python"), []) is None
