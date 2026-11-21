@@ -14,6 +14,8 @@ class StoredJob:
     applied_at: datetime | None = None  # when the user applied, None if not
     liked_at: datetime | None = None  # when the user liked it, None if not
     expired_at: datetime | None = None  # when it left the ATS, None if listed
+    # when the store got it first, None if stored before this date was recorded
+    found_at: datetime | None = None
 
 
 class StoreError(JobfinderError):
@@ -34,8 +36,9 @@ class StoreClient(Protocol):
 
     async def add_jobs(self, jobs: Sequence[Job]) -> list[Job]:
         """Stores the jobs whose uid is unknown and returns those new jobs, in the
-        order received. Jobs that are already stored are skipped without error
-        and left unchanged. Atomic for the whole batch."""
+        order received, recording now (UTC) as their `found_at`. Jobs that are
+        already stored are skipped without error and left unchanged, their
+        `found_at` included. Atomic for the whole batch."""
         ...
 
     async def get_job(self, uid: str) -> Job | None: ...
