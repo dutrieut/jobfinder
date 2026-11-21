@@ -46,7 +46,7 @@ def query(db_path, sql: str, *params):
 
 def test_database_uses_wal_and_a_versioned_schema(sqlite_store, db_path):
     assert query(db_path, "PRAGMA journal_mode") == [("wal",)]
-    assert query(db_path, "PRAGMA user_version") == [(4,)]
+    assert query(db_path, "PRAGMA user_version") == [(5,)]
     tables = query(db_path, "SELECT name FROM sqlite_master WHERE type = 'table'")
     assert {"jobs", "scores"} <= {name for (name,) in tables}
 
@@ -288,10 +288,41 @@ def test_a_database_of_the_first_version_gets_the_application_and_like_tables(db
             return await store.list_jobs_with_scores()
 
     assert run(reopen()) == []
-    assert query(db_path, "PRAGMA user_version") == [(4,)]
+    assert query(db_path, "PRAGMA user_version") == [(5,)]
     assert query(db_path, "SELECT count(*) FROM applications") == [(0,)]
     assert query(db_path, "SELECT count(*) FROM likes") == [(0,)]
     assert query(db_path, "SELECT count(*) FROM expirations") == [(0,)]
+    assert query(db_path, "SELECT count(*) FROM discoveries") == [(0,)]
+
+
+def test_the_jobs_stored_before_version_5_have_no_found_date(db_path, make_job):
+    async def store_then_downgrade():
+        async with SqliteStore(db_path) as store:
+            await store.add_jobs([make_job(job_id="old")])
+        # what a version 4 database looks like: no discovery date
+        conn = sqlite3.connect(db_path)
+        conn.executescript("DROP TABLE discoveries; PRAGMA user_version = 4;")
+        conn.close()
+
+    async def reopen_and_add():
+        async with SqliteStore(db_path) as store:
+            await store.add_jobs([make_job(job_id="new")])
+            return {e.job.job_id: e for e in await store.list_jobs_with_scores()}
+
+    run(store_then_downgrade())
+    entries = run(reopen_and_add())
+
+    assert entries["old"].found_at is None
+    assert entries["new"].found_at is not None
+    assert query(db_path, "PRAGMA user_version") == [(5,)]
+
+
+def test_deleting_a_job_deletes_its_discovery_row(sqlite_store, db_path, make_job):
+    run(sqlite_store.add_jobs([make_job()]))
+
+    run(sqlite_store.delete_jobs(["greenhouse:acme:1"]))
+
+    assert query(db_path, "SELECT count(*) FROM discoveries") == [(0,)]
 
 
 # ---------------------------------------------------------------------
