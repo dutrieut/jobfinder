@@ -333,7 +333,9 @@ src/jobfinder/
 |-- storage/        # StoreClient interface, SQLite backend, factory
 '-- tui/            # the Textual dashboard
 tests/
-|-- fixtures/       # samples of ATS responses, one folder per ATS
+|-- fixtures/
+|   |-- responses/  # samples of ATS responses, one folder per ATS
+|   '-- defaults/   # what the tests use as the built-in files
 '-- ...
 ```
 
@@ -350,7 +352,7 @@ uv run pytest tests/test_parsers.py -k greenhouse   # a single file / test
 uv run pytest --cov=jobfinder                       # with coverage
 ```
 
-The network is never used in tests: the HTTP session is replaced by a fake that serves JSON from `tests/fixtures/`, and the LLM client is a fake too. The user's directories are redirected to temporary ones, so the tests never read nor write your own files.
+The network is never used in tests: the HTTP session is replaced by a fake that serves JSON from `tests/fixtures/`, and the LLM client is a fake too. The user's directories are redirected to temporary ones, so the tests never read nor write your own files. The built-in files of `src/jobfinder/defaults/` are replaced by the tests' own copy in `tests/fixtures/defaults/`: changing a default value breaks no test, but adding or removing a key there requires the same change in the copy (`tests/test_builtin_files.py` says so).
 
 **Adding a test case for an ATS:**
 
