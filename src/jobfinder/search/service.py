@@ -1,7 +1,6 @@
 import asyncio
 import logging
-import re
-from collections.abc import Collection, Iterable, Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -13,6 +12,7 @@ from jobfinder.models import Job, Target
 from jobfinder.runner import ProgressCallback
 from jobfinder.search.session import AtsUnavailable, build_session
 from jobfinder.storage import StoreClient
+from jobfinder.text_match import terms_pattern
 
 logger = logging.getLogger(__name__)
 
@@ -60,15 +60,6 @@ class SearchReport:
         )
 
 
-def _terms_pattern(terms: Iterable[str]) -> re.Pattern[str] | None:
-    """Whole-word, case-insensitive pattern matching any of `terms`.
-    Returns None when there is no term: an empty alternation would match everything."""
-    alternatives = [
-        rf"(?<!\w){re.escape(term)}(?!\w)" for term in map(str.strip, terms) if term
-    ]
-    return re.compile("|".join(alternatives), re.IGNORECASE) if alternatives else None
-
-
 class SearchService:
     def __init__(
         self,
@@ -86,9 +77,9 @@ class SearchService:
         self._company_slug = company_slug
         self._target_focus = any((ats_name, company_slug))
         self._dry_run = dry_run
-        self._location_pattern = _terms_pattern(self._config.search.locations)
-        self._title_pattern = _terms_pattern(self._config.search.title_keywords)
-        self._exclude_pattern = _terms_pattern(self._config.search.exclude_keywords)
+        self._location_pattern = terms_pattern(self._config.search.locations)
+        self._title_pattern = terms_pattern(self._config.search.title_keywords)
+        self._exclude_pattern = terms_pattern(self._config.search.exclude_keywords)
 
     def _targets(self) -> Iterator[Target]:
         for ats in self._config.ats:
