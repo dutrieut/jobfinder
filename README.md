@@ -328,7 +328,8 @@ src/jobfinder/
 |-- commands/       # one module per subcommand (init, search, score, tui, delete-jobs)
 |   '-- context.py  # what cli.main gives to each handler
 |-- search/         # SearchService (fetch, filter, store, clean) and the HTTP session
-|-- scoring/        # ScoreService, rubric, prompt builder, LLM answer schema, runner
+|-- runner.py       # runs one task at a time in the background (the scoring of the TUI)
+|-- scoring/        # ScoreService, rubric, prompt builder, LLM answer schema
 |   '-- providers/  # LLM clients (OpenAI-compatible, OpenRouter)
 |-- storage/        # StoreClient interface, SQLite backend, factory
 '-- tui/            # the Textual dashboard
