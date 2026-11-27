@@ -290,7 +290,7 @@ Deletes the stored jobs and their scores, except the ones you liked or applied t
 
 `storage.type` selects where results are kept; only `sqlite` exists.
 
-- **`sqlite`**: one file, `jobfinder.db`, in the data directory, in WAL mode (safe for concurrent use, so `search` can run while the dashboard is open). `jobs` holds each parsed `Job` as JSON; `scores` its score (the `criteria`, `knockouts`, `value` (the 0-100 score, `null` if rejected) and `meta` (model, rubric version, hashes) used for caching); `applications`, `likes` and `expirations` the dates you applied, liked, or the job left its ATS. All of them are deleted with their job.
+- **`sqlite`**: one file, `jobfinder.db`, in the data directory, in WAL mode (safe for concurrent use, so `search` can run while the dashboard is open). `jobs` holds each parsed `Job` as JSON; `scores` its score (the `criteria`, `knockouts`, `value` (the 0-100 score, `null` if rejected) and `meta` (model, rubric version, hashes) used for caching); `applications`, `likes` and `expirations` the dates you applied, liked, or the job left its ATS; `discoveries` the date jobfinder first stored it (none for the jobs stored by a version that did not record it yet). All of them are deleted with their job.
 - The schema is created or completed when the file is opened; a file written by a newer version is refused.
 - To start over, delete the file or run `jobfinder delete-jobs --all`.
 
