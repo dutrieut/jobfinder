@@ -31,8 +31,14 @@ jobfinder = "jobfinder.cli:main"
 [project.urls]
 Repository = "https://github.com/dutrieut/jobfinder"
 
+[project.optional-dependencies]
+mcp = [
+    "mcp>=2.3.0",
+]
+
 [dependency-groups]
 dev = [
+    "jobfinder[mcp]",  # the tests and mypy cover the MCP server
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.10",
