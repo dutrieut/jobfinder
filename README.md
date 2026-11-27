@@ -12,6 +12,7 @@
 - Searching needs no account and no API key.
 - Scoring uses an LLM through OpenRouter (a free model is the default), with a rubric you can tune.
 - Your postings, scores, likes and applications live in one SQLite file on your machine. Only the posting and your profile go to the LLM, when you score.
+- An AI agent (Claude Code, Claude Desktop, any MCP client) can browse them too, through `jobfinder mcp`: ask it for the postings that fit your profile.
 
 ## Quick start
 
@@ -79,6 +80,40 @@ It reads the SQLite file directly, so a `search` can run in another terminal whi
 **Scoring from the dashboard.** `s` scores the selected posting in the background: the line under the list shows `Scoring… 1/1`, the list and the detail are refreshed when it ends, and a problem (no API key, an invalid rubric, no `profile.md`) appears as a notification that says what to fix. One run at a time. The key, the profile and the rubric are read when the run starts, so you can edit them without restarting the dashboard.
 
 A typical session: `jobfinder search && jobfinder score`, then `jobfinder tui`, sort by score, read the best ones, `l` the interesting ones, `o` to apply, `a` once done. The next `search` removes the postings that were taken down, except the ones you liked or applied to.
+
+## The AI agent (MCP)
+
+`jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: an agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It only reads: it changes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
+
+It needs the `mcp` extra:
+
+```bash
+uv tool install "jobfinder[mcp] @ git+https://github.com/dutrieut/jobfinder"
+```
+
+Then add it to your agent, for instance Claude Code:
+
+```bash
+claude mcp add jobfinder -- jobfinder mcp
+# with other directories, the global options go before `mcp`:
+claude mcp add jobfinder -- jobfinder --config <dir> --data <dir> mcp
+```
+
+or any client configured with a JSON file (Claude Desktop):
+
+```json
+{ "mcpServers": { "jobfinder": { "command": "jobfinder", "args": ["mcp"] } } }
+```
+
+| Tool | What the agent gets |
+|---|---|
+| `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
+| `get_job` | One posting: its description as Markdown, your marks, and the justification of each criterion of its score |
+| `get_profile` | Your `profile.md` |
+| `get_rubric` | Your rubric, as the scoring model reads it (without the weights) |
+| `list_companies` | The companies searched, with their slug and sectors |
+
+For example: *"read my profile, then find the Python backend postings found this week that fit it"*. The agent searches words with `list_jobs` and reads the promising ones with `get_job`. Your files are read at each call, so a change of the profile or the rubric needs no restart, and a problem (no `profile.md`, an invalid `matching.yaml`) comes back to the agent as a message saying what to fix.
 
 ## How it works
 
@@ -278,6 +313,14 @@ jobfinder tui
 
 The dashboard, described [above](#the-dashboard).
 
+### `mcp`
+
+```bash
+jobfinder mcp
+```
+
+The MCP server for an AI agent, over stdio, described [above](#the-ai-agent-mcp). Needs the `mcp` extra. Its logs go to stderr, stdout carries the protocol.
+
 ### `delete-jobs`
 
 ```bash
@@ -320,19 +363,21 @@ src/jobfinder/
 |-- file_io.py      # text and YAML reading whatever the file encoding, built-in files
 |-- models.py       # Job and Target models
 |-- adapters.py     # one parser per ATS
-|-- job_query.py    # filtering and sorting of the stored jobs, used by the TUI
+|-- job_query.py    # filtering and sorting of the stored jobs, for the TUI and the MCP server
+|-- text_match.py   # whole-word matching, for the search filters and job_query
 |-- logo.py         # the header of the TUI
 |-- utils.py        # date and HTML helpers
 |-- defaults/       # built-in config.yaml, companies.yaml and matching.yaml
 |-- templates/      # the files written by `init`
-|-- commands/       # one module per subcommand (init, search, score, tui, delete-jobs)
+|-- commands/       # one module per subcommand (init, search, score, tui, mcp, delete-jobs)
 |   '-- context.py  # what cli.main gives to each handler
 |-- search/         # SearchService (fetch, filter, store, clean) and the HTTP session
 |-- runner.py       # runs one task at a time in the background (the scoring of the TUI)
 |-- scoring/        # ScoreService, rubric, prompt builder, LLM answer schema
 |   '-- providers/  # LLM clients (OpenAI-compatible, OpenRouter)
 |-- storage/        # StoreClient interface, SQLite backend, factory
-'-- tui/            # the Textual dashboard
+|-- tui/            # the Textual dashboard
+'-- mcp/            # the MCP server: its tools and what they return
 tests/
 |-- fixtures/
 |   |-- responses/  # samples of ATS responses, one folder per ATS
