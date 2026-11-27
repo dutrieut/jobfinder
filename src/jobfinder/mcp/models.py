@@ -87,12 +87,19 @@ class JobDetail(BaseModel):
         description="the level and justification of each criterion and knockout; "
         "null when not scored"
     )
+    scored_by: str | None = Field(
+        description='"agent" for a score an agent gave, else the LLM model asked; '
+        "null when not scored"
+    )
 
     @classmethod
     def of(cls, stored: StoredJob) -> Self:
         job = stored.job
-        details = None
+        details = scored_by = None
         if stored.score is not None:
+            meta = stored.score.get("meta")
+            if isinstance(meta, dict) and isinstance(meta.get("config"), dict):
+                scored_by = meta["config"].get("model_requested")
             # meta (model, hashes) only tells whether the score is up to date, and
             # value is `score`
             details = {
@@ -116,6 +123,7 @@ class JobDetail(BaseModel):
             expired_at=stored.expired_at,
             score=score_value(stored),
             score_details=details,
+            scored_by=scored_by,
         )
 
 
