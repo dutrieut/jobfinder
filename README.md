@@ -5,37 +5,87 @@
  ▀▀▀   ▀▀▀  ▀▀▀▀  ▀      ▀▀▀  ▀   ▀ ▀▀▀▀  ▀▀▀▀▀ ▀   ▀
 ```
 
-**A job board in your terminal, fed by the careers pages of the companies you care about and sorted by an LLM against your own profile.**
+**Collect the job postings of the companies you care about, then let your AI agent find the ones that fit you.**
 
-`jobfinder tui` opens a dashboard with every posting that matches your search: filter and sort them, read the full description, see why the LLM gave it its score, like it, mark it as applied to, open it in your browser. Behind it, two commands fill it: `search` fetches the postings from the public APIs of Greenhouse, Lever and Ashby (about 180 companies are built in, you add yours), and `score` asks an LLM how well each one fits you.
+`jobfinder search` fetches the postings of the careers pages of about 180 companies (Greenhouse, Lever and Ashby job boards; you add yours), keeps the ones that match your locations and keywords, and stores them in a SQLite database on your machine. Then you browse that database:
 
-- Searching needs no account and no API key.
-- Scoring uses an LLM through OpenRouter (a free model is the default), with a rubric you can tune.
-- Your postings, scores, likes and applications live in one SQLite file on your machine. Only the posting and your profile go to the LLM, when you score.
-- An AI agent (Claude Code, Claude Desktop, any MCP client) can browse them too, through `jobfinder mcp`: ask it for the postings that fit your profile.
+- **with your AI agent** (Claude Code, Claude Desktop, any MCP client), through the `jobfinder mcp` server: *"read my profile and find the postings that fit it"*;
+- **in your terminal**, with the `jobfinder tui` dashboard.
+
+Scoring each posting against your profile is optional: by an LLM through OpenRouter, or by your agent.
+
+- Searching and browsing need no account and no API key.
+- Your postings, likes and applications live in one SQLite file on your machine.
 
 ## Quick start
 
 Python 3.13 or newer is required. Install it as a command with [uv](https://docs.astral.sh/uv/), which also fetches Python 3.13 if you do not have it (with `pipx`, Python 3.13 must already be installed):
 
 ```bash
-uv tool install git+https://github.com/dutrieut/jobfinder
+uv tool install "jobfinder[mcp] @ git+https://github.com/dutrieut/jobfinder"
 ```
 
-Then:
+The `[mcp]` extra adds the MCP server for your agent; leave it out if you only want the dashboard.
+
+**1. Say what you look for.**
 
 ```bash
-jobfinder init                 # writes your editable files, and tells you where they are
-# edit profile.md (needed to score) and config.yaml (your locations and keywords)
-jobfinder search               # fetch and filter the postings, no API key needed
-export OPENROUTER_API_KEY=...  # scoring only
-jobfinder score                # score the stored postings (or press `s` in the dashboard)
-jobfinder tui                  # browse them
+jobfinder init     # writes your editable files, and tells you where they are
 ```
 
-`jobfinder` works without `init`: the built-in defaults are used (with a warning) and the search keywords are placeholders (`Paris`, `Software Engineer`). Scoring needs your own `profile.md`, so run `init` and fill it in before the first `score`.
+Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md`: who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). Without `init`, the built-in defaults are used, with a warning, and the search keywords are placeholders (`Paris`, `Software Engineer`).
+
+**2. Fill your database.**
+
+```bash
+jobfinder search
+```
+
+It fetches every company concurrently and stores the new postings in `jobfinder.db`, in your data directory. Run it again whenever you want the new ones: it adds what is new and removes what was taken down, except the postings you liked or applied to. Details in [`search`](#search).
+
+**3. Browse it with your agent**, for instance Claude Code:
+
+```bash
+claude mcp add jobfinder -- jobfinder mcp
+```
+
+then ask it *"read my profile and find the postings that fit it"*. See [the AI agent](#the-ai-agent-mcp) for the other clients and what it can do. Or open the dashboard: `jobfinder tui`.
 
 `jobfinder --version` prints the installed version, `jobfinder -h` and `jobfinder <command> -h` the options.
+
+## The AI agent (MCP)
+
+`jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It only reads: it changes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
+
+It needs the `mcp` extra (see [Quick start](#quick-start)). Add it to Claude Code:
+
+```bash
+claude mcp add jobfinder --scope user -- jobfinder mcp
+# with other directories, the global options go before `mcp`:
+claude mcp add jobfinder --scope user -- jobfinder --config <dir> --data <dir> mcp
+```
+
+`--scope user` makes it available in every folder you open Claude Code in. For a client configured with a JSON file, such as Claude Desktop:
+
+```json
+{ "mcpServers": { "jobfinder": { "command": "jobfinder", "args": ["mcp"] } } }
+```
+
+Then talk to your agent as usual, for instance:
+
+- *"Read my profile, then find the Python backend postings found this week that fit it."*
+- *"Which companies does jobfinder follow in fintech? Show me their newest postings."*
+- *"Give me the details of the best scored posting and explain its score."*
+
+| Tool | What the agent gets |
+|---|---|
+| `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
+| `get_job` | One posting: its description as Markdown, your marks, and the justification of each criterion of its score |
+| `get_profile` | Your `profile.md` |
+| `get_rubric` | Your rubric, as the scoring model reads it (without the weights) |
+| `list_companies` | The companies searched, with their slug and sectors |
+
+Your files are read at each call, so a change of the profile or the rubric needs no restart, and a problem (no `profile.md`, an invalid `matching.yaml`) comes back to the agent as a message saying what to fix. The database is shared with the dashboard and `search`, which can run at the same time.
 
 ## The dashboard
 
@@ -43,26 +93,7 @@ jobfinder tui                  # browse them
 jobfinder tui
 ```
 
-It reads the SQLite file directly, so a `search` can run in another terminal while it is open: press `r` to see the new postings.
-
-```
- JOBFINDER  watch the job boards, keep what fits
-┌ sidebar ──────────┬ jobs ────────────────────────────┬ the selected job ───────────────┐
-│ Title or company  │ ♥ ✓ Score Title      Company Date │ # Backend Engineer              │
-│ Scored / Liked /  │ ♥   87    Backend …  Acme    08-14│ Acme · Paris · 2026-08-14       │
-│ Applied / Expired │     64    Platform … Globex  08-02│ Score 87/100 · Sectors: fintech │
-│ Min score         │     –     Go Engin…  Initech 07-30│ [Open the offer](…)             │
-│ Sort              │                                   │ ## Score                        │
-│ Sectors           │ 3 of 212 job(s)                   │ - role_fit: 3 — …               │
-│                   │ Scoring… 4/12  (x to cancel)      │ ## Description                  │
-└───────────────────┴───────────────────────────────────┴─────────────────────────────────┘
-```
-
-**The list** shows one row per posting, best score first: `♥` liked, `✓` applied, the score (`–` not scored yet, `×` rejected by a knockout), the title, the company and the publication date. The line under it tells how many postings are shown out of the stored ones.
-
-**The detail** on the right is the posting as Markdown: where and when, its score and sectors, the link to the offer, the justification the LLM gave for each criterion of your rubric (and the knockouts it triggered), then the description. A posting you liked or applied to that left the job board is shown as `expired`, and kept.
-
-**The sidebar** narrows the list: a text search in the title or the company, yes / no / any for *scored*, *liked*, *applied* and *expired*, a minimum score, the sort (best score first, most recent first) and the sectors of the companies (any of the ticked ones). It starts hidden on terminals narrower than 110 columns.
+A terminal view of the same database: the postings in a list (`♥` liked, `✓` applied, the score), the selected one in full on the right, and a sidebar to filter and sort them. Details in [`tui`](#tui).
 
 | Key | Action |
 |---|---|
@@ -77,43 +108,20 @@ It reads the SQLite file directly, so a `search` can run in another terminal whi
 | `r` | Reload the jobs from the store |
 | `q` | Quit |
 
-**Scoring from the dashboard.** `s` scores the selected posting in the background: the line under the list shows `Scoring… 1/1`, the list and the detail are refreshed when it ends, and a problem (no API key, an invalid rubric, no `profile.md`) appears as a notification that says what to fix. One run at a time. The key, the profile and the rubric are read when the run starts, so you can edit them without restarting the dashboard.
+## Scoring (optional)
 
-A typical session: `jobfinder search && jobfinder score`, then `jobfinder tui`, sort by score, read the best ones, `l` the interesting ones, `o` to apply, `a` once done. The next `search` removes the postings that were taken down, except the ones you liked or applied to.
+Without scoring, your agent and the dashboard show every posting found. Scoring rates each one from 0 to 100 against your profile, with a rubric you can tune (`matching.yaml`, see [Rubric](#rubric-matchingyaml)): the criteria (role, skills, seniority, conditions, pay) and the knockouts that reject a posting. Two ways:
 
-## The AI agent (MCP)
+- **With an LLM through OpenRouter.** Get a key (a free model is the default), then:
 
-`jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: an agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It only reads: it changes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
+  ```bash
+  export OPENROUTER_API_KEY=...
+  jobfinder score       # or `s` on a posting in the dashboard
+  ```
 
-It needs the `mcp` extra:
+  The scores are stored: the dashboard sorts by them, your agent filters and sorts on them (`min_score`), and a posting is scored again only when something changed. Only the posting and your profile go to the LLM. Details in [`score`](#score).
 
-```bash
-uv tool install "jobfinder[mcp] @ git+https://github.com/dutrieut/jobfinder"
-```
-
-Then add it to your agent, for instance Claude Code:
-
-```bash
-claude mcp add jobfinder -- jobfinder mcp
-# with other directories, the global options go before `mcp`:
-claude mcp add jobfinder -- jobfinder --config <dir> --data <dir> mcp
-```
-
-or any client configured with a JSON file (Claude Desktop):
-
-```json
-{ "mcpServers": { "jobfinder": { "command": "jobfinder", "args": ["mcp"] } } }
-```
-
-| Tool | What the agent gets |
-|---|---|
-| `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
-| `get_job` | One posting: its description as Markdown, your marks, and the justification of each criterion of its score |
-| `get_profile` | Your `profile.md` |
-| `get_rubric` | Your rubric, as the scoring model reads it (without the weights) |
-| `list_companies` | The companies searched, with their slug and sectors |
-
-For example: *"read my profile, then find the Python backend postings found this week that fit it"*. The agent searches words with `list_jobs` and reads the promising ones with `get_job`. Your files are read at each call, so a change of the profile or the rubric needs no restart, and a problem (no `profile.md`, an invalid `matching.yaml`) comes back to the agent as a message saying what to fix.
+- **With your agent**, no API key needed. Ask it, for instance, *"read my rubric and my profile, then score the 20 newest postings with it"*: it reads them with `get_rubric` and `get_profile` and judges each posting in the conversation. These evaluations are not stored (the server only reads for now): they last as long as the conversation.
 
 ## How it works
 
@@ -311,7 +319,32 @@ Scores every stored job, or only `--uid`. A job is **scored again only if someth
 jobfinder tui
 ```
 
-The dashboard, described [above](#the-dashboard).
+The dashboard; its keys are listed [above](#the-dashboard).
+
+It reads the SQLite file directly, so a `search` can run in another terminal while it is open: press `r` to see the new postings.
+
+```
+ JOBFINDER  watch the job boards, keep what fits
+┌ sidebar ──────────┬ jobs ────────────────────────────┬ the selected job ───────────────┐
+│ Title or company  │ ♥ ✓ Score Title      Company Date │ # Backend Engineer              │
+│ Scored / Liked /  │ ♥   87    Backend …  Acme    08-14│ Acme · Paris · 2026-08-14       │
+│ Applied / Expired │     64    Platform … Globex  08-02│ Score 87/100 · Sectors: fintech │
+│ Min score         │     –     Go Engin…  Initech 07-30│ [Open the offer](…)             │
+│ Sort              │                                   │ ## Score                        │
+│ Sectors           │ 3 of 212 job(s)                   │ - role_fit: 3 — …               │
+│                   │ Scoring… 4/12  (x to cancel)      │ ## Description                  │
+└───────────────────┴───────────────────────────────────┴─────────────────────────────────┘
+```
+
+**The list** shows one row per posting, best score first: `♥` liked, `✓` applied, the score (`–` not scored yet, `×` rejected by a knockout), the title, the company and the publication date. The line under it tells how many postings are shown out of the stored ones.
+
+**The detail** on the right is the posting as Markdown: where and when, its score and sectors, the link to the offer, the justification the LLM gave for each criterion of your rubric (and the knockouts it triggered), then the description. A posting you liked or applied to that left the job board is shown as `expired`, and kept.
+
+**The sidebar** narrows the list: a text search in the title or the company, yes / no / any for *scored*, *liked*, *applied* and *expired*, a minimum score, the sort (best score first, most recent first) and the sectors of the companies (any of the ticked ones). It starts hidden on terminals narrower than 110 columns.
+
+**Scoring from the dashboard.** `s` scores the selected posting in the background: the line under the list shows `Scoring… 1/1`, the list and the detail are refreshed when it ends, and a problem (no API key, an invalid rubric, no `profile.md`) appears as a notification that says what to fix. One run at a time. The key, the profile and the rubric are read when the run starts, so you can edit them without restarting the dashboard.
+
+A typical session: `jobfinder search && jobfinder score`, then `jobfinder tui`, sort by score, read the best ones, `l` the interesting ones, `o` to apply, `a` once done. The next `search` removes the postings that were taken down, except the ones you liked or applied to.
 
 ### `mcp`
 
