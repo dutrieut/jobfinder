@@ -3,13 +3,16 @@ import sys
 from datetime import UTC, datetime
 
 import pytest
+from fakes import CRITERIA, FakeClient, answer
 from mcp import Client
 
+from jobfinder import LLMServiceConfig
 from jobfinder.cli import build_parser
 from jobfinder.commands import mcp as mcp_command
 from jobfinder.config import build_companies_config
 from jobfinder.errors import JobfinderError
 from jobfinder.mcp import build_server
+from jobfinder.scoring import ScoreService
 from jobfinder.scoring.message_builder import rubric_text
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage import StoreError
@@ -112,7 +115,15 @@ def listed_tools(store, user_files):
 
 
 def test_the_tools(mcp_store, user_files):
-    assert set(listed_tools(mcp_store, user_files)) == READING | MARKING
+    assert set(listed_tools(mcp_store, user_files)) == READING | MARKING | {"score_job"}
+
+
+def test_scoring_replaces_the_previous_score(mcp_store, user_files):
+    annotations = listed_tools(mcp_store, user_files)["score_job"].annotations
+
+    assert annotations.read_only_hint is False
+    assert annotations.destructive_hint is True
+    assert annotations.idempotent_hint is True
 
 
 def test_the_reading_tools_are_read_only(mcp_store, user_files):
@@ -148,6 +159,7 @@ class FailingStore:
         ("get_job", {"uid": PYTHON}),
         ("set_liked", {"uid": PYTHON, "liked": True}),
         ("set_applied", {"uid": PYTHON, "applied": True}),
+        ("score_job", {"uid": PYTHON, "answer": answer()}),
     ],
 )
 def test_a_storage_error_comes_back_as_its_report(user_files, tool, arguments):
@@ -405,6 +417,102 @@ def test_marking_an_unknown_uid_is_an_error(
     )
 
     assert "greenhouse:acme:404" in message
+
+
+# ---------------------------------------------------------------------
+# score_job
+# ---------------------------------------------------------------------
+def score_job(store, user_files, uid, grid):
+    return result(store, user_files, "score_job", {"uid": uid, "answer": grid})
+
+
+def test_score_job_stores_the_score_computed_from_the_weights(
+    mcp_store, user_files, profile_path
+):
+    # the weights of the tests' rubric: 3, 3, 2, 2, 1
+    grid = answer({"role_fit": 3, "skills_match": 0, "seniority_fit": 3})
+
+    entry = score_job(mcp_store, user_files, RUST, grid)
+
+    expected = 100 * (3 * 3 + 0 + 2 * 3 + 2 * 3 + 1 * 3) / (3 * 11)
+    assert entry["scored"] is True
+    assert entry["score"] == pytest.approx(expected)
+    job = result(mcp_store, user_files, "get_job", {"uid": RUST})
+    assert job["score"] == pytest.approx(expected)
+    assert job["score_details"] == grid
+    assert job["scored_by"] == "agent"
+
+
+def test_a_triggered_knockout_rejects_the_job(mcp_store, user_files, profile_path):
+    entry = score_job(mcp_store, user_files, RUST, answer(triggered=["deal_breaker"]))
+
+    assert entry["scored"] is True
+    assert entry["score"] is None
+
+
+def test_score_job_replaces_the_previous_score(mcp_store, user_files, profile_path):
+    entry = score_job(mcp_store, user_files, PYTHON, answer(dict.fromkeys(CRITERIA, 0)))
+
+    assert entry["score"] == 0
+    listed = result(mcp_store, user_files, "list_jobs", {"min_score": 50})
+    assert PYTHON not in uids(listed)
+
+
+@pytest.mark.parametrize(
+    "grid",
+    [
+        pytest.param(answer({"role_fit": 4}), id="level-above-the-scale"),
+        pytest.param(answer({"role_fit": "2"}), id="level-as-text"),
+        pytest.param({**answer(), "summary": "great"}, id="unknown-key"),
+        pytest.param(
+            {"criteria": answer()["criteria"], "knockouts": {}}, id="missing-knockouts"
+        ),
+    ],
+)
+def test_an_invalid_grid_is_refused_and_nothing_is_stored(
+    mcp_store, user_files, profile_path, grid
+):
+    assert error(mcp_store, user_files, "score_job", {"uid": RUST, "answer": grid})
+    assert result(mcp_store, user_files, "get_job", {"uid": RUST})["score"] is None
+    assert result(mcp_store, user_files, "get_job", {"uid": RUST})["scored_by"] is None
+
+
+def test_scoring_an_unknown_uid_is_an_error(mcp_store, user_files, profile_path):
+    message = error(
+        mcp_store,
+        user_files,
+        "score_job",
+        {"uid": "greenhouse:acme:404", "answer": answer()},
+    )
+
+    assert "greenhouse:acme:404" in message
+
+
+def test_scoring_without_a_profile_says_how_to_fix_it(mcp_store, user_files):
+    message = error(
+        mcp_store, user_files, "score_job", {"uid": RUST, "answer": answer()}
+    )
+
+    assert "jobfinder init" in message
+    assert result(mcp_store, user_files, "get_job", {"uid": RUST})["score"] is None
+
+
+def test_the_score_command_keeps_the_score_of_the_agent(
+    mcp_store, user_files, profile_path
+):
+    score_job(mcp_store, user_files, RUST, answer())
+    client = FakeClient()
+    service = ScoreService(
+        config=LLMServiceConfig(max_async_requests=1),
+        client=client,
+        store=mcp_store,
+        rubric=load_rubric(user_files),
+        user_profile=user_files.read_profile(),
+    )
+
+    asyncio.run(service.score(RUST))
+
+    assert client.messages == []
 
 
 # ---------------------------------------------------------------------

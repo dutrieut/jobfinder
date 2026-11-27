@@ -1,6 +1,6 @@
 """The MCP server: tools over the stored jobs and the user's files, for an agent to
-browse the jobs, pick the ones that fit the user and mark them as liked or applied
-to."""
+browse the jobs, pick the ones that fit the user, score them and mark them as liked
+or applied to."""
 
 import functools
 from collections.abc import Awaitable, Callable
@@ -23,7 +23,9 @@ from jobfinder.job_query import (
     text_excerpt,
 )
 from jobfinder.mcp.models import Company, JobDetail, JobPage, JobSummary
+from jobfinder.scoring.llm_answer import LLMAnswer
 from jobfinder.scoring.message_builder import rubric_text
+from jobfinder.scoring.recorder import AGENT_MODEL, ScoreRecorder
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage import StoreClient, StoredJob
 from jobfinder.user_files import UserFiles
@@ -33,6 +35,13 @@ _READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 _MARKS = ToolAnnotations(
     read_only_hint=False,
     destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=False,
+)
+# replaces the previous score of the job, the same answer giving the same score
+_SCORES = ToolAnnotations(
+    read_only_hint=False,
+    destructive_hint=True,
     idempotent_hint=True,
     open_world_hint=False,
 )
@@ -74,7 +83,8 @@ def build_server(
     server: MCPServer = MCPServer(
         "jobfinder",
         description="The job postings found by jobfinder, with their scores, the "
-        "user's profile and the scoring rubric; the user's likes and applications.",
+        "user's profile and the scoring rubric; the user's likes and applications, "
+        "and the scores an agent gives.",
     )
     sectors = company_tags(companies_config)
 
@@ -217,5 +227,36 @@ def build_server(
         that mark (false). Like a like, it keeps the job when it leaves its job
         board, and marking it again keeps the first date."""
         return await mark(uid, applied, lambda s: s.applied_at, store.set_applied)
+
+    @tool(_SCORES)
+    async def score_job(
+        uid: Annotated[str, _UID],
+        answer: Annotated[
+            LLMAnswer,
+            Field(
+                description="for each criterion of the rubric, a justification "
+                "then a level (null when the posting says too little); for each "
+                "knockout, a justification then whether it is triggered"
+            ),
+        ],
+    ) -> JobSummary:
+        """Score a stored job: answer the rubric (get_rubric) for the user's
+        profile (get_profile) and the job's description (get_job). The 0-100 score
+        is computed from the rubric weights; a triggered knockout rejects the job
+        (null score). Replaces the job's previous score; `jobfinder score` keeps
+        this one as long as the profile, the rubric and the job do not change."""
+        stored = await stored_job(uid)
+        recorder = ScoreRecorder(
+            store, load_rubric(user_files), user_files.read_profile()
+        )
+        meta = recorder.new_meta(stored.job, AGENT_MODEL)
+        meta.model_used = AGENT_MODEL
+        try:
+            await recorder.record(stored.job, answer, meta)
+        except KeyError:  # deleted meanwhile, e.g. by a search
+            raise ToolError(f"no stored job has the uid {uid!r}") from None
+        except ValueError as exc:
+            raise ToolError(str(exc)) from exc
+        return JobSummary.of(await stored_job(uid))
 
     return server
