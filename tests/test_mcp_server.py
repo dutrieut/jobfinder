@@ -1,5 +1,4 @@
 import asyncio
-import sys
 from datetime import UTC, datetime
 
 import pytest
@@ -10,7 +9,6 @@ from jobfinder import LLMServiceConfig
 from jobfinder.cli import build_parser
 from jobfinder.commands import mcp as mcp_command
 from jobfinder.config import build_companies_config
-from jobfinder.errors import JobfinderError
 from jobfinder.mcp import build_server
 from jobfinder.scoring import ScoreService
 from jobfinder.scoring.message_builder import rubric_text
@@ -570,13 +568,3 @@ def test_list_companies_gives_the_slugs_and_the_sectors(mcp_store, user_files):
 # ---------------------------------------------------------------------
 def test_the_mcp_command_is_registered():
     assert build_parser().parse_args(["mcp"]).handler is mcp_command.run
-
-
-def test_without_the_extra_the_command_says_what_to_install(monkeypatch):
-    for name in [n for n in sys.modules if n == "mcp" or n.startswith("mcp.")]:
-        monkeypatch.setitem(sys.modules, name, None)
-    for name in ["jobfinder.mcp", "jobfinder.mcp.server", "jobfinder.mcp.models"]:
-        monkeypatch.delitem(sys.modules, name, raising=False)
-
-    with pytest.raises(JobfinderError, match=r"jobfinder\[mcp\]"):
-        asyncio.run(mcp_command.run(None))

@@ -10,7 +10,7 @@
 `jobfinder search` fetches the postings of the careers pages of about 180 companies (Greenhouse, Lever and Ashby job boards; you add yours), keeps the ones that match your locations and keywords, and stores them in a SQLite database on your machine. Then you browse that database:
 
 - **with your AI agent** (Claude Code, Claude Desktop, any MCP client), through the `jobfinder mcp` server: *"read my profile and find the postings that fit it"*;
-- **in your terminal**, with the `jobfinder tui` dashboard.
+- **in your terminal**, with the `jobfinder tui` dashboard (needs the `tui` extra).
 
 Scoring each posting against your profile is optional: by an LLM through OpenRouter, or by your agent.
 
@@ -22,10 +22,8 @@ Scoring each posting against your profile is optional: by an LLM through OpenRou
 Python 3.13 or newer is required. Install it as a command with [uv](https://docs.astral.sh/uv/), which also fetches Python 3.13 if you do not have it (with `pipx`, Python 3.13 must already be installed):
 
 ```bash
-uv tool install "jobfinder[mcp] @ git+https://github.com/dutrieut/jobfinder"
+uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder"
 ```
-
-The `[mcp]` extra adds the MCP server for your agent; leave it out if you only want the dashboard.
 
 **1. Say what you look for.**
 
@@ -49,7 +47,7 @@ It fetches every company concurrently and stores the new postings in `jobfinder.
 claude mcp add jobfinder -- jobfinder mcp
 ```
 
-then ask it *"read my profile and find the postings that fit it"*. See [the AI agent](#the-ai-agent-mcp) for the other clients and what it can do. Or open the dashboard: `jobfinder tui`.
+then ask it *"read my profile and find the postings that fit it"*. See [the AI agent](#the-ai-agent-mcp) for the other clients and what it can do. Or use [the dashboard](#the-dashboard).
 
 `jobfinder --version` prints the installed version, `jobfinder -h` and `jobfinder <command> -h` the options.
 
@@ -57,7 +55,7 @@ then ask it *"read my profile and find the postings that fit it"*. See [the AI a
 
 `jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It can also score them against your rubric, with no API key (see [Scoring](#scoring-optional)), like the postings you pick and mark the ones you applied to, as the dashboard does. That is all it writes: it deletes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
 
-It needs the `mcp` extra (see [Quick start](#quick-start)). Add it to Claude Code:
+Add it to Claude Code:
 
 ```bash
 claude mcp add jobfinder --scope user -- jobfinder mcp
@@ -65,7 +63,9 @@ claude mcp add jobfinder --scope user -- jobfinder mcp
 claude mcp add jobfinder --scope user -- jobfinder --config <dir> --data <dir> mcp
 ```
 
-`--scope user` makes it available in every folder you open Claude Code in. For a client configured with a JSON file, such as Claude Desktop:
+`--scope user` makes it available in every folder you open Claude Code in.
+
+For a client configured with a JSON file, such as Claude Desktop:
 
 ```json
 { "mcpServers": { "jobfinder": { "command": "jobfinder", "args": ["mcp"] } } }
@@ -98,6 +98,12 @@ Your files are read at each call, so a change of the profile or the rubric needs
 
 ```bash
 jobfinder tui
+```
+
+It needs the `tui` extra.
+
+```bash
+uv tool install "jobfinder[tui] @ git+https://github.com/dutrieut/jobfinder"
 ```
 
 A terminal view of the same database: the postings in a list (`♥` liked, `✓` applied, the score), the selected one in full on the right, and a sidebar to filter and sort them. Details in [`tui`](#tui).
@@ -361,7 +367,7 @@ A typical session: `jobfinder search && jobfinder score`, then `jobfinder tui`, 
 jobfinder mcp
 ```
 
-The MCP server for an AI agent, over stdio, described [above](#the-ai-agent-mcp). Needs the `mcp` extra. Its logs go to stderr, stdout carries the protocol.
+The MCP server for an AI agent, over stdio, described [above](#the-ai-agent-mcp). Its logs go to stderr, stdout carries the protocol.
 
 ### `delete-jobs`
 
