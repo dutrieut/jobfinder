@@ -232,3 +232,60 @@ def test_no_excerpt_when_the_word_is_not_in_the_description(make_job):
 def test_no_excerpt_without_description_or_words(make_job):
     assert text_excerpt(make_job(description_md=None), ["python"]) is None
     assert text_excerpt(make_job(description_md="Python"), []) is None
+
+
+SINCE = utc(2026, 9, 1)
+
+
+@pytest.fixture
+def discovered(make_job):
+    """Jobs found by the store before, at and after SINCE, and one stored before
+    found_at was recorded."""
+    return [
+        StoredJob(
+            job=make_job(job_id="before", title="Python Developer"),
+            score=None,
+            found_at=utc(2026, 8, 31, 23, 59),
+        ),
+        StoredJob(
+            job=make_job(job_id="at", title="Python Developer"),
+            score=None,
+            found_at=SINCE,
+            liked_at=NOW,
+        ),
+        StoredJob(
+            job=make_job(job_id="after", title="Go Engineer"),
+            score=None,
+            found_at=utc(2026, 9, 2),
+        ),
+        StoredJob(
+            job=make_job(job_id="undated", title="Python Developer"),
+            score=None,
+            found_at=None,
+        ),
+    ]
+
+
+def found_ids(entries, job_filter) -> list[str]:
+    return sorted(ids(select_jobs(entries, job_filter)))
+
+
+def test_found_since_keeps_the_jobs_found_at_or_after_the_date(discovered):
+    assert found_ids(discovered, JobFilter(found_since=SINCE)) == ["after", "at"]
+
+
+def test_found_since_leaves_out_the_jobs_without_a_found_date(discovered):
+    assert "undated" not in found_ids(
+        discovered, JobFilter(found_since=utc(2000, 1, 1))
+    )
+
+
+def test_without_found_since_the_jobs_without_a_found_date_are_kept(discovered):
+    assert "undated" in found_ids(discovered, JobFilter())
+
+
+def test_found_since_combines_with_the_other_filters(discovered):
+    assert found_ids(discovered, JobFilter(found_since=SINCE, text=["python"])) == [
+        "at"
+    ]
+    assert found_ids(discovered, JobFilter(found_since=SINCE, liked=False)) == ["after"]
