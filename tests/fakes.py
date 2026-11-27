@@ -14,21 +14,24 @@ CRITERIA = [
 KNOCKOUTS = ["deal_breaker", "hard_requirement_unmet"]
 
 
+def answer(scores=None, triggered=()) -> dict:
+    """An answer to the rubric; every criterion defaults to the top score 3."""
+    scores = scores or {}
+    return {
+        "criteria": {
+            name: {"justification": "because", "score": scores.get(name, 3)}
+            for name in CRITERIA
+        },
+        "knockouts": {
+            name: {"justification": "why", "triggered": name in triggered}
+            for name in KNOCKOUTS
+        },
+    }
+
+
 def answer_text(scores=None, triggered=()) -> str:
     """JSON answer of the LLM; every criterion defaults to the top score 3."""
-    scores = scores or {}
-    return json.dumps(
-        {
-            "criteria": {
-                name: {"justification": "because", "score": scores.get(name, 3)}
-                for name in CRITERIA
-            },
-            "knockouts": {
-                name: {"justification": "why", "triggered": name in triggered}
-                for name in KNOCKOUTS
-            },
-        }
-    )
+    return json.dumps(answer(scores, triggered))
 
 
 class FakeClient:

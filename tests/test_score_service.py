@@ -7,6 +7,8 @@ from fakes import CRITERIA, KNOCKOUTS, FakeClient, answer_text
 
 from jobfinder import LLMServiceConfig
 from jobfinder.scoring import ScoreService
+from jobfinder.scoring.llm_answer import load_answer
+from jobfinder.scoring.recorder import AGENT_MODEL, ScoreRecorder
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage.providers import SqliteStore
 
@@ -244,6 +246,37 @@ def test_score_computed_on_another_version_of_the_job_is_scored_again(
         scored(store, stored_job.uid)["meta"]["config"]["offer_hash"]
         == stored_job.content_hash()
     )
+
+
+def record_agent_score(store, user_files, job) -> None:
+    """Store a score the way an agent gives one through the MCP server."""
+    recorder = ScoreRecorder(store, load_rubric(user_files), user_files.read_profile())
+    meta = recorder.new_meta(job, AGENT_MODEL)
+    asyncio.run(recorder.record(job, load_answer(answer_text()), meta))
+
+
+def test_a_score_of_the_agent_is_kept_whatever_the_model(
+    store, client, build_service, user_files, stored_job
+):
+    record_agent_score(store, user_files, stored_job)
+
+    score(build_service())
+
+    assert client.messages == []
+    assert scored(store, stored_job.uid)["meta"]["config"]["model_requested"] == (
+        AGENT_MODEL
+    )
+
+
+def test_a_score_of_the_agent_on_another_profile_is_scored_again(
+    store, client, build_service, user_files, profile_path, stored_job
+):
+    record_agent_score(store, user_files, stored_job)
+    profile_path.write_text("# Someone else", encoding="utf-8")
+
+    score(build_service())
+
+    assert len(client.messages) == 1
 
 
 def test_changed_model_is_scored_again(client, build_service, stored_job):
