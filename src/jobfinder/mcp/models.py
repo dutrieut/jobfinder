@@ -1,0 +1,126 @@
+"""What the tools of the MCP server return: pydantic models, so that the client gets
+both the JSON text and its schema (structured output)."""
+
+from datetime import datetime
+from typing import Any, Self
+
+from pydantic import BaseModel, Field
+
+from jobfinder.job_query import score_value
+from jobfinder.storage import StoredJob
+
+
+class JobSummary(BaseModel):
+    """A job in a list: enough to sort them, `get_job` gives the rest."""
+
+    uid: str
+    title: str | None
+    company: str
+    location: str | None
+    url: str | None
+    published_at: datetime | None
+    found_at: datetime | None = Field(
+        description="when jobfinder first stored it; null if stored before this was "
+        "recorded"
+    )
+    scored: bool
+    score: float | None = Field(
+        description="0-100; null when not scored or rejected by a knockout"
+    )
+    liked: bool
+    applied: bool
+    expired: bool = Field(description="no longer listed by its company")
+    excerpt: str | None = Field(
+        default=None,
+        description="the passage of the description around the first word of `text` "
+        "found",
+    )
+
+    @classmethod
+    def of(cls, stored: StoredJob, excerpt: str | None = None) -> Self:
+        job = stored.job
+        return cls(
+            uid=job.uid,
+            title=job.title,
+            company=job.company,
+            location=job.location,
+            url=job.url,
+            published_at=job.published_at,
+            found_at=stored.found_at,
+            scored=stored.score is not None,
+            score=score_value(stored),
+            liked=stored.liked_at is not None,
+            applied=stored.applied_at is not None,
+            expired=stored.expired_at is not None,
+            excerpt=excerpt,
+        )
+
+
+class JobPage(BaseModel):
+    total: int = Field(description="jobs matching the filters, on every page")
+    offset: int
+    jobs: list[JobSummary]
+
+
+class JobDetail(BaseModel):
+    """A job with its description and the details of its score."""
+
+    uid: str
+    ats: str
+    company: str
+    company_slug: str
+    title: str | None
+    location: str | None
+    url: str | None
+    published_at: datetime | None
+    updated_at: datetime | None
+    salary: Any | None
+    description_md: str | None = Field(description="the description as Markdown")
+    found_at: datetime | None
+    liked_at: datetime | None
+    applied_at: datetime | None
+    expired_at: datetime | None
+    score: float | None = Field(
+        description="0-100; null when not scored or rejected by a knockout"
+    )
+    score_details: dict[str, Any] | None = Field(
+        description="the level and justification of each criterion and knockout; "
+        "null when not scored"
+    )
+
+    @classmethod
+    def of(cls, stored: StoredJob) -> Self:
+        job = stored.job
+        details = None
+        if stored.score is not None:
+            # meta (model, hashes) only tells whether the score is up to date, and
+            # value is `score`
+            details = {
+                k: v for k, v in stored.score.items() if k not in ("meta", "value")
+            }
+        return cls(
+            uid=job.uid,
+            ats=job.ats,
+            company=job.company,
+            company_slug=job.company_slug,
+            title=job.title,
+            location=job.location,
+            url=job.url,
+            published_at=job.published_at,
+            updated_at=job.updated_at,
+            salary=job.salary,
+            description_md=job.description_md,
+            found_at=stored.found_at,
+            liked_at=stored.liked_at,
+            applied_at=stored.applied_at,
+            expired_at=stored.expired_at,
+            score=score_value(stored),
+            score_details=details,
+        )
+
+
+class Company(BaseModel):
+    ats: str
+    name: str
+    slug: str = Field(description="what the `company` filter of list_jobs takes")
+    tags: list[str] = Field(description="its sectors, for the `tags` filter")

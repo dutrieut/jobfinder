@@ -4,7 +4,7 @@ import logging
 import sys
 from importlib.metadata import PackageNotFoundError, version
 
-from jobfinder.commands import delete_jobs, init, score, search, tui
+from jobfinder.commands import delete_jobs, init, mcp, score, search, tui
 from jobfinder.commands.context import Context
 from jobfinder.config import (
     CompaniesConfig,
@@ -40,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     score.register_parser(subparsers)
     tui.register_parser(subparsers)
     delete_jobs.register_parser(subparsers)
+    mcp.register_parser(subparsers)
 
     return parser
 
