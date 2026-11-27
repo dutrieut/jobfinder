@@ -1,13 +1,13 @@
 [project]
 name = "jobfinder"
 version = "0.1.0"
-description = "Watch the job boards of the companies you care about and score the postings against your profile with an LLM"
+description = "Collect the job postings of the companies you care about, then let your AI agent find the ones that fit you"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Tom Dutrieux", email = "tom.dutrieux@proton.me" }]
-keywords = ["jobs", "ats", "greenhouse", "lever", "ashby", "llm", "tui"]
+keywords = ["mcp", "jobs", "ats", "greenhouse", "lever", "ashby", "llm", "tui"]
 classifiers = [
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
@@ -18,11 +18,11 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "httpx>=0.28.1",
     "httpx-retries>=0.6.0",
+    "mcp>=2.3.0",
     "openai>=3.29.0",
     "platformdirs>=4.14.5",
     "pydantic>=2.14.0",
     "pyyaml>=6.0.3",
-    "textual>=8.2.8",
 ]
 
 [project.scripts]
@@ -32,13 +32,13 @@ jobfinder = "jobfinder.cli:main"
 Repository = "https://github.com/dutrieut/jobfinder"
 
 [project.optional-dependencies]
-mcp = [
-    "mcp>=2.3.0",
+tui = [
+    "textual>=8.2.8",
 ]
 
 [dependency-groups]
 dev = [
-    "jobfinder[mcp]",  # the tests and mypy cover the MCP server
+    "jobfinder[tui]",  # the tests and mypy cover the TUI
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.10",

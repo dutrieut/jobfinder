@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -10,6 +11,7 @@ from textual.widgets import DataTable, Input, Markdown, Select, SelectionList
 from jobfinder import LLMServiceConfig, cli, load_companies_config, load_config
 from jobfinder.commands import tui
 from jobfinder.commands.context import Context
+from jobfinder.errors import JobfinderError
 from jobfinder.scoring import ScorerSetupError, ScoreService
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage import StoredJob
@@ -207,6 +209,17 @@ def test_the_tui_command_is_registered_and_builds_the_app(
     assert built[0][1][("greenhouse", "acme")] == []
     assert callable(built[0][2])
     assert built[1] == "ran"
+
+
+def test_without_the_extra_the_command_says_what_to_install(monkeypatch):
+    # an import of a module set to None in sys.modules raises ModuleNotFoundError
+    for name in [n for n in sys.modules if n.partition(".")[0] in ("textual", "rich")]:
+        monkeypatch.setitem(sys.modules, name, None)
+    for name in [n for n in sys.modules if n.startswith("jobfinder.tui")]:
+        monkeypatch.delitem(sys.modules, name)
+
+    with pytest.raises(JobfinderError, match=r"jobfinder\[tui\]"):
+        asyncio.run(tui.run(None))
 
 
 def test_the_tui_command_builds_a_scorer_from_the_user_files(
