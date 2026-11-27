@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 
 from jobfinder.models import Job
@@ -40,6 +41,8 @@ class JobFilter:
     # whole words (case ignored) in the title, the location or the description
     text: Iterable[str] = ()
     text_mode: TextMode = "any"
+    # first stored at or after this date (StoredJob.found_at)
+    found_since: datetime | None = None
 
 
 def company_tags(config: CompaniesConfig) -> dict[tuple[str, str], list[str]]:
@@ -63,6 +66,15 @@ def _date(stored: StoredJob) -> float:
     job = stored.job
     date = job.published_at or job.updated_at
     return date.timestamp() if date else float("-inf")
+
+
+def _found_since(stored: StoredJob, since: datetime) -> bool:
+    """Whether the store got the job at `since` or later. A job stored before
+    found_at was recorded (found_at None) is not kept: its date is unknown."""
+    date = stored.found_at
+    if date is None:
+        return False
+    return date >= since
 
 
 def _searched_text(job: Job) -> str:
@@ -165,6 +177,7 @@ def select_jobs(
                 or needle in job.company.casefold()
             )
             and (has_text is None or has_text(job))
+            and (f.found_since is None or _found_since(stored, f.found_since))
         )
 
     return sorted((s for s in entries if keep(s)), key=_sort_key(sort))
