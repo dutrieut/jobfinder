@@ -1,8 +1,9 @@
-"""The MCP server: read-only tools over the stored jobs and the user's files, for an
-agent to browse the jobs and pick the ones that fit the user."""
+"""The MCP server: tools over the stored jobs and the user's files, for an agent to
+browse the jobs, pick the ones that fit the user and mark them as liked or applied
+to."""
 
-from collections.abc import Iterator
-from contextlib import contextmanager
+import functools
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -24,20 +25,38 @@ from jobfinder.job_query import (
 from jobfinder.mcp.models import Company, JobDetail, JobPage, JobSummary
 from jobfinder.scoring.message_builder import rubric_text
 from jobfinder.scoring.rubric import load_rubric
-from jobfinder.storage import StoreClient
+from jobfinder.storage import StoreClient, StoredJob
 from jobfinder.user_files import UserFiles
 
 _READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+# writes a mark of the user, which the same call with the other value removes
+_MARKS = ToolAnnotations(
+    read_only_hint=False,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=False,
+)
+
+type _Tool[**P, R] = Callable[P, Awaitable[R]]
+# a setter of the store for one mark: set_liked, set_applied
+type _SetMark = Callable[[str, datetime | None], Awaitable[None]]
+
+_UID = Field(description="the uid given by list_jobs")
 
 
-@contextmanager
-def _user_errors() -> Iterator[None]:
-    """What the user can fix (a missing profile, an invalid file) becomes a tool
-    error with its message, for the agent to relay; the server keeps running."""
-    try:
-        yield
-    except JobfinderError as exc:
-        raise ToolError(str(exc)) from exc
+def _user_errors[**P, R](tool: _Tool[P, R]) -> _Tool[P, R]:
+    """What the user can fix (a missing profile, an invalid file, the storage)
+    becomes a tool error with its report, for the agent to relay; the server keeps
+    running. Anything else is a bug: the SDK logs its traceback."""
+
+    @functools.wraps(tool)
+    async def guarded(*args: P.args, **kwargs: P.kwargs) -> R:
+        try:
+            return await tool(*args, **kwargs)
+        except JobfinderError as exc:
+            raise ToolError(exc.report()) from exc
+
+    return guarded
 
 
 def _aware(date: datetime | None) -> datetime | None:
@@ -55,11 +74,45 @@ def build_server(
     server: MCPServer = MCPServer(
         "jobfinder",
         description="The job postings found by jobfinder, with their scores, the "
-        "user's profile and the scoring rubric.",
+        "user's profile and the scoring rubric; the user's likes and applications.",
     )
     sectors = company_tags(companies_config)
 
-    @server.tool(annotations=_READ_ONLY)
+    def tool[**P, R](
+        annotations: ToolAnnotations,
+    ) -> Callable[[_Tool[P, R]], _Tool[P, R]]:
+        """Register a tool, guarded by `_user_errors`: the only way to add one."""
+
+        def register(fn: _Tool[P, R]) -> _Tool[P, R]:
+            guarded = _user_errors(fn)
+            server.add_tool(guarded, annotations=annotations)
+            return guarded
+
+        return register
+
+    async def stored_job(uid: str) -> StoredJob:
+        entries = await store.list_jobs_with_scores(uid)
+        if not entries:
+            raise ToolError(f"no stored job has the uid {uid!r}")
+        return entries[0]
+
+    async def mark(
+        uid: str,
+        on: bool,
+        current: Callable[[StoredJob], datetime | None],
+        set_mark: _SetMark,
+    ) -> JobSummary:
+        """Set or remove a mark. A mark already there keeps its date."""
+        stored = await stored_job(uid)
+        if on != (current(stored) is not None):
+            try:
+                await set_mark(uid, datetime.now(UTC) if on else None)
+            except KeyError:  # deleted meanwhile, e.g. by a search
+                raise ToolError(f"no stored job has the uid {uid!r}") from None
+            stored = await stored_job(uid)
+        return JobSummary.of(stored)
+
+    @tool(_READ_ONLY)
     async def list_jobs(
         text: Annotated[
             list[str] | None,
@@ -116,8 +169,7 @@ def build_server(
             text_mode=text_mode,
             found_since=_aware(found_since),
         )
-        with _user_errors():
-            entries = await store.list_jobs_with_scores()
+        entries = await store.list_jobs_with_scores()
         selected = select_jobs(entries, job_filter, sort=sort, tags=sectors)
         page = selected[offset : offset + limit]
         return JobPage(
@@ -126,32 +178,24 @@ def build_server(
             jobs=[JobSummary.of(s, text_excerpt(s.job, text or ())) for s in page],
         )
 
-    @server.tool(annotations=_READ_ONLY)
-    async def get_job(
-        uid: Annotated[str, Field(description="the uid given by list_jobs")],
-    ) -> JobDetail:
+    @tool(_READ_ONLY)
+    async def get_job(uid: Annotated[str, _UID]) -> JobDetail:
         """A stored job: its description as Markdown, the user's marks and the
         details of its score."""
-        with _user_errors():
-            entries = await store.list_jobs_with_scores(uid)
-        if not entries:
-            raise ToolError(f"no stored job has the uid {uid!r}")
-        return JobDetail.of(entries[0])
+        return JobDetail.of(await stored_job(uid))
 
-    @server.tool(annotations=_READ_ONLY)
+    @tool(_READ_ONLY)
     async def get_profile() -> str:
         """The user's profile (Markdown): who they are and what they look for."""
-        with _user_errors():
-            return user_files.read_profile()
+        return user_files.read_profile()
 
-    @server.tool(annotations=_READ_ONLY)
+    @tool(_READ_ONLY)
     async def get_rubric() -> str:
         """The rubric the jobs are scored with: the criteria, their scale and the
         knockouts, as the scoring model reads it."""
-        with _user_errors():
-            return rubric_text(load_rubric(user_files).for_prompt())
+        return rubric_text(load_rubric(user_files).for_prompt())
 
-    @server.tool(annotations=_READ_ONLY)
+    @tool(_READ_ONLY)
     async def list_companies() -> list[Company]:
         """The companies jobfinder searches, with their sectors."""
         return [
@@ -159,5 +203,19 @@ def build_server(
             for ats, companies in companies_config.ats.items()
             for c in companies
         ]
+
+    @tool(_MARKS)
+    async def set_liked(uid: Annotated[str, _UID], liked: bool) -> JobSummary:
+        """Like a stored job (liked: true), or remove the like (false). The user
+        sees it in the dashboard too, and a liked job is kept when it leaves its
+        job board. Liking a liked job keeps the date of the first like."""
+        return await mark(uid, liked, lambda s: s.liked_at, store.set_liked)
+
+    @tool(_MARKS)
+    async def set_applied(uid: Annotated[str, _UID], applied: bool) -> JobSummary:
+        """Record that the user applied to a stored job (applied: true), or remove
+        that mark (false). Like a like, it keeps the job when it leaves its job
+        board, and marking it again keeps the first date."""
+        return await mark(uid, applied, lambda s: s.applied_at, store.set_applied)
 
     return server

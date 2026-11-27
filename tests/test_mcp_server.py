@@ -12,6 +12,7 @@ from jobfinder.errors import JobfinderError
 from jobfinder.mcp import build_server
 from jobfinder.scoring.message_builder import rubric_text
 from jobfinder.scoring.rubric import load_rubric
+from jobfinder.storage import StoreError
 from jobfinder.storage.providers import SqliteStore
 
 LIKED_AT = datetime(2026, 9, 3, tzinfo=UTC)
@@ -97,22 +98,63 @@ RUST = "greenhouse:adyen:3"
 # ---------------------------------------------------------------------
 # the tools
 # ---------------------------------------------------------------------
-def test_every_tool_is_read_only(mcp_store, user_files):
+READING = {"list_jobs", "get_job", "get_profile", "get_rubric", "list_companies"}
+MARKING = {"set_liked", "set_applied"}
+
+
+def listed_tools(store, user_files):
     async def main():
-        server = build_server(mcp_store, build_companies_config(), user_files)
+        server = build_server(store, build_companies_config(), user_files)
         async with Client(server) as client:
-            return (await client.list_tools()).tools
+            return {tool.name: tool for tool in (await client.list_tools()).tools}
 
-    tools = asyncio.run(main())
+    return asyncio.run(main())
 
-    assert {tool.name for tool in tools} == {
-        "list_jobs",
-        "get_job",
-        "get_profile",
-        "get_rubric",
-        "list_companies",
-    }
-    assert all(tool.annotations.read_only_hint for tool in tools)
+
+def test_the_tools(mcp_store, user_files):
+    assert set(listed_tools(mcp_store, user_files)) == READING | MARKING
+
+
+def test_the_reading_tools_are_read_only(mcp_store, user_files):
+    tools = listed_tools(mcp_store, user_files)
+
+    assert all(tools[name].annotations.read_only_hint for name in READING)
+
+
+def test_the_marking_tools_write_but_destroy_nothing(mcp_store, user_files):
+    tools = listed_tools(mcp_store, user_files)
+
+    for name in MARKING:
+        annotations = tools[name].annotations
+        assert annotations.read_only_hint is False
+        assert annotations.destructive_hint is False
+        assert annotations.idempotent_hint is True
+
+
+class FailingStore:
+    """A store whose every call fails the way a broken database does."""
+
+    def __getattr__(self, name):
+        async def fail(*args, **kwargs):
+            raise StoreError("database is locked")
+
+        return fail
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("list_jobs", {}),
+        ("get_job", {"uid": PYTHON}),
+        ("set_liked", {"uid": PYTHON, "liked": True}),
+        ("set_applied", {"uid": PYTHON, "applied": True}),
+    ],
+)
+def test_a_storage_error_comes_back_as_its_report(user_files, tool, arguments):
+    # the SDK puts "Error executing tool <name>: " before it
+    assert error(FailingStore(), user_files, tool, arguments).endswith(
+        ": Storage error: database is locked"
+    )
 
 
 # ---------------------------------------------------------------------
@@ -280,6 +322,89 @@ def test_get_job_of_an_unknown_uid_is_an_error(mcp_store, user_files):
     assert "greenhouse:acme:404" in error(
         mcp_store, user_files, "get_job", {"uid": "greenhouse:acme:404"}
     )
+
+
+# ---------------------------------------------------------------------
+# set_liked, set_applied
+# ---------------------------------------------------------------------
+# (tool, its argument, the flag of list_jobs, the date of get_job)
+MARKS = [
+    ("set_liked", "liked", "liked", "liked_at"),
+    ("set_applied", "applied", "applied", "applied_at"),
+]
+
+
+@pytest.mark.parametrize(("tool", "argument", "flag", "date"), MARKS)
+def test_a_mark_is_stored_and_returned(
+    mcp_store, user_files, tool, argument, flag, date
+):
+    before = datetime.now(UTC)
+
+    entry = result(mcp_store, user_files, tool, {"uid": RUST, argument: True})
+
+    assert entry["uid"] == RUST
+    assert entry[flag] is True
+    marked_at = result(mcp_store, user_files, "get_job", {"uid": RUST})[date]
+    assert datetime.fromisoformat(marked_at) >= before.replace(microsecond=0)
+    listed = result(mcp_store, user_files, "list_jobs", {flag: True})
+    assert RUST in uids(listed)
+
+
+@pytest.mark.parametrize(("tool", "argument", "flag", "date"), MARKS)
+def test_a_mark_is_removed_with_false(
+    mcp_store, user_files, tool, argument, flag, date
+):
+    result(mcp_store, user_files, tool, {"uid": RUST, argument: True})
+
+    entry = result(mcp_store, user_files, tool, {"uid": RUST, argument: False})
+
+    assert entry[flag] is False
+    assert result(mcp_store, user_files, "get_job", {"uid": RUST})[date] is None
+
+
+@pytest.mark.parametrize(("tool", "argument", "flag", "date"), MARKS)
+def test_marking_again_keeps_the_first_date(
+    mcp_store, user_files, tool, argument, flag, date
+):
+    result(mcp_store, user_files, tool, {"uid": RUST, argument: True})
+    first = result(mcp_store, user_files, "get_job", {"uid": RUST})[date]
+
+    result(mcp_store, user_files, tool, {"uid": RUST, argument: True})
+
+    assert result(mcp_store, user_files, "get_job", {"uid": RUST})[date] == first
+
+
+def test_a_like_already_there_keeps_its_date(mcp_store, user_files):
+    result(mcp_store, user_files, "set_liked", {"uid": PYTHON, "liked": True})
+
+    job = result(mcp_store, user_files, "get_job", {"uid": PYTHON})
+    assert job["liked_at"] == "2026-09-03T00:00:00Z"
+
+
+def test_removing_a_mark_that_is_not_there_changes_nothing(mcp_store, user_files):
+    entry = result(mcp_store, user_files, "set_applied", {"uid": GO, "applied": False})
+
+    assert entry["applied"] is False
+
+
+def test_the_two_marks_are_independent(mcp_store, user_files):
+    entry = result(
+        mcp_store, user_files, "set_applied", {"uid": PYTHON, "applied": True}
+    )
+
+    assert entry["applied"] is True
+    assert entry["liked"] is True
+
+
+@pytest.mark.parametrize(("tool", "argument", "flag", "date"), MARKS)
+def test_marking_an_unknown_uid_is_an_error(
+    mcp_store, user_files, tool, argument, flag, date
+):
+    message = error(
+        mcp_store, user_files, tool, {"uid": "greenhouse:acme:404", argument: True}
+    )
+
+    assert "greenhouse:acme:404" in message
 
 
 # ---------------------------------------------------------------------
