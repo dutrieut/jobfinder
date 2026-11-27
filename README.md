@@ -55,7 +55,7 @@ then ask it *"read my profile and find the postings that fit it"*. See [the AI a
 
 ## The AI agent (MCP)
 
-`jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It only reads: it changes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
+`jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It can also like the postings you pick and mark the ones you applied to, as the dashboard does. That is all it writes: it deletes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
 
 It needs the `mcp` extra (see [Quick start](#quick-start)). Add it to Claude Code:
 
@@ -76,6 +76,7 @@ Then talk to your agent as usual, for instance:
 - *"Read my profile, then find the Python backend postings found this week that fit it."*
 - *"Which companies does jobfinder follow in fintech? Show me their newest postings."*
 - *"Give me the details of the best scored posting and explain its score."*
+- *"Like the three you found most relevant."* Then, next time: *"show me the postings I liked"*.
 
 | Tool | What the agent gets |
 |---|---|
@@ -84,6 +85,10 @@ Then talk to your agent as usual, for instance:
 | `get_profile` | Your `profile.md` |
 | `get_rubric` | Your rubric, as the scoring model reads it (without the weights) |
 | `list_companies` | The companies searched, with their slug and sectors |
+| `set_liked` | Likes a posting (`liked: true`) or removes the like (`false`), and returns the posting |
+| `set_applied` | Marks a posting as applied to (`applied: true`) or removes the mark (`false`), and returns the posting |
+
+The likes and applications are the same as in the dashboard, which shows them at its next reload (`r`), and a posting you liked or applied to is kept when it leaves its job board. Marking a posting again keeps the date of the first time. Your agent asks you before it calls a tool that writes, unless you allowed that tool for good.
 
 Your files are read at each call, so a change of the profile or the rubric needs no restart, and a problem (no `profile.md`, an invalid `matching.yaml`) comes back to the agent as a message saying what to fix. The database is shared with the dashboard and `search`, which can run at the same time.
 
@@ -121,7 +126,7 @@ Without scoring, your agent and the dashboard show every posting found. Scoring 
 
   The scores are stored: the dashboard sorts by them, your agent filters and sorts on them (`min_score`), and a posting is scored again only when something changed. Only the posting and your profile go to the LLM. Details in [`score`](#score).
 
-- **With your agent**, no API key needed. Ask it, for instance, *"read my rubric and my profile, then score the 20 newest postings with it"*: it reads them with `get_rubric` and `get_profile` and judges each posting in the conversation. These evaluations are not stored (the server only reads for now): they last as long as the conversation.
+- **With your agent**, no API key needed. Ask it, for instance, *"read my rubric and my profile, then score the 20 newest postings with it"*: it reads them with `get_rubric` and `get_profile` and judges each posting in the conversation. These evaluations are not stored: they last as long as the conversation. Ask it to like the postings it rates best to find them again later.
 
 ## How it works
 
