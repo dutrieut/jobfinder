@@ -5,7 +5,6 @@ from jobfinder.config import Config, LLMClientConfig
 from jobfinder.errors import JobfinderError
 from jobfinder.scoring.errors import ScorerSetupError
 from jobfinder.scoring.providers.base import LLMClient
-from jobfinder.scoring.providers.openai_compatible import OpenRouter
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.scoring.service import ScoreService
 from jobfinder.storage import StoreClient
@@ -15,6 +14,10 @@ logger = logging.getLogger(__name__)
 
 
 def _build_openrouter(config: LLMClientConfig) -> LLMClient:
+    # imported here: the OpenAI SDK is slow to load, and every command imports
+    # this module while only the scoring needs the SDK
+    from jobfinder.scoring.providers.openai_compatible import OpenRouter
+
     return OpenRouter(
         model=config.model, url=config.url, api_key_name=config.api_key_name
     )
