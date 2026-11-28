@@ -19,7 +19,7 @@ class OpenAiCompatible:
     # None: the server needs no key, unless the configuration names one
     DEFAULT_API_KEY_NAME: str | None
 
-    def __init__(self, model: str, url: str | None, api_key_name: str | None):
+    def __init__(self, model: str, url: str | None, api_key_name: str | None = None):
         self._model = model
         self._url = url or self.DEFAULT_URL
         self._api_key_name = api_key_name or self.DEFAULT_API_KEY_NAME
