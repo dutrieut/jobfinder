@@ -2,7 +2,8 @@
 
 The directories come from `--config` / `--data`, else from the environment
 variables, else from platformdirs. The YAML files are optional (the application
-has its own, in `jobfinder/defaults/`, with the same names); the profile is not.
+has its own, in `jobfinder/defaults/`, with the same names); the profile and the
+CV are not.
 """
 
 import logging
@@ -24,6 +25,7 @@ CONFIG_FILE = "config.yaml"
 COMPANIES_FILE = "companies.yaml"
 RUBRIC_FILE = "matching.yaml"
 PROFILE_FILE = "profile.md"
+CV_FILE = "cv.md"
 DB_FILE = "jobfinder.db"
 LOG_FILE = "jobfinder.log"
 
@@ -80,6 +82,10 @@ class UserFiles:
         return self.config_dir / PROFILE_FILE
 
     @property
+    def cv_path(self) -> Path:
+        return self.config_dir / CV_FILE
+
+    @property
     def db_path(self) -> Path:
         return self.data_dir / DB_FILE
 
@@ -109,25 +115,41 @@ class UserFiles:
 
     def read_profile(self) -> str:
         """The candidate profile. It has no default: missing or empty, it is a
-        ConfigError. Read by the callers directly, not by a loader, so its
-        errors are made readable here."""
-        path = self.profile_path
-        with readable_errors(path):
-            try:
-                profile = read_text(path)
-            except FileNotFoundError:
-                raise ConfigError(
-                    f"profile not found: {path}"
-                    " (run `jobfinder init` to write the templates)"
-                ) from None
-        if not profile.strip():
-            raise ConfigError(f"profile {path} is empty: describe yourself in it")
-        if "TODO" in profile:
-            logger.warning(
-                "%s still has TODO placeholders: fill in your profile before scoring",
-                path,
-            )
-        return profile
+        ConfigError."""
+        return _read_markdown(
+            self.profile_path,
+            "profile",
+            empty="describe yourself in it",
+            todo="fill in your profile before scoring",
+        )
+
+    def read_cv(self) -> str:
+        """The user's CV, from which the agent writes one for a job. It has no
+        default: missing or empty, it is a ConfigError."""
+        return _read_markdown(
+            self.cv_path,
+            "CV",
+            empty="write your experience in it",
+            todo="fill in your CV before the agent writes one",
+        )
+
+
+def _read_markdown(path: Path, what: str, *, empty: str, todo: str) -> str:
+    """A Markdown file the user must write. Read by the callers directly, not by a
+    loader, so its errors are made readable here."""
+    with readable_errors(path):
+        try:
+            text = read_text(path)
+        except FileNotFoundError:
+            raise ConfigError(
+                f"{what} not found: {path}"
+                " (run `jobfinder init` to write the templates)"
+            ) from None
+    if not text.strip():
+        raise ConfigError(f"{what} {path} is empty: {empty}")
+    if "TODO" in text:
+        logger.warning("%s still has TODO placeholders: %s", path, todo)
+    return text
 
 
 def _read_optional_yaml(path: Path) -> dict[str, Any] | None:

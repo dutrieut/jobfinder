@@ -70,6 +70,7 @@ def test_the_files_are_in_their_directories(tmp_path):
     assert files.companies_path == tmp_path / "cfg" / "companies.yaml"
     assert files.rubric_path == tmp_path / "cfg" / "matching.yaml"
     assert files.profile_path == tmp_path / "cfg" / "profile.md"
+    assert files.cv_path == tmp_path / "cfg" / "cv.md"
     assert files.db_path == tmp_path / "data" / "jobfinder.db"
 
 
@@ -174,6 +175,37 @@ def test_a_filled_profile_gives_no_warning(user_files, profile_path, caplog):
         user_files.read_profile()
 
     assert caplog.records == []
+
+
+# ---------------------------------------------------------------------
+# The CV: required to write one, read like the profile
+# ---------------------------------------------------------------------
+
+
+def test_the_cv_is_read(user_files, cv_file):
+    assert user_files.read_cv() == cv_file.read_text(encoding="utf-8")
+
+
+def test_a_missing_cv_says_how_to_get_one(user_files):
+    with pytest.raises(ConfigError, match="CV not found.*jobfinder init"):
+        user_files.read_cv()
+
+
+def test_an_empty_cv_is_a_config_error(user_files, cv_file):
+    cv_file.write_text("\n", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="is empty: write your experience"):
+        user_files.read_cv()
+
+
+def test_a_cv_with_todo_placeholders_is_reported(user_files, cv_file, caplog):
+    cv_file.write_text("## Experience\n\nTODO", encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING):
+        user_files.read_cv()
+
+    assert "fill in your CV" in caplog.text
+    assert str(cv_file) in caplog.text
 
 
 # ---------------------------------------------------------------------
