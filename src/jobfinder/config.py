@@ -53,7 +53,7 @@ class StorageConfig(_StrictConfig):
 
 
 class LLMClientConfig(_StrictConfig):
-    provider: Literal["openrouter"]
+    provider: Literal["openrouter", "ollama"]
     model: str
     api_key_name: str | None = None
     url: str | None = None
