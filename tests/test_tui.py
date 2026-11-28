@@ -1,6 +1,7 @@
 import asyncio
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -13,7 +14,7 @@ from jobfinder.commands import tui
 from jobfinder.commands.context import Context
 from jobfinder.errors import JobfinderError
 from jobfinder.runner import Cancelled, Failed
-from jobfinder.scoring import ScorerSetupError, ScoreService
+from jobfinder.scoring import ScoreReport, ScorerSetupError, ScoreService
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage import StoredJob
 from jobfinder.storage.providers import SqliteStore
@@ -61,9 +62,13 @@ def titles(app: JobFinderApp) -> list[str]:
     return [str(table.get_row_at(i)[3]) for i in range(table.row_count)]
 
 
+# where the app says to look when a job could not be scored
+LOG_PATH = Path("data", "jobfinder.log")
+
+
 def run_app(store, scenario, scorer_factory=None):
     async def main():
-        app = JobFinderApp(store, TAGS, scorer_factory)
+        app = JobFinderApp(store, TAGS, scorer_factory, log_path=LOG_PATH)
         async with app.run_test(size=(160, 40)) as pilot:
             await pilot.pause()
             await scenario(app, pilot)
@@ -194,8 +199,8 @@ def test_the_tui_command_is_registered_and_builds_the_app(
     built = []
 
     class FakeApp:
-        def __init__(self, store, company_tags, scorer_factory=None):
-            built.append((store, company_tags, scorer_factory))
+        def __init__(self, store, company_tags, scorer_factory=None, *, log_path):
+            built.append((store, company_tags, scorer_factory, log_path))
 
         async def run_async(self):
             built.append("ran")
@@ -209,6 +214,7 @@ def test_the_tui_command_is_registered_and_builds_the_app(
     assert built[0][0] == "the-store"
     assert built[0][1][("greenhouse", "acme")] == []
     assert callable(built[0][2])
+    assert built[0][3] == user_files.log_path  # named when a job is not scored
     assert built[1] == "ran"
 
 
@@ -229,7 +235,7 @@ def test_the_tui_command_builds_a_scorer_from_the_user_files(
     built = []
 
     class FakeApp:
-        def __init__(self, store, company_tags, scorer_factory=None):
+        def __init__(self, store, company_tags, scorer_factory=None, *, log_path):
             built.append(scorer_factory)
 
         async def run_async(self):
@@ -319,6 +325,7 @@ def test_a_new_scorer_is_built_for_each_run(tui_store):
 
         async def score(self, uid=None, on_progress=None):
             self.uid = uid
+            return ScoreReport(to_score=1, up_to_date=0, scored=1)
 
     async def scenario(app, pilot):
         await pilot.press("s")
@@ -352,6 +359,7 @@ def test_the_progress_is_shown_while_scoring(tui_store):
         async def score(self, uid=None, on_progress=None):
             on_progress(2, 5)
             await self.release.wait()
+            return ScoreReport(to_score=5, up_to_date=0, scored=5)
 
     gate = Gate()
 
@@ -418,6 +426,76 @@ def test_a_failed_run_does_not_crash_the_app(tui_store):
     run_app(tui_store, scenario, Broken)
 
 
+def record_notifications(app) -> list[tuple[str, str]]:
+    """What the app notifies from now on, as (message, severity)."""
+    notes = []
+
+    def notify(message, *, severity="information", **kwargs):
+        notes.append((message, severity))
+
+    app.notify = notify
+    return notes
+
+
+@pytest.mark.parametrize(
+    ("report", "expected"),
+    [
+        pytest.param(
+            ScoreReport(to_score=2, up_to_date=1, scored=2),
+            ("Scoring finished: 2 scored.", "information"),
+            id="all-scored",
+        ),
+        pytest.param(
+            ScoreReport(to_score=0, up_to_date=3, scored=0),
+            ("Already up to date: nothing to score.", "information"),
+            id="up-to-date",
+        ),
+        pytest.param(
+            ScoreReport(to_score=3, up_to_date=0, scored=1),
+            (f"1 scored, 2 not scored: see {LOG_PATH}", "warning"),
+            id="some-not-scored",
+        ),
+    ],
+)
+def test_the_end_of_a_run_tells_what_it_did(tui_store, report, expected):
+    class Done:
+        async def score(self, uid=None, on_progress=None):
+            return report
+
+    async def scenario(app, pilot):
+        notes = record_notifications(app)
+        await pilot.press("s")
+        await wait_for_scoring(app, pilot)
+
+        assert notes == [expected]
+
+    run_app(tui_store, scenario, Done)
+
+
+def test_a_job_the_llm_failed_to_score_is_reported(tui_store, user_files, profile_path):
+    client = FakeClient()
+    client.error = RuntimeError("401 Unauthorized")
+
+    def factory() -> ScoreService:
+        return ScoreService(
+            config=LLMServiceConfig(max_async_requests=2),
+            client=client,
+            store=tui_store,
+            rubric=load_rubric(user_files),
+            user_profile=user_files.read_profile(),
+        )
+
+    async def scenario(app, pilot):
+        notes = record_notifications(app)
+        await pilot.press("down", "down")  # the unscored Rust job
+        await pilot.press("s")
+        await wait_for_scoring(app, pilot)
+
+        assert notes == [(f"0 scored, 1 not scored: see {LOG_PATH}", "warning")]
+
+    run_app(tui_store, scenario, factory)
+
+
 def test_without_a_scorer_the_keys_only_say_it_is_unavailable(tui_store):
     async def scenario(app, pilot):
         await pilot.press("s", "x")
@@ -455,7 +533,7 @@ def test_a_callback_that_runs_once_the_app_is_closed_is_ignored(
     tui_store, scorer_factory, call
 ):
     async def main():
-        app = JobFinderApp(tui_store, TAGS, scorer_factory)
+        app = JobFinderApp(tui_store, TAGS, scorer_factory, log_path=LOG_PATH)
         async with app.run_test(size=(160, 40)) as pilot:
             await pilot.pause()
         assert not app.is_running
@@ -497,7 +575,7 @@ def test_closing_the_app_during_the_reload_after_a_run_is_not_an_error(tui_store
     store = SlowReload(tui_store)
 
     async def main():
-        app = JobFinderApp(store, TAGS, Broken)
+        app = JobFinderApp(store, TAGS, Broken, log_path=LOG_PATH)
         store.app = app
         async with app.run_test(size=(160, 40)) as pilot:
             await pilot.pause()

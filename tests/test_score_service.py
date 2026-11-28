@@ -6,7 +6,7 @@ import yaml
 from fakes import CRITERIA, KNOCKOUTS, FakeClient, answer_text
 
 from jobfinder import LLMServiceConfig
-from jobfinder.scoring import ScoreService
+from jobfinder.scoring import ScoreReport, ScoreService
 from jobfinder.scoring.llm_answer import load_answer
 from jobfinder.scoring.recorder import AGENT_MODEL, ScoreRecorder
 from jobfinder.scoring.rubric import load_rubric
@@ -42,8 +42,8 @@ def build_service(store, user_files, rubric_path, profile_path, client):
     return _build
 
 
-def score(service: ScoreService, uid: str | None = None) -> None:
-    asyncio.run(service.score(uid))
+def score(service: ScoreService, uid: str | None = None) -> ScoreReport:
+    return asyncio.run(service.score(uid))
 
 
 def scored(store, uid: str) -> dict | None:
@@ -216,6 +216,60 @@ def test_invalid_llm_answer_is_logged_and_not_stored(
     [entry] = asyncio.run(store.list_jobs_with_scores(stored_job.uid))
     assert entry.score is None
     assert "unusable LLM answer" in caplog.text
+
+
+# ---------------------------------------------------------------------
+# Report
+# ---------------------------------------------------------------------
+
+
+def test_the_report_counts_the_jobs_scored(store, build_service, make_job):
+    jobs = [
+        make_job(job_id=str(i), published_at=datetime(2026, 8, 14, tzinfo=UTC))
+        for i in range(2)
+    ]
+    asyncio.run(store.add_jobs(jobs))
+
+    report = score(build_service())
+
+    assert report == ScoreReport(to_score=2, up_to_date=0, scored=2)
+    assert report.not_scored == 0
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param({"error": RuntimeError("401 Unauthorized")}, id="llm-failure"),
+        pytest.param({"text": "I cannot answer that"}, id="unusable-answer"),
+    ],
+)
+def test_the_report_counts_the_jobs_not_scored(
+    client, build_service, stored_job, failure
+):
+    for name, value in failure.items():
+        setattr(client, name, value)
+
+    report = score(build_service())
+
+    assert report == ScoreReport(to_score=1, up_to_date=0, scored=0)
+    assert report.not_scored == 1
+    assert report.summary() == "0 scored, 1 not scored, 0 already up to date"
+
+
+def test_the_report_counts_the_jobs_already_up_to_date(build_service, stored_job):
+    score(build_service())
+
+    report = score(build_service())
+
+    assert report == ScoreReport(to_score=0, up_to_date=1, scored=0)
+
+
+def test_the_summary_is_logged(build_service, stored_job, caplog):
+    caplog.set_level("INFO")
+
+    score(build_service())
+
+    assert "Summary: 1 scored, 0 not scored, 0 already up to date" in caplog.text
 
 
 # ---------------------------------------------------------------------
