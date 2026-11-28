@@ -12,7 +12,7 @@
 - **with your AI agent** (Claude Code, Claude Desktop, any MCP client), through the `jobfinder mcp` server: *"read my profile and find the postings that fit it"*;
 - **in your terminal**, with the `jobfinder tui` dashboard (needs the `tui` extra).
 
-Scoring each posting against your profile is optional: by an LLM through OpenRouter, or by your agent.
+Scoring each posting against your profile is optional: by an LLM through OpenRouter, by a local model with Ollama, or by your agent.
 
 - Searching and browsing need no account and no API key.
 - Your postings, likes and applications live in one SQLite file on your machine.
@@ -123,7 +123,7 @@ A terminal view of the same database: the postings in a list (`♥` liked, `✓`
 
 ## Scoring (optional)
 
-Without scoring, your agent and the dashboard show every posting found. Scoring rates each one from 0 to 100 against your profile, with a rubric you can tune (`matching.yaml`, see [Rubric](#rubric-matchingyaml)): the criteria (role, skills, seniority, conditions, pay) and the knockouts that reject a posting. Two ways:
+Without scoring, your agent and the dashboard show every posting found. Scoring rates each one from 0 to 100 against your profile, with a rubric you can tune (`matching.yaml`, see [Rubric](#rubric-matchingyaml)): the criteria (role, skills, seniority, conditions, pay) and the knockouts that reject a posting. Three ways:
 
 - **With an LLM through OpenRouter.** Get a key (a free model is the default), then:
 
@@ -134,9 +134,27 @@ Without scoring, your agent and the dashboard show every posting found. Scoring 
 
   The scores are stored: the dashboard sorts by them, your agent filters and sorts on them (`min_score`), and a posting is scored again only when something changed. Only the posting and your profile go to the LLM. Details in [`score`](#score).
 
+- **With a local model through [Ollama](https://ollama.com)**, no API key, and nothing leaves your machine. Pull a model, then say so in your `config.yaml`:
+
+  ```bash
+  ollama pull qwen3:8b
+  ```
+
+  ```yaml
+  llm:
+    client:
+      provider: ollama
+      model: qwen3:8b
+      # url: http://localhost:11434/v1   # the default; another machine running Ollama
+    service:
+      max_async_requests: 1   # a local model answers one posting at a time
+  ```
+
+  Then `jobfinder score` (or `s` in the dashboard). The model's answer is constrained to the rubric's JSON schema, so even a small model gives a valid one. **Raise the context length of Ollama first**: set `OLLAMA_CONTEXT_LENGTH=8192` (or more) before `ollama serve`, or set it in the settings of the Ollama app. A prompt (your rubric, your profile and one posting) is about 3,000 to 7,000 tokens, and Ollama cuts what goes over its context length without telling: the model would then score a truncated posting. Ollama has to be running while you score.
+
 - **With your agent**, no API key needed. Ask it, for instance, *"score the 20 newest postings that are not scored yet"*: it reads your rubric and your profile (`get_rubric`, `get_profile`), reads each posting (`get_job`) and answers the rubric for it with `score_job`. It answers the same grid as the LLM, and the 0-100 score is computed in code from your weights, so its scores and the LLM's are comparable and show the same way in the dashboard. Each posting costs some of your agent's usage, so ask it for a few dozen at a time rather than all of them.
 
-Both kinds of scores are stored the same way. `jobfinder score` keeps the scores your agent gave as long as your profile, your rubric and the posting do not change, so it does not pay to redo them; scoring a posting again, by either way, replaces its score.
+The scores of the LLM (OpenRouter or Ollama) and of your agent are stored the same way. `jobfinder score` keeps the scores your agent gave as long as your profile, your rubric and the posting do not change, so it does not pay to redo them; scoring a posting again, by either way, replaces its score.
 
 ## How it works
 
@@ -161,7 +179,7 @@ store: jobs, expired ones deleted        store: one score per job
 Design choices worth knowing:
 
 - **One parser per ATS.** Each ATS has its own response format. Parsers turn them into the same `Job` model (id, title, location, url, dates in UTC, description as Markdown). A field the ATS does not provide is simply `None`.
-- **No API key to search.** Only the public, read-only endpoints of each ATS are used. An API key is needed for scoring only.
+- **No API key to search.** Only the public, read-only endpoints of each ATS are used. An API key is needed for scoring through OpenRouter only.
 - **Requests with retry.** Requests are asynchronous, with retries and exponential backoff on 429/5xx responses and network errors (the `Retry-After` header is honoured). Each failed attempt is logged with its number (`attempt 2/6 got HTTP 504`, where 6 is `retry.number` + 1), and so is a recovery.
 - **An ATS that is down is given up.** When several different companies of an ATS fail (a 429, a 5xx or a network error) with no answer from that ATS in between, `search` stops querying it for the run instead of waiting for every company to use up its retries: the retries in progress stop at their next attempt and the remaining companies are not requested (see `http.ats_max_failures`).
 - **The model never computes the score.** The LLM only answers a rubric (an integer per criterion, and yes/no knockouts). The 0-100 score is computed in code from the rubric weights, so it is reproducible.
@@ -234,10 +252,10 @@ storage:
 
 llm:
   client:
-    provider: openrouter   # the only provider available for now
+    provider: openrouter   # or ollama, for a local model (see Scoring)
     model: nvidia/nemotron-3.5-lightning:free
-    # api_key_name: OPENROUTER_API_KEY   # name of the environment variable
-    # url: https://openrouter.ai/api/v1
+    # api_key_name: OPENROUTER_API_KEY   # name of the environment variable; none for ollama
+    # url: https://openrouter.ai/api/v1  # http://localhost:11434/v1 for ollama
   service:
     max_async_requests: 5  # LLM calls in flight at the same time (> 0)
 ```
@@ -246,7 +264,7 @@ llm:
 
 `ats` lists the endpoint of each supported ATS (`{slug}` is replaced by each company's slug); you rarely need to touch it.
 
-Secrets (API keys) never go in these files: use environment variables. Scoring needs the one named by `llm.client.api_key_name` (`OPENROUTER_API_KEY` by default).
+Secrets (API keys) never go in these files: use environment variables. Scoring through OpenRouter needs the one named by `llm.client.api_key_name` (`OPENROUTER_API_KEY` by default); Ollama needs none, unless you name one (a server behind a proxy that asks for a key).
 
 ### Companies: `companies.yaml`
 
@@ -321,7 +339,7 @@ Details:
 jobfinder score [--uid <ats:slug:id>]
 ```
 
-Scores every stored job, or only `--uid`. A job is **scored again only if something changed**: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job. A score your agent gave is kept whatever the model. Expired jobs are skipped unless given with `--uid`.
+Scores every stored job, or only `--uid`. A job is **scored again only if something changed**: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job (so moving to another model, an Ollama one for instance, scores every job again). A score your agent gave is kept whatever the model. Expired jobs are skipped unless given with `--uid`.
 
 - The LLM answers one integer per criterion (0-3, or `null` when the posting does not say enough) and a yes/no per knockout, each with a justification. The answer is validated strictly; a markdown fence around it is tolerated.
 - The score is `100 * sum(weight * level) / (max_level * sum(weight))`, over the criteria that are not `null`. Any triggered knockout gives a `null` score.
@@ -422,7 +440,7 @@ src/jobfinder/
 |-- search/         # SearchService (fetch, filter, store, clean) and the HTTP session
 |-- runner.py       # runs one task at a time in the background (the scoring of the TUI)
 |-- scoring/        # ScoreService, rubric, prompt builder, LLM answer schema, ScoreRecorder
-|   '-- providers/  # LLM clients (OpenAI-compatible, OpenRouter)
+|   '-- providers/  # LLM clients (OpenAI-compatible: OpenRouter, Ollama)
 |-- storage/        # StoreClient interface, SQLite backend, factory
 |-- tui/            # the Textual dashboard
 '-- mcp/            # the MCP server: its tools and what they return
