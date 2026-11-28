@@ -2,6 +2,7 @@ import asyncio
 import logging
 import runpy
 import tomllib
+from importlib.metadata import version
 from pathlib import Path
 
 import httpx
@@ -322,11 +323,12 @@ def http_config(valid_config_data) -> HttpConfig:
 
 def test_build_session_sends_the_project_user_agent(http_config):
     pyproject = Path(__file__).parent.parent / "pyproject.toml"
-    project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
+    name = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["name"]
 
     session = build_session(http_config)
 
-    assert session.headers["User-Agent"] == f"{project['name']}/{project['version']}"
+    # the version is computed from git when the package is built
+    assert session.headers["User-Agent"] == f"{name}/{version(name)}"
     asyncio.run(session.aclose())
 
 
