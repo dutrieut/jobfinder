@@ -60,6 +60,8 @@ def job_markdown(stored: StoredJob, tags: Sequence[str] = ()) -> str:
     ]
     if job.url:
         lines += [f"[Open the offer]({job.url})", ""]
+    # what `jobfinder score --uid` takes
+    lines += [f"Uid: `{job.uid}`", ""]
     lines += _score_details(stored.score)
     description = job.description_md
     lines += [

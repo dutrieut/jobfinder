@@ -176,6 +176,12 @@ def test_job_markdown_shows_the_description_as_it_is_stored(make_job):
     assert text.endswith("## Description\n\nPlain *text*")
 
 
+def test_job_markdown_gives_the_uid_of_the_job(make_job):
+    stored = StoredJob(job=make_job(job_id="12345"), score=None)
+
+    assert "Uid: `greenhouse:acme:12345`" in job_markdown(stored)
+
+
 def test_job_markdown_of_a_job_without_description(make_job):
     stored = StoredJob(job=make_job(description_md=None), score=None)
 
