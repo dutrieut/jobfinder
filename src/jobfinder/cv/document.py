@@ -109,6 +109,9 @@ class Experience(_Dated):
 
 
 class Project(_Strict):
+    """A personal project, done outside any job, as the user's CV lists it among
+    its projects. Never a job, an internship or a mission of the experience."""
+
     name: _Line
     url: _Line | None = None
     start: YearMonth | None = None

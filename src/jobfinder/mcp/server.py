@@ -227,7 +227,7 @@ def build_server(
         what fits the job, stating nothing that the CV does not."""
         return CvSource(
             cv=user_files.read_cv(),
-            sections=cv_config.sections,
+            allowed_sections=cv_config.sections,
             max_pages=cv_config.max_pages,
             language=cv_config.language,
         )
