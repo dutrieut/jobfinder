@@ -25,6 +25,7 @@ COMPANIES_FILE = "companies.yaml"
 RUBRIC_FILE = "matching.yaml"
 PROFILE_FILE = "profile.md"
 DB_FILE = "jobfinder.db"
+LOG_FILE = "jobfinder.log"
 
 # the files that are optional: the application has its own
 _OPTIONAL_FILES = (CONFIG_FILE, COMPANIES_FILE, RUBRIC_FILE)
@@ -81,6 +82,11 @@ class UserFiles:
     @property
     def db_path(self) -> Path:
         return self.data_dir / DB_FILE
+
+    @property
+    def log_path(self) -> Path:
+        """Where the dashboard writes its logs: the terminal is its screen."""
+        return self.data_dir / LOG_FILE
 
     def warn_if_not_initialized(self) -> None:
         """One warning naming the user files that are missing: the defaults are used."""

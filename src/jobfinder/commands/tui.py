@@ -12,7 +12,8 @@ def register_parser(subparsers: Subparsers) -> None:
         "tui",
         help="Browse the jobs in a terminal dashboard",
     )
-    parser.set_defaults(handler=run)
+    # the app draws on the whole terminal: a log written there would show over it
+    parser.set_defaults(handler=run, log_to_file=True)
 
 
 async def run(ctx: Context) -> None:

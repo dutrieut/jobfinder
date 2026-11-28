@@ -3,6 +3,7 @@ import asyncio
 import logging
 import sys
 from importlib.metadata import PackageNotFoundError, version
+from logging.handlers import RotatingFileHandler
 
 from jobfinder.commands import delete_jobs, init, mcp, score, search, tui
 from jobfinder.commands.context import Context
@@ -15,6 +16,9 @@ from jobfinder.config import (
 from jobfinder.errors import JobfinderError
 from jobfinder.storage import StoreClient, build_store
 from jobfinder.user_files import UserFiles
+
+_LOG_FORMAT = "%(asctime)s %(levelname)s [%(name)s] %(message)s"
+_LOG_MAX_BYTES = 1_000_000
 
 
 def _version() -> str:
@@ -60,11 +64,26 @@ async def _run(
         await args.handler(Context(args, config, companies_config, store, user_files))
 
 
+def _configure_logging(args: argparse.Namespace, user_files: UserFiles) -> None:
+    """The logs go to stderr, except for a command that draws on the whole terminal
+    (the dashboard, which sets `log_to_file`): to the log file then, appended to,
+    and kept as `.1` once it is too big."""
+    handler: logging.Handler
+    if getattr(args, "log_to_file", False):
+        user_files.data_dir.mkdir(parents=True, exist_ok=True)
+        handler = RotatingFileHandler(
+            user_files.log_path,
+            maxBytes=_LOG_MAX_BYTES,
+            backupCount=1,
+            encoding="utf-8",
+            delay=True,
+        )
+    else:
+        handler = logging.StreamHandler()
+    logging.basicConfig(level=logging.INFO, format=_LOG_FORMAT, handlers=[handler])
+
+
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
-    )
     parser = build_parser()
     args = parser.parse_args()
     if not hasattr(args, "handler"):
@@ -80,6 +99,7 @@ def main() -> None:
 
 def _execute(args: argparse.Namespace) -> None:
     user_files = UserFiles.locate(args.config, args.data)
+    _configure_logging(args, user_files)
     if args.command == "init":
         asyncio.run(_run_init(args, user_files))
         return
