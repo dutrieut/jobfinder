@@ -57,6 +57,11 @@ def valid_config_data():
             "client": {"provider": "openrouter", "model": "some/model"},
             "service": {"max_async_requests": 5},
         },
+        "cv": {
+            "max_pages": 2,
+            "sections": ["summary", "experience", "skills"],
+            "language": "en",
+        },
     }
 
 

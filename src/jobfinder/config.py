@@ -6,9 +6,10 @@ user's file and raise a ConfigError naming it.
 """
 
 import logging
+from pathlib import Path
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from jobfinder.dict_merge import deep_merge
 from jobfinder.errors import readable_errors
@@ -68,12 +69,42 @@ class LLMConfig(_StrictConfig):
     service: LLMServiceConfig
 
 
+# the sections a CV can have; `cv.sections` chooses some and their order
+CvSection = Literal[
+    "summary",
+    "experience",
+    "projects",
+    "skills",
+    "education",
+    "certifications",
+    "languages",
+    "interests",
+]
+
+
+class CvConfig(_StrictConfig):
+    """The format of the CVs the agent writes (`write_cv` of the MCP server)."""
+
+    max_pages: int = Field(gt=0)
+    sections: list[CvSection] = Field(min_length=1)  # in the order of the PDF
+    language: Literal["en", "fr"]  # of the titles and the dates
+    output_dir: Path | None = None  # where the PDF goes; None: the Downloads
+
+    @field_validator("sections")
+    @classmethod
+    def _each_section_once(cls, sections: list[CvSection]) -> list[CvSection]:
+        if twice := sorted({s for s in sections if sections.count(s) > 1}):
+            raise ValueError(f"listed more than once: {', '.join(twice)}")
+        return sections
+
+
 class Config(_StrictConfig):
     ats: list[_AtsConfig]
     http: HttpConfig
     search: SearchConfig
     storage: StorageConfig
     llm: LLMConfig
+    cv: CvConfig
 
 
 def build_config(overrides: dict[str, Any] | None = None) -> Config:
