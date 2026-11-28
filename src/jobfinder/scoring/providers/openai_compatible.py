@@ -9,40 +9,41 @@ from jobfinder.scoring.message_builder import _LLMMessage
 from jobfinder.scoring.providers.base import Response
 from jobfinder.scoring.providers.errors import ApiKeyError
 
+# what the OpenAI client sends when the server asks for no key: it requires one
+_NO_KEY = "unused"
+
 
 class OpenAiCompatible:
     DEFAULT_URL: str
-    DEFAULT_API_KEY_NAME: str
+    # None: the server needs no key, unless the configuration names one
+    DEFAULT_API_KEY_NAME: str | None
 
     def __init__(self, model: str, url: str | None, api_key_name: str | None):
         self._model = model
         self._url = url or self.DEFAULT_URL
         self._api_key_name = api_key_name or self.DEFAULT_API_KEY_NAME
-        if os.getenv(self._api_key_name) is None:
+        if self._api_key_name is not None and os.getenv(self._api_key_name) is None:
             raise ApiKeyError(self._api_key_name)
 
     @cached_property
     def _client(self) -> AsyncOpenAI:
-        return AsyncOpenAI(base_url=self._url, api_key=os.environ[self._api_key_name])
+        if self._api_key_name is None:
+            api_key = _NO_KEY
+        else:
+            api_key = os.environ[self._api_key_name]
+        return AsyncOpenAI(base_url=self._url, api_key=api_key)
 
     @property
     def model(self) -> str:
         return self._model
 
+    def _system_content(self, system: str) -> object:
+        return system
+
     async def send_message(self, message: _LLMMessage) -> Response:
         model = self._model
-        # cache_control is not in the OpenAI types: OpenRouter reads it from the part
         messages: list[dict[str, object]] = [
-            {
-                "role": "system",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": message.system,
-                        "cache_control": {"type": "ephemeral"},
-                    }
-                ],
-            },
+            {"role": "system", "content": self._system_content(message.system)},
             {"role": "user", "content": message.user},
         ]
         r = await self._client.chat.completions.create(
@@ -59,3 +60,10 @@ class OpenAiCompatible:
 class OpenRouter(OpenAiCompatible):
     DEFAULT_URL = "https://openrouter.ai/api/v1"
     DEFAULT_API_KEY_NAME = "OPENROUTER_API_KEY"
+
+    def _system_content(self, system: str) -> object:
+        # the system prompt (rubric + profile) is the same for every job: cached.
+        # cache_control is not in the OpenAI types: OpenRouter reads it from the part
+        return [
+            {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}
+        ]
