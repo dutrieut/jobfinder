@@ -346,6 +346,8 @@ jobfinder score [--uid <ats:slug:id>]
 
 Scores every stored job, or only `--uid`. A job is **scored again only if something changed**, even when given with `--uid`: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job (so moving to another model, an Ollama one for instance, scores every job again). A score your agent gave is kept whatever the model. Expired jobs are skipped unless given with `--uid`.
 
+The uid of a posting is `<ats>:<company slug>:<id>`, `greenhouse:acme:4012` for instance. The [dashboard](#tui) shows it in the detail of the selected posting, under the link to the offer; your agent gets it with every posting it lists or reads (`list_jobs`, `get_job`), so you can ask it: *"What is the uid of the Acme backend posting?"*
+
 - The LLM answers one integer per criterion (0-3, or `null` when the posting does not say enough) and a yes/no per knockout, each with a justification. The answer is validated strictly; a markdown fence around it is tolerated.
 - The score is `100 * sum(weight * level) / (max_level * sum(weight))`, over the criteria that are not `null`. Any triggered knockout gives a `null` score.
 - A job whose LLM call fails or whose answer is unusable is logged and left unscored; the next run retries it. Every score is stored as soon as it is computed.
@@ -369,15 +371,16 @@ It reads the SQLite file directly, so a `search` can run in another terminal whi
 │ Scored / Liked /  │ ♥   87    Backend …  Acme    08-14│ Acme · Paris · 2026-08-14       │
 │ Applied / Expired │     64    Platform … Globex  08-02│ Score 87/100 · Sectors: fintech │
 │ Min score         │     –     Go Engin…  Initech 07-30│ [Open the offer](…)             │
-│ Sort              │                                   │ ## Score                        │
-│ Sectors           │ 3 of 212 job(s)                   │ - role_fit: 3 — …               │
-│                   │ Scoring… 4/12  (x to cancel)      │ ## Description                  │
+│ Sort              │                                   │ Uid: greenhouse:acme:4012       │
+│ Sectors           │ 3 of 212 job(s)                   │ ## Score                        │
+│                   │ Scoring… 4/12  (x to cancel)      │ - role_fit: 3 — …               │
+│                   │                                   │ ## Description                  │
 └───────────────────┴───────────────────────────────────┴─────────────────────────────────┘
 ```
 
 **The list** shows one row per posting, best score first: `♥` liked, `✓` applied, the score (`–` not scored yet, `×` rejected by a knockout), the title, the company and the publication date. The line under it tells how many postings are shown out of the stored ones.
 
-**The detail** on the right is the posting as Markdown: where and when, its score and sectors, the link to the offer, the justification the LLM gave for each criterion of your rubric (and the knockouts it triggered), then the description. A posting you liked or applied to that left the job board is shown as `expired`, and kept.
+**The detail** on the right is the posting as Markdown: where and when, its score and sectors, the link to the offer, its uid (what [`score --uid`](#score) takes), the justification the LLM gave for each criterion of your rubric (and the knockouts it triggered), then the description. A posting you liked or applied to that left the job board is shown as `expired`, and kept.
 
 **The sidebar** narrows the list: a text search in the title or the company, yes / no / any for *scored*, *liked*, *applied* and *expired*, a minimum score, the sort (best score first, most recent first) and the sectors of the companies (any of the ticked ones). It starts hidden on terminals narrower than 110 columns.
 
