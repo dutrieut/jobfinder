@@ -220,7 +220,7 @@ Every file is validated when the program starts: an unknown key (a typo) or an i
 | | Windows | Linux | macOS |
 |---|---|---|---|
 | Config | `%APPDATA%\jobfinder` | `~/.config/jobfinder` | `~/Library/Application Support/jobfinder` |
-| Data (the database) | `%LOCALAPPDATA%\jobfinder` | `~/.local/share/jobfinder` | `~/Library/Application Support/jobfinder` |
+| Data (the database, the dashboard's logs) | `%LOCALAPPDATA%\jobfinder` | `~/.local/share/jobfinder` | `~/Library/Application Support/jobfinder` |
 
 To use other directories, pass `--config <dir>` / `--data <dir>` **before** the subcommand, or set the environment variables `JOBFINDER_CONFIG_PATH` / `JOBFINDER_DATA_PATH` (the command line wins). `jobfinder init` prints the directories it uses.
 
@@ -349,6 +349,7 @@ Scores every stored job, or only `--uid`. A job is **scored again only if someth
 - The LLM answers one integer per criterion (0-3, or `null` when the posting does not say enough) and a yes/no per knockout, each with a justification. The answer is validated strictly; a markdown fence around it is tolerated.
 - The score is `100 * sum(weight * level) / (max_level * sum(weight))`, over the criteria that are not `null`. Any triggered knockout gives a `null` score.
 - A job whose LLM call fails or whose answer is unusable is logged and left unscored; the next run retries it. Every score is stored as soon as it is computed.
+- The last log line sums the run up: `Summary: 10 scored, 2 not scored, 40 already up to date`.
 - If something prevents scoring (no API key, no `profile.md`, an invalid `matching.yaml`), all the problems are listed at once, each with how to fix it.
 
 ### `tui`
@@ -380,7 +381,9 @@ It reads the SQLite file directly, so a `search` can run in another terminal whi
 
 **The sidebar** narrows the list: a text search in the title or the company, yes / no / any for *scored*, *liked*, *applied* and *expired*, a minimum score, the sort (best score first, most recent first) and the sectors of the companies (any of the ticked ones). It starts hidden on terminals narrower than 110 columns.
 
-**Scoring from the dashboard.** `s` scores the selected posting in the background: the line under the list shows `Scoring… 1/1`, the list and the detail are refreshed when it ends, and a problem (no API key, an invalid rubric, no `profile.md`) appears as a notification that says what to fix. One run at a time. The key, the profile and the rubric are read when the run starts, so you can edit them without restarting the dashboard.
+**Scoring from the dashboard.** `s` scores the selected posting in the background: the line under the list shows `Scoring… 1/1`, the list and the detail are refreshed when it ends, and a notification tells what the run did. A problem (no API key, an invalid rubric, no `profile.md`) appears as a notification that says what to fix; a posting the LLM could not score (the provider failed, its answer was unusable) is counted as `not scored`, with the path of the log file that tells why. One run at a time. The key, the profile and the rubric are read when the run starts, so you can edit them without restarting the dashboard.
+
+**Logs.** The dashboard draws on the whole terminal, so its logs go to `jobfinder.log` in your data directory instead: each launch adds to it, and past 1 MB it is kept as `jobfinder.log.1` and a new one starts.
 
 A typical session: `jobfinder search && jobfinder score`, then `jobfinder tui`, sort by score, read the best ones, `l` the interesting ones, `o` to apply, `a` once done. The next `search` removes the postings that were taken down, except the ones you liked or applied to.
 
