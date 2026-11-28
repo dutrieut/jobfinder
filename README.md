@@ -9,7 +9,7 @@
 
 `jobfinder search` fetches the postings of the careers pages of about 180 companies (Greenhouse, Lever and Ashby job boards; you add yours), keeps the ones that match your locations and keywords, and stores them in a SQLite database on your machine. Then you browse that database:
 
-- **with your AI agent** (Claude Code, Claude Desktop, any MCP client), through the `jobfinder mcp` server: *"read my profile and find the postings that fit it"*;
+- **with your AI agent** (Claude Code, Claude Desktop, any MCP client, one running a local model too), through the `jobfinder mcp` server: *"read my profile and find the postings that fit it"*;
 - **in your terminal**, with the `jobfinder tui` dashboard (needs the `tui` extra).
 
 Scoring each posting against your profile is optional: by an LLM through OpenRouter, or by your agent.
@@ -70,6 +70,8 @@ For a client configured with a JSON file, such as Claude Desktop:
 ```json
 { "mcpServers": { "jobfinder": { "command": "jobfinder", "args": ["mcp"] } } }
 ```
+
+**With a local model.** Any client that starts its MCP servers over stdio works the same way, whatever its model, local ones included (for instance [LM Studio](https://lmstudio.ai), or [Goose](https://block.github.io/goose/) with Ollama): give it the command `jobfinder` with the argument `mcp`. The server opens no port and makes no network request: it reads your database and your files, and only your client talks to its model. With a local model, your profile and your postings never leave your machine; only `jobfinder search` needs the internet, to fetch the postings.
 
 Then talk to your agent as usual, for instance:
 
