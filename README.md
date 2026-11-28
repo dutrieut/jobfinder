@@ -84,7 +84,7 @@ Then talk to your agent as usual, for instance:
 | Tool | What the agent gets |
 |---|---|
 | `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
-| `get_job` | One posting: its description as Markdown, your marks, the justification of each criterion of its score, and who gave it (`agent` or the LLM model) |
+| `get_job` | One posting: its description as Markdown, your marks, the justification of each criterion of its score, and who gave it (`agent` or the LLM model asked), with the model that answered when you asked a router such as `openrouter/auto` |
 | `get_profile` | Your `profile.md` |
 | `get_rubric` | Your rubric, as the scoring model reads it (without the weights) |
 | `list_companies` | The companies searched, with their slug and sectors |

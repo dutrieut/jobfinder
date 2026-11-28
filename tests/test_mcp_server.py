@@ -20,7 +20,11 @@ LIKED_AT = datetime(2026, 9, 3, tzinfo=UTC)
 SCORE = {
     "criteria": {"role_fit": {"justification": "backend role", "score": 4}},
     "knockouts": {},
-    "meta": {"model_used": "test/model"},
+    # scored through a router, which picked the model that answered
+    "meta": {
+        "config": {"model_requested": "openrouter/auto"},
+        "model_used": "test/model",
+    },
 }
 
 
@@ -321,11 +325,19 @@ def test_get_job_gives_the_description_the_marks_and_the_score(mcp_store, user_f
     }
 
 
+def test_get_job_gives_the_model_asked_and_the_one_that_answered(mcp_store, user_files):
+    job = result(mcp_store, user_files, "get_job", {"uid": PYTHON})
+
+    assert job["scored_by"] == "openrouter/auto"
+    assert job["model_used"] == "test/model"
+
+
 def test_get_job_of_an_unscored_job_has_no_score_details(mcp_store, user_files):
     job = result(mcp_store, user_files, "get_job", {"uid": RUST})
 
     assert job["score"] is None
     assert job["score_details"] is None
+    assert job["model_used"] is None
 
 
 def test_get_job_of_an_unknown_uid_is_an_error(mcp_store, user_files):
@@ -439,6 +451,7 @@ def test_score_job_stores_the_score_computed_from_the_weights(
     assert job["score"] == pytest.approx(expected)
     assert job["score_details"] == grid
     assert job["scored_by"] == "agent"
+    assert job["model_used"] == "agent"
 
 
 def test_a_triggered_knockout_rejects_the_job(mcp_store, user_files, profile_path):

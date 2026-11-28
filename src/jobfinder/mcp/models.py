@@ -91,15 +91,21 @@ class JobDetail(BaseModel):
         description='"agent" for a score an agent gave, else the LLM model asked; '
         "null when not scored"
     )
+    model_used: str | None = Field(
+        description="the model that answered: the one a router such as "
+        "openrouter/auto picked, else the same as scored_by; null when not scored"
+    )
 
     @classmethod
     def of(cls, stored: StoredJob) -> Self:
         job = stored.job
-        details = scored_by = None
+        details = scored_by = model_used = None
         if stored.score is not None:
             meta = stored.score.get("meta")
-            if isinstance(meta, dict) and isinstance(meta.get("config"), dict):
-                scored_by = meta["config"].get("model_requested")
+            if isinstance(meta, dict):
+                model_used = meta.get("model_used")
+                if isinstance(meta.get("config"), dict):
+                    scored_by = meta["config"].get("model_requested")
             # meta (model, hashes) only tells whether the score is up to date, and
             # value is `score`
             details = {
@@ -124,6 +130,7 @@ class JobDetail(BaseModel):
             score=score_value(stored),
             score_details=details,
             scored_by=scored_by,
+            model_used=model_used,
         )
 
 
