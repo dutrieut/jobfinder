@@ -1,6 +1,6 @@
 [project]
 name = "jobfinder"
-version = "0.1.0"
+dynamic = ["version"]  # from git: the last tag, and the commits since
 description = "Collect the job postings of the companies you care about, then let your AI agent find the ones that fit you"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -47,14 +47,19 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/jobfinder"]
 
 [tool.uv]
 package = true
+# the version comes from git: rebuild the package when a commit or a tag changes it
+cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
