@@ -149,6 +149,11 @@ class CvSource(BaseModel):
     language: str = Field(description='"en" or "fr": the language to write it in')
 
 
+class CvFile(BaseModel):
+    path: str = Field(description="where the PDF is: tell it to the user")
+    pages: int
+
+
 class Company(BaseModel):
     ats: str
     name: str
