@@ -591,7 +591,7 @@ def test_get_cv_gives_the_cv_and_the_format_to_write(mcp_store, user_files, cv_f
 
     assert result(mcp_store, user_files, "get_cv", cv_config=cv_config) == {
         "cv": cv_file.read_text(encoding="utf-8"),
-        "sections": cv_config.sections,
+        "allowed_sections": cv_config.sections,
         "max_pages": 1,
         "language": "fr",
     }
