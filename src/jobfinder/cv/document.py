@@ -76,7 +76,7 @@ class _Dated(_Strict):
 
 
 class Mission(_Dated):
-    """A mission at a client of the employer, as a consultant has."""
+    """A mission of a consultant at a client of the employer, inside its job."""
 
     organization: _Line = Field(description="the client")
     location: _Line | None = None
@@ -89,7 +89,8 @@ class Mission(_Dated):
 
 
 class Experience(_Dated):
-    """A job: its own title and bullets, or the missions done for clients."""
+    """A job at an employer. A consultant's job also has its missions, one per
+    client; its own title is then optional."""
 
     organization: _Line = Field(description="the employer")
     location: _Line | None = None
