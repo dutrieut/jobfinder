@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from jobfinder.config import CompaniesConfig
+from jobfinder.config import CompaniesConfig, CvConfig
 from jobfinder.errors import JobfinderError
 from jobfinder.job_query import (
     JobFilter,
@@ -22,7 +22,7 @@ from jobfinder.job_query import (
     select_jobs,
     text_excerpt,
 )
-from jobfinder.mcp.models import Company, JobDetail, JobPage, JobSummary
+from jobfinder.mcp.models import Company, CvSource, JobDetail, JobPage, JobSummary
 from jobfinder.scoring.llm_answer import LLMAnswer
 from jobfinder.scoring.message_builder import rubric_text
 from jobfinder.scoring.recorder import AGENT_MODEL, ScoreRecorder
@@ -76,15 +76,19 @@ def _aware(date: datetime | None) -> datetime | None:
 
 
 def build_server(
-    store: StoreClient, companies_config: CompaniesConfig, user_files: UserFiles
+    store: StoreClient,
+    companies_config: CompaniesConfig,
+    user_files: UserFiles,
+    cv_config: CvConfig,
 ) -> MCPServer:
     """The server, on an opened store. The user's files are read at each call, so
-    a change of the profile or the rubric is seen without a restart."""
+    a change of the profile, the rubric or the CV is seen without a restart."""
     server: MCPServer = MCPServer(
         "jobfinder",
         description="The job postings found by jobfinder, with their scores, the "
         "user's profile and the scoring rubric; the user's likes and applications, "
-        "and the scores an agent gives.",
+        "and the scores an agent gives; the user's CV, from which an agent writes "
+        "one for a job.",
     )
     sectors = company_tags(companies_config)
 
@@ -204,6 +208,18 @@ def build_server(
         """The rubric the jobs are scored with: the criteria, their scale and the
         knockouts, as the scoring model reads it."""
         return rubric_text(load_rubric(user_files).for_prompt())
+
+    @tool(_READ_ONLY)
+    async def get_cv() -> CvSource:
+        """The user's CV (Markdown) and the format of the CVs write_cv makes. To
+        write a CV for a job, read the job (get_job) and this, then pick and word
+        what fits the job, stating nothing that the CV does not."""
+        return CvSource(
+            cv=user_files.read_cv(),
+            sections=cv_config.sections,
+            max_pages=cv_config.max_pages,
+            language=cv_config.language,
+        )
 
     @tool(_READ_ONLY)
     async def list_companies() -> list[Company]:

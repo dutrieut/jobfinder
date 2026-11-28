@@ -13,6 +13,8 @@ async def run(ctx: Context) -> None:
     # imported here: the MCP SDK is slow to load and only this command needs it
     from jobfinder.mcp import build_server
 
-    server = build_server(ctx.store, ctx.companies_config, ctx.user_files)
+    server = build_server(
+        ctx.store, ctx.companies_config, ctx.user_files, ctx.config.cv
+    )
     # stdout carries the protocol: the logs go to stderr (see cli.main)
     await server.run_stdio_async()
