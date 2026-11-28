@@ -156,7 +156,10 @@ Without scoring, your agent and the dashboard show every posting found. Scoring 
 
 - **With your agent**, no API key needed. Ask it, for instance, *"score the 20 newest postings that are not scored yet"*: it reads your rubric and your profile (`get_rubric`, `get_profile`), reads each posting (`get_job`) and answers the rubric for it with `score_job`. It answers the same grid as the LLM, and the 0-100 score is computed in code from your weights, so its scores and the LLM's are comparable and show the same way in the dashboard. Each posting costs some of your agent's usage, so ask it for a few dozen at a time rather than all of them.
 
-The scores of the LLM (OpenRouter or Ollama) and of your agent are stored the same way. `jobfinder score` keeps the scores your agent gave as long as your profile, your rubric and the posting do not change, so it does not pay to redo them; scoring a posting again, by either way, replaces its score.
+The scores of the LLM (OpenRouter or Ollama) and of your agent are stored the same way, and a posting has one score at a time. They are not replaced the same way:
+
+- `jobfinder score` (or `s` in the dashboard) scores a posting again only when something changed since its score: the model, your profile, your rubric or the posting. Otherwise it leaves it as it is, even when you name it with `--uid`. It keeps the scores your agent gave whatever the model, so it does not pay to redo them.
+- Your agent replaces the score of every posting it scores, up to date or not, whoever gave it.
 
 ## How it works
 
@@ -341,7 +344,7 @@ Details:
 jobfinder score [--uid <ats:slug:id>]
 ```
 
-Scores every stored job, or only `--uid`. A job is **scored again only if something changed**: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job (so moving to another model, an Ollama one for instance, scores every job again). A score your agent gave is kept whatever the model. Expired jobs are skipped unless given with `--uid`.
+Scores every stored job, or only `--uid`. A job is **scored again only if something changed**, even when given with `--uid`: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job (so moving to another model, an Ollama one for instance, scores every job again). A score your agent gave is kept whatever the model. Expired jobs are skipped unless given with `--uid`.
 
 - The LLM answers one integer per criterion (0-3, or `null` when the posting does not say enough) and a yes/no per knockout, each with a justification. The answer is validated strictly; a markdown fence around it is tolerated.
 - The score is `100 * sum(weight * level) / (max_level * sum(weight))`, over the criteria that are not `null`. Any triggered knockout gives a `null` score.
