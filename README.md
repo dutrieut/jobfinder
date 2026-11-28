@@ -49,7 +49,7 @@ claude mcp add jobfinder -- jobfinder mcp
 
 then ask it *"read my profile and find the postings that fit it"*. See [the AI agent](#the-ai-agent-mcp) for the other clients and what it can do. Or use [the dashboard](#the-dashboard).
 
-`jobfinder --version` prints the installed version, `jobfinder -h` and `jobfinder <command> -h` the options.
+`jobfinder --version` prints the installed version (give it when you report a problem: `0.2.1.dev3+g3fa9c1d` names the exact commit), `jobfinder -h` and `jobfinder <command> -h` the options.
 
 ## The AI agent (MCP)
 
@@ -492,6 +492,8 @@ Storage backends share the same behaviour contract (`tests/test_store.py`): a ne
 
 ### Releasing
 
-1. Bump `version` in `pyproject.toml`.
-2. `uv build`: the wheel and the sdist are in `dist/`. Check that `defaults/` and `templates/` are in the wheel.
-3. Tag the commit (`git tag vX.Y.Z`) and publish (`uv publish`).
+The version comes from git (`hatch-vcs`), so there is none to bump by hand: a tagged commit is that version (`v0.2.0` gives `0.2.0`), any other one the next patch in development with its commit (`0.2.1.dev3+g3fa9c1d`: 3 commits after `v0.2.0`). Everything merged on `main`, an update of the companies for instance, is installed without a release; a release is a tag, for a change worth announcing:
+
+1. On `main`, with the CI green, tag the commit: `git tag -a vX.Y.Z -m "jobfinder X.Y.Z"`.
+2. `uv build`: the wheel and the sdist are in `dist/`. Check that their version is `X.Y.Z`, and that `defaults/` and `templates/` are in the wheel.
+3. `git push origin vX.Y.Z`, and write what changed in a GitHub release of the tag.
