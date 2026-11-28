@@ -64,14 +64,37 @@ class Header(_Strict):
     links: list[_Line] = Field(default_factory=list, max_length=4)
 
 
+def _check_period(start: str, end: str | None) -> None:
+    if end is not None and end < start:  # "YYYY-MM" sorts like the dates
+        raise ValueError(f"ends ({end}) before it starts ({start})")
+
+
 class _Dated(_Strict):
     start: YearMonth
     end: YearMonth | None = Field(default=None, description="null: ongoing")
 
     @model_validator(mode="after")
     def _ends_after_it_starts(self) -> Self:
-        if self.end is not None and self.end < self.start:
-            raise ValueError(f"ends ({self.end}) before it starts ({self.start})")
+        _check_period(self.start, self.end)
+        return self
+
+
+class _OptionalDates(_Strict):
+    """Dates that the user's CV may not give: none at all, or a start with its
+    end, or a start alone (ongoing)."""
+
+    start: YearMonth | None = None
+    end: YearMonth | None = Field(
+        default=None, description="null: ongoing, or no dates without a start"
+    )
+
+    @model_validator(mode="after")
+    def _ends_after_it_starts(self) -> Self:
+        if self.start is None:
+            if self.end is not None:
+                raise ValueError(f"ends ({self.end}) with no start: give its start")
+        else:
+            _check_period(self.start, self.end)
         return self
 
 
@@ -109,14 +132,12 @@ class Experience(_Dated):
         return self
 
 
-class Project(_Strict):
+class Project(_OptionalDates):
     """A personal project, done outside any job, as the user's CV lists it among
     its projects. Never a job, an internship or a mission of the experience."""
 
     name: _Line
     url: _Line | None = None
-    start: YearMonth | None = None
-    end: YearMonth | None = None
     context: _Sentence | None = Field(default=None, description="what it is")
     bullets: list[_Sentence] = _bullets()
     stack: list[_Word] = _stack()
