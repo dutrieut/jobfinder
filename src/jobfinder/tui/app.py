@@ -34,7 +34,14 @@ from jobfinder.job_query import (
     tags_of,
 )
 from jobfinder.logo import LOGO_SMALL_LINES, TAGLINE
-from jobfinder.runner import ProgressCallback, Runner, RunnerBusyError
+from jobfinder.runner import (
+    Cancelled,
+    Failed,
+    ProgressCallback,
+    Runner,
+    RunnerBusyError,
+    Succeeded,
+)
 from jobfinder.storage import StoreClient, StoredJob
 from jobfinder.tui.detail import job_markdown
 
@@ -327,12 +334,13 @@ class JobFinderApp(App[None]):
         self.query_one("#scoring", Static).update(line)
         if status.finished_at is not None and status.finished_at != self._seen_finish:
             self._seen_finish = status.finished_at
-            if status.error == "cancelled":
-                self.notify("Scoring cancelled.", severity="warning")
-            elif status.error:
-                self.notify(f"Scoring failed: {status.error}", severity="error")
-            else:
-                self.notify(f"Scoring finished: {status.done} job(s) handled.")
+            match status.outcome:
+                case Cancelled():
+                    self.notify("Scoring cancelled.", severity="warning")
+                case Failed(error=error):
+                    self.notify(f"Scoring failed: {error}", severity="error")
+                case Succeeded():
+                    self.notify(f"Scoring finished: {status.done} job(s) handled.")
             await self.action_reload()
 
     def action_open(self) -> None:

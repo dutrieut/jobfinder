@@ -12,6 +12,7 @@ from jobfinder import LLMServiceConfig, cli, load_companies_config, load_config
 from jobfinder.commands import tui
 from jobfinder.commands.context import Context
 from jobfinder.errors import JobfinderError
+from jobfinder.runner import Cancelled, Failed
 from jobfinder.scoring import ScorerSetupError, ScoreService
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage import StoredJob
@@ -381,7 +382,7 @@ def test_x_cancels_the_run(tui_store):
         await pilot.pause(0.1)
 
         assert not app._runner.running
-        assert app._runner.status().error == "cancelled"
+        assert app._runner.status().outcome == Cancelled()
 
     run_app(tui_store, scenario, Forever)
 
@@ -394,7 +395,9 @@ def test_a_scorer_that_cannot_be_built_reports_what_to_fix(tui_store):
         await pilot.press("s")
         await wait_for_scoring(app, pilot)
 
-        assert app._runner.status().error == "- profile not found: /x/profile.md"
+        assert app._runner.status().outcome == Failed(
+            "- profile not found: /x/profile.md"
+        )
         assert titles(app)
 
     run_app(tui_store, scenario, factory)
@@ -409,7 +412,7 @@ def test_a_failed_run_does_not_crash_the_app(tui_store):
         await pilot.press("s")
         await wait_for_scoring(app, pilot)
 
-        assert app._runner.status().error == "RuntimeError: no key"
+        assert app._runner.status().outcome == Failed("RuntimeError: no key")
         assert titles(app)  # the list is still there
 
     run_app(tui_store, scenario, Broken)

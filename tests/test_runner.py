@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from jobfinder.errors import JobfinderError
-from jobfinder.runner import Runner, RunnerBusyError
+from jobfinder.runner import Cancelled, Failed, Runner, RunnerBusyError, Succeeded
 
 
 class Gate:
@@ -32,7 +32,7 @@ def test_status_before_any_run():
         None,
         None,
     )
-    assert (status.label, status.result, status.error) == (None, None, None)
+    assert (status.label, status.outcome) == (None, None)
 
 
 def test_a_run_is_reported_while_it_lasts_then_finished():
@@ -50,10 +50,10 @@ def test_a_run_is_reported_while_it_lasts_then_finished():
     started, during, after, gate = asyncio.run(scenario())
 
     assert (started.running, started.label) == (True, "the answer")
-    assert during.running and during.finished_at is None and during.result is None
+    assert during.running and during.finished_at is None and during.outcome is None
     assert not after.running
     assert after.finished_at >= after.started_at
-    assert (after.error, after.result, after.label) == (None, 42, "the answer")
+    assert (after.outcome, after.label) == (Succeeded(42), "the answer")
     assert gate.calls == 1
 
 
@@ -86,8 +86,7 @@ def test_a_failure_is_kept_in_the_status_and_does_not_raise(error, reported):
 
     status = asyncio.run(scenario())
 
-    assert status.error == reported
-    assert status.result is None
+    assert status.outcome == Failed(reported)
     assert not status.running
     assert status.finished_at is not None
 
@@ -106,12 +105,12 @@ def test_a_new_run_resets_the_previous_outcome():
 
     started, finished = asyncio.run(scenario())
 
-    assert started.error is None and started.finished_at is None
+    assert started.outcome is None and started.finished_at is None
     assert started.label is None
-    assert (finished.error, finished.result) == (None, "done")
+    assert finished.outcome == Succeeded("done")
 
 
-def test_the_result_of_a_run_is_not_kept_by_the_next_one():
+def test_the_outcome_of_a_run_is_not_kept_by_the_next_one():
     async def scenario():
         runner = Runner()
         runner.start(instant)
@@ -121,7 +120,7 @@ def test_the_result_of_a_run_is_not_kept_by_the_next_one():
         await runner.cancel()
         return during
 
-    assert asyncio.run(scenario()).result is None
+    assert asyncio.run(scenario()).outcome is None
 
 
 def test_cancel_stops_the_run_and_reports_it():
@@ -134,7 +133,7 @@ def test_cancel_stops_the_run_and_reports_it():
 
     status = asyncio.run(scenario())
 
-    assert (status.running, status.error) == (False, "cancelled")
+    assert (status.running, status.outcome) == (False, Cancelled())
     assert status.finished_at is not None
 
 
@@ -179,4 +178,4 @@ def test_a_wait_that_times_out_does_not_cancel_the_run():
     still_running, after = asyncio.run(scenario())
 
     assert still_running
-    assert (after.error, after.result) == (None, "late")
+    assert after.outcome == Succeeded("late")
