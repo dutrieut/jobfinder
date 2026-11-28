@@ -62,6 +62,23 @@ search:
 #     max_async_requests: 2
 
 # ---------------------------------------------------------------------------
+# The CVs your agent writes
+# ---------------------------------------------------------------------------
+# Your agent writes a CV for a posting from your cv.md, and jobfinder turns it
+# into a PDF: these keys set its format. A CV longer than `max_pages` is
+# refused, and the agent shortens it. `sections` are the ones to write, in
+# their order, among summary, experience, projects, skills, education,
+# certifications, languages and interests. `language` (en or fr) is the one of
+# the titles, the dates and the text. The PDF goes to your Downloads folder,
+# unless `output_dir` names another one.
+#
+# cv:
+#   max_pages: 1
+#   sections: [ summary, experience, skills, education, languages ]
+#   language: fr
+#   output_dir: ~/Documents/CV
+
+# ---------------------------------------------------------------------------
 # Network
 # ---------------------------------------------------------------------------
 # On a slow or shared connection, if `jobfinder search` reports several

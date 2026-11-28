@@ -18,6 +18,10 @@ llm:
     model: openrouter/free
   service:
     max_async_requests: 5
+cv:
+  max_pages: 2
+  sections: [ summary, experience, projects, skills, education, languages, interests ]
+  language: en
 ats:
 - name: greenhouse
   endpoint: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs

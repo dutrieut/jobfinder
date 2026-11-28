@@ -1,4 +1,5 @@
 from importlib.resources import files
+from pathlib import Path
 
 import pytest
 import yaml
@@ -265,6 +266,51 @@ def test_storage_options_must_match_the_storage_type(valid_config_data, storage)
     valid_config_data["storage"] = storage
 
     with pytest.raises(ValidationError):
+        Config.model_validate(valid_config_data)
+
+
+# ---------------------------------------------------------------------
+# CV format
+# ---------------------------------------------------------------------
+
+
+def test_the_cv_format_is_read(valid_config_data):
+    cv = Config.model_validate(valid_config_data).cv
+
+    assert (cv.max_pages, cv.language) == (2, "en")
+    assert cv.sections == ["summary", "experience", "skills"]
+
+
+def test_the_cv_goes_to_the_downloads_unless_a_directory_is_named(valid_config_data):
+    assert Config.model_validate(valid_config_data).cv.output_dir is None
+
+    valid_config_data["cv"]["output_dir"] = "~/Documents/CV"
+
+    assert Config.model_validate(valid_config_data).cv.output_dir == Path(
+        "~/Documents/CV"
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("max_pages", 0),
+        ("sections", []),
+        ("sections", ["summary", "hobbies"]),  # not a section of a CV
+        ("language", "de"),
+    ],
+)
+def test_an_invalid_cv_format_is_rejected(valid_config_data, key, value):
+    valid_config_data["cv"][key] = value
+
+    with pytest.raises(ValidationError):
+        Config.model_validate(valid_config_data)
+
+
+def test_a_cv_section_listed_twice_is_rejected(valid_config_data):
+    valid_config_data["cv"]["sections"] = ["skills", "summary", "skills"]
+
+    with pytest.raises(ValidationError, match="listed more than once: skills"):
         Config.model_validate(valid_config_data)
 
 
