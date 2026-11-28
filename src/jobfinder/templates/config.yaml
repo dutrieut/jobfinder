@@ -47,6 +47,13 @@ search:
 # it as OpenRouter does (see openrouter.ai/models). If your key lives in
 # another variable, say which one.
 #
+# To score on your machine with Ollama instead, no key needed, write
+# `provider: ollama` and the name of a model you pulled (`model: qwen3:8b`),
+# without api_key_name, and send one request at a time
+# (`max_async_requests: 1`). Raise the context length of Ollama first (the
+# OLLAMA_CONTEXT_LENGTH variable, 8192 or more): it cuts a longer prompt
+# without telling, and the model then scores a truncated posting.
+#
 # llm:
 #   client:
 #     model: <provider>/<model>
