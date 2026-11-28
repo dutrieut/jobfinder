@@ -117,7 +117,7 @@ class JobFinderApp(App[None]):
     CSS = """
     #banner { height: 3; padding: 0 1; }
     #sidebar { width: 30; padding: 0 1; border-right: solid $primary-background; }
-    #tags { height: 12; }
+    #tags { height: 12; border-title-color: $foreground; }
     #list { width: 3fr; }
     #jobs { height: 1fr; }
     #scoring { height: 1; padding: 0 1; color: $warning; }
