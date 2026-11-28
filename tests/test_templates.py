@@ -1,5 +1,6 @@
 import re
 from importlib.resources import files
+from pathlib import Path
 
 import pytest
 
@@ -49,6 +50,18 @@ def test_the_config_examples_are_valid_settings(
     assert config.llm.service.max_async_requests == 2
     assert config.http.timeout_s == 40
     assert config.http.retry.number == 5  # what the example does not name is kept
+    assert config.cv.max_pages == 1
+    assert config.cv.sections == [
+        "summary",
+        "experience",
+        "skills",
+        "education",
+        "languages",
+    ]
+    assert (config.cv.language, config.cv.output_dir) == (
+        "fr",
+        Path("~/Documents/CV"),
+    )
 
 
 def test_the_config_template_only_activates_the_search():
