@@ -102,7 +102,8 @@ class RenderedCv:
 
 
 def render(cv: CvDocument, sections: list[CvSection], language: Language) -> RenderedCv:
-    """`cv` as a PDF, with `sections` in that order. Raises UnsupportedText."""
+    """`cv` as a PDF, with those of `sections` it fills, in that order. Raises
+    UnsupportedText."""
     _check_encoding(cv)
     pdf = _Pdf(language)
     pdf.set_title(f"{cv.header.name} - CV")
@@ -111,7 +112,9 @@ def render(cv: CvDocument, sections: list[CvSection], language: Language) -> Ren
     pdf.add_page()
     ordered = in_order(cv)
     pdf.header_block(ordered)
-    for index, section in enumerate(sections):
+    # a section of the format that the CV leaves empty is left out
+    filled = cv.filled_sections()
+    for index, section in enumerate(s for s in sections if s in filled):
         # the summary right under the title needs no title of its own
         if section != "summary" or index > 0:
             pdf.heading(_TITLES[language][section])

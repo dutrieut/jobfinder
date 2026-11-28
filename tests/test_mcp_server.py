@@ -702,21 +702,35 @@ def test_a_cv_longer_than_the_format_is_refused(mcp_store, user_files, downloads
     assert not downloads_dir.exists()
 
 
-def test_the_sections_must_be_those_of_the_format(mcp_store, user_files):
-    sections = ["summary", "experience", "skills", "languages"]
+def test_a_section_the_cv_has_nothing_for_is_left_out(
+    mcp_store, user_files, downloads_dir
+):
     cv = cv_document()
-    del cv["languages"]
+    del cv["projects"]  # the user's CV tells no project
+
+    answer = write_cv(mcp_store, user_files, cv_format(), cv)
+
+    assert not answer.is_error, answer.content
+    text = PdfReader(downloads_dir / "cv-atek-1.pdf").pages[0].extract_text()
+    assert "PERSONAL PROJECTS" not in text
+
+
+def test_a_section_out_of_the_format_is_refused(mcp_store, user_files, downloads_dir):
+    sections = ["summary", "experience", "skills", "languages"]
 
     message = error(
         mcp_store,
         user_files,
         "write_cv",
-        {"uid": PYTHON, "cv": cv},
+        {"uid": PYTHON, "cv": cv_document()},
         cv_format(sections=sections),
     )
 
-    assert "missing sections: languages" in message
-    assert "leave them out: certifications, education, interests, projects" in message
+    assert message.endswith(
+        "sections not in the format, leave them out: certifications, education, "
+        "interests, projects"
+    )
+    assert not downloads_dir.exists()
 
 
 def test_an_invalid_cv_is_refused(mcp_store, user_files, downloads_dir):

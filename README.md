@@ -93,7 +93,7 @@ Then talk to your agent as usual, for instance:
 | `set_applied` | Marks a posting as applied to (`applied: true`) or removes the mark (`false`), and returns the posting |
 | `score_job` | Stores the agent's answer to your rubric for a posting (a level and a justification per criterion, yes or no per knockout), computes its 0-100 score from the weights and returns the posting; replaces its previous score |
 | `get_cv` | Your `cv.md`, and the format of the CVs to write: the sections in their order, the maximum of pages, the language |
-| `write_cv` | Lays out as a PDF the CV the agent wrote for a posting, and returns the path of the file; refuses a CV longer than the maximum of pages, or whose sections are not those of the format; replaces the CV written before for the posting |
+| `write_cv` | Lays out as a PDF the CV the agent wrote for a posting, and returns the path of the file; refuses a CV longer than the maximum of pages, or with a section out of the format (a section of the format that your CV has nothing for is left out); replaces the CV written before for the posting |
 
 The likes and applications are the same as in the dashboard, which shows them at its next reload (`r`), and a posting you liked or applied to is kept when it leaves its job board. Marking a posting again keeps the date of the first time. Your agent asks you before it calls a tool that writes, unless you allowed that tool for good.
 
@@ -317,7 +317,7 @@ cv:
   output_dir: ~/Documents/CV   # not set: your Downloads folder
 ```
 
-`sections` is the list of the sections to write, in the order of the PDF, among `summary`, `experience`, `projects`, `skills`, `education`, `certifications`, `languages` and `interests`; the summary right under your title has no title of its own. The jobs and the missions are put latest first, whatever order the agent gives. The `cv` section is read when `jobfinder mcp` starts: restart the server after changing it.
+`sections` is the list of the sections to write, in the order of the PDF, among `summary`, `experience`, `projects`, `skills`, `education`, `certifications`, `languages` and `interests`. A section your `cv.md` has nothing for, projects for instance, is simply left out; the summary right under your title has no title of its own. The jobs and the missions are put latest first, whatever order the agent gives. The `cv` section is read when `jobfinder mcp` starts: restart the server after changing it.
 
 ### Rubric: `matching.yaml`
 

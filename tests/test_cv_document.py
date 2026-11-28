@@ -2,7 +2,7 @@ import pytest
 from fakes import cv_document
 from pydantic import ValidationError
 
-from jobfinder.cv.document import CvDocument, in_order, section_problems
+from jobfinder.cv.document import CvDocument, extra_sections, in_order
 
 ALL_SECTIONS = [
     "summary",
@@ -117,21 +117,24 @@ def test_the_filled_sections():
     assert filled == set(ALL_SECTIONS) - {"projects", "interests"}
 
 
-def test_a_cv_with_the_sections_of_the_format_has_no_problem():
-    assert (
-        section_problems(CvDocument.model_validate(cv_document()), ALL_SECTIONS) == []
-    )
+def test_a_cv_with_the_sections_of_the_format_has_no_extra_one():
+    cv = CvDocument.model_validate(cv_document())
+
+    assert extra_sections(cv, ALL_SECTIONS) == []
 
 
-def test_a_missing_and_an_extra_section_are_named():
+def test_a_section_of_the_format_the_cv_leaves_empty_is_no_problem():
+    # the user's CV may have no project to tell
     cv = CvDocument.model_validate(without(cv_document(), "projects"))
+
+    assert extra_sections(cv, ALL_SECTIONS) == []
+
+
+def test_the_sections_out_of_the_format_are_named():
+    cv = CvDocument.model_validate(cv_document())
     sections = ["summary", "experience", "projects", "skills", "education"]
 
-    assert section_problems(cv, sections) == [
-        "missing sections: projects",
-        "sections not in the format, leave them out: certifications, interests, "
-        "languages",
-    ]
+    assert extra_sections(cv, sections) == ["certifications", "interests", "languages"]
 
 
 # ---------------------------------------------------------------------

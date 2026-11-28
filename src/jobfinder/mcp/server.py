@@ -13,7 +13,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from jobfinder.config import CompaniesConfig, CvConfig
-from jobfinder.cv.document import CvDocument, section_problems
+from jobfinder.cv.document import CvDocument, extra_sections
 from jobfinder.cv.output import file_name, output_dir
 from jobfinder.errors import JobfinderError
 from jobfinder.job_query import (
@@ -296,13 +296,16 @@ def build_server(
     ) -> CvFile:
         """Write the user's CV for a stored job as a PDF: pick from the user's CV
         (get_cv) what fits the job (get_job) and word it for the job, stating
-        nothing that the CV does not. Write the sections get_cv lists, in its
-        language. A CV longer than its max_pages is refused: shorten it and call
-        again. Replaces the PDF written before for the same job, and gives its
-        path, to tell the user."""
+        nothing that the CV does not. Write only the sections get_cv lists, in its
+        language, and leave out a section the user's CV has nothing for. A CV
+        longer than its max_pages is refused: shorten it and call again. Replaces
+        the PDF written before for the same job, and gives its path, to tell the
+        user."""
         stored = await stored_job(uid)
-        if problems := section_problems(cv, cv_config.sections):
-            raise ToolError("; ".join(problems))
+        if extra := extra_sections(cv, cv_config.sections):
+            raise ToolError(
+                f"sections not in the format, leave them out: {', '.join(extra)}"
+            )
         # imported here: the PDF library is slow to load
         from jobfinder.cv.pdf import UnsupportedText, render
 
