@@ -1,10 +1,11 @@
 import os
 from functools import cached_property
-from typing import cast
+from typing import Any, cast
 
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
+from jobfinder.scoring.llm_answer import LLMAnswer
 from jobfinder.scoring.message_builder import _LLMMessage
 from jobfinder.scoring.providers.base import Response
 from jobfinder.scoring.providers.errors import ApiKeyError
@@ -40,6 +41,10 @@ class OpenAiCompatible:
     def _system_content(self, system: str) -> object:
         return system
 
+    def _options(self) -> dict[str, Any]:
+        """What the request adds to the model and the messages."""
+        return {}
+
     async def send_message(self, message: _LLMMessage) -> Response:
         model = self._model
         messages: list[dict[str, object]] = [
@@ -47,7 +52,9 @@ class OpenAiCompatible:
             {"role": "user", "content": message.user},
         ]
         r = await self._client.chat.completions.create(
-            model=model, messages=cast(list[ChatCompletionMessageParam], messages)
+            model=model,
+            messages=cast(list[ChatCompletionMessageParam], messages),
+            **self._options(),
         )
         if r.model != self._model:
             # occures when self._model is a router
@@ -67,3 +74,23 @@ class OpenRouter(OpenAiCompatible):
         return [
             {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}
         ]
+
+
+class Ollama(OpenAiCompatible):
+    """A model served by Ollama, on this machine by default."""
+
+    DEFAULT_URL = "http://localhost:11434/v1"
+    DEFAULT_API_KEY_NAME = None
+
+    def _options(self) -> dict[str, Any]:
+        # Ollama makes the model write JSON valid against the schema: small local
+        # models often break it otherwise, and the job would stay unscored
+        return {
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "llm_answer",
+                    "schema": LLMAnswer.model_json_schema(),
+                },
+            }
+        }

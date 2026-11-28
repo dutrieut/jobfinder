@@ -5,10 +5,15 @@ import pytest
 
 from jobfinder import LLMClientConfig
 from jobfinder.scoring import ScorerSetupError, build_client
+from jobfinder.scoring.llm_answer import LLMAnswer
 from jobfinder.scoring.message_builder import _LLMMessage
 from jobfinder.scoring.providers.base import Response
 from jobfinder.scoring.providers.errors import ApiKeyError
-from jobfinder.scoring.providers.openai_compatible import OpenAiCompatible, OpenRouter
+from jobfinder.scoring.providers.openai_compatible import (
+    Ollama,
+    OpenAiCompatible,
+    OpenRouter,
+)
 
 
 class FakeCompletions:
@@ -230,3 +235,57 @@ def test_only_openrouter_gets_the_cache_marker(monkeypatch, message):
 
     [call] = fake.calls
     assert call["messages"][0] == {"role": "system", "content": "system prompt"}
+
+
+# ---------------------------------------------------------------------
+# Ollama
+# ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def ollama_completions(monkeypatch) -> FakeCompletions:
+    fake = FakeCompletions(model="qwen3:8b", content="{}")
+    client = SimpleNamespace(chat=SimpleNamespace(completions=fake))
+    monkeypatch.setattr(Ollama, "_client", property(lambda self: client))
+    return fake
+
+
+def test_ollama_runs_on_this_machine_without_key(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+
+    client = Ollama(model="qwen3:8b", url=None, api_key_name=None)
+
+    assert client._url == "http://localhost:11434/v1"
+    assert client._api_key_name is None
+
+
+def test_ollama_constrains_the_answer_to_the_schema(ollama_completions, message):
+    asyncio.run(Ollama("qwen3:8b", None, None).send_message(message))
+
+    [call] = ollama_completions.calls
+    assert call["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {"name": "llm_answer", "schema": LLMAnswer.model_json_schema()},
+    }
+    assert call["messages"][0] == {"role": "system", "content": "system prompt"}
+
+
+def test_openrouter_does_not_constrain_the_answer(completions, message):
+    # not every model of OpenRouter supports it
+    send(OpenRouter(model="some/model", url=None, api_key_name=None), message)
+
+    [call] = completions.calls
+    assert "response_format" not in call
+
+
+def test_build_client_returns_an_ollama_client(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    config = LLMClientConfig(
+        provider="ollama", model="qwen3:8b", url="http://gpu-box:11434/v1"
+    )
+
+    client = build_client(config)
+
+    assert isinstance(client, Ollama)
+    assert client.model == "qwen3:8b"
+    assert client._url == "http://gpu-box:11434/v1"
