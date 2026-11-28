@@ -31,7 +31,7 @@ uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder"
 jobfinder init     # writes your editable files, and tells you where they are
 ```
 
-Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md`: who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). Without `init`, the built-in defaults are used, with a warning, and the search keywords are placeholders (`Paris`, `Software Engineer`).
+Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md`: who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). And `cv.md`, your full CV, if you want your agent to write your CV for a posting. Without `init`, the built-in defaults are used, with a warning, and the search keywords are placeholders (`Paris`, `Software Engineer`).
 
 **2. Fill your database.**
 
@@ -53,7 +53,7 @@ then ask it *"read my profile and find the postings that fit it"*. See [the AI a
 
 ## The AI agent (MCP)
 
-`jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It can also score them against your rubric, with no API key (see [Scoring](#scoring-optional)), like the postings you pick and mark the ones you applied to, as the dashboard does. That is all it writes: it deletes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
+`jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It can also score them against your rubric, with no API key (see [Scoring](#scoring-optional)), like the postings you pick and mark the ones you applied to, as the dashboard does, and [write your CV for a posting](#a-cv-for-a-posting), as a PDF. That is all it writes: it deletes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
 
 Add it to Claude Code:
 
@@ -80,6 +80,7 @@ Then talk to your agent as usual, for instance:
 - *"Give me the details of the best scored posting and explain its score."*
 - *"Score the 20 newest postings that are not scored yet."*
 - *"Like the three you found most relevant."* Then, next time: *"show me the postings I liked"*.
+- *"Write my CV for the Acme backend posting."*
 
 | Tool | What the agent gets |
 |---|---|
@@ -91,10 +92,21 @@ Then talk to your agent as usual, for instance:
 | `set_liked` | Likes a posting (`liked: true`) or removes the like (`false`), and returns the posting |
 | `set_applied` | Marks a posting as applied to (`applied: true`) or removes the mark (`false`), and returns the posting |
 | `score_job` | Stores the agent's answer to your rubric for a posting (a level and a justification per criterion, yes or no per knockout), computes its 0-100 score from the weights and returns the posting; replaces its previous score |
+| `get_cv` | Your `cv.md`, and the format of the CVs to write: the sections in their order, the maximum of pages, the language |
+| `write_cv` | Lays out as a PDF the CV the agent wrote for a posting, and returns the path of the file; refuses a CV longer than the maximum of pages, or whose sections are not those of the format; replaces the CV written before for the posting |
 
 The likes and applications are the same as in the dashboard, which shows them at its next reload (`r`), and a posting you liked or applied to is kept when it leaves its job board. Marking a posting again keeps the date of the first time. Your agent asks you before it calls a tool that writes, unless you allowed that tool for good.
 
-Your files are read at each call, so a change of the profile or the rubric needs no restart, and a problem (no `profile.md`, an invalid `matching.yaml`) comes back to the agent as a message saying what to fix. The database is shared with the dashboard and `search`, which can run at the same time.
+Your files are read at each call, so a change of the profile, the rubric or the CV needs no restart, and a problem (no `profile.md`, an invalid `matching.yaml`) comes back to the agent as a message saying what to fix. The database is shared with the dashboard and `search`, which can run at the same time.
+
+### A CV for a posting
+
+Your agent writes your CV for a posting from your `cv.md` only: it picks what fits the posting, words it for it, and never states anything that `cv.md` does not (your `profile.md` is not read for this). jobfinder lays it out, so every CV has the same clean format whatever the agent: one column, standard titles, the dates on the right, text that the software of the recruiters can read.
+
+- The format is the `cv` section of [`config.yaml`](#cv-cvmd-and-the-cv-section-of-configyaml): the sections and their order, 2 pages at most, English or French.
+- A CV longer than the maximum is refused, and the agent shortens it by itself.
+- The PDF goes to your Downloads folder, named after the company and the posting (`cv-acme-4012.pdf`); writing the CV of the same posting again replaces it. The agent tells you where it is.
+- The fonts of the PDF write the Western European languages (accents, `œ`, `€` and typographic quotes included); a CV with other characters, `Ł` for instance, is refused with a message naming them.
 
 ## The dashboard
 
@@ -202,7 +214,7 @@ To find the **slug** of a company, open its careers page: it is the identifier i
 
 ## Customization
 
-The application ships with defaults for everything but your profile: the settings (`config.yaml`), a list of about 180 companies (`companies.yaml`) and the scoring rubric (`matching.yaml`). You **override** them with files of the same name in your configuration directory, which only need to contain what you change. `jobfinder init` writes starting points there, each one explained and with a real use case to uncomment; it never overwrites an existing file unless you pass `--force`.
+The application ships with defaults for everything but your profile and your CV: the settings (`config.yaml`), a list of about 180 companies (`companies.yaml`) and the scoring rubric (`matching.yaml`). You **override** them with files of the same name in your configuration directory, which only need to contain what you change. `jobfinder init` writes starting points there, each one explained and with a real use case to uncomment; it never overwrites an existing file unless you pass `--force`.
 
 ### Which files, and how they combine
 
@@ -212,6 +224,7 @@ The application ships with defaults for everything but your profile: the setting
 | `companies.yaml` | no | Your companies, **added** to the built-in ones. A company with the same `slug` (under the same ATS) replaces the built-in one. |
 | `matching.yaml` | no | Your changes to the built-in rubric, merged like `config.yaml`: mappings key by key, texts and lists replaced. |
 | `profile.md` | to score | Your profile, sent with every scoring call. There is no built-in one. |
+| `cv.md` | to write a CV | Your full CV, from which your agent writes one for a posting. There is no built-in one. |
 
 Every file is validated when the program starts: an unknown key (a typo) or an invalid value stops it with a message that names the key and the directory, before any request is made.
 
@@ -289,6 +302,22 @@ Your companies are added to the built-in ones. To change the name or the sectors
 ### Profile: `profile.md`
 
 Your target roles, skills, experience, work conditions and deal-breakers. It is sent with every call, so keep it compact and leave out personal details (name, phone, email): free LLM endpoints may log prompts. Replace the `TODO` placeholders of the template: scoring warns while some remain.
+
+### CV: `cv.md` and the `cv` section of `config.yaml`
+
+`cv.md` is your CV in Markdown, the only source of the CVs your agent writes: every job and mission with its dates, what you did and its results, your projects, education, skills, languages. Write everything, the agent chooses for each posting; a result you leave out never appears in a CV. The template follows the usual structure, with a fictional example to replace. Only the agent reads it, never the scoring.
+
+The format of the CVs, in `config.yaml`:
+
+```yaml
+cv:
+  max_pages: 2              # a longer CV is refused, and the agent shortens it
+  sections: [ summary, experience, projects, skills, education, languages, interests ]
+  language: en              # en or fr: the titles, the dates and the text
+  output_dir: ~/Documents/CV   # not set: your Downloads folder
+```
+
+`sections` is the list of the sections to write, in the order of the PDF, among `summary`, `experience`, `projects`, `skills`, `education`, `certifications`, `languages` and `interests`; the summary right under your title has no title of its own. The jobs and the missions are put latest first, whatever order the agent gives. The `cv` section is read when `jobfinder mcp` starts: restart the server after changing it.
 
 ### Rubric: `matching.yaml`
 
@@ -454,6 +483,7 @@ src/jobfinder/
 |   '-- providers/  # LLM clients (OpenAI-compatible: OpenRouter, Ollama)
 |-- storage/        # StoreClient interface, SQLite backend, factory
 |-- tui/            # the Textual dashboard
+|-- cv/             # the CV an agent writes (CvDocument), laid out as a PDF
 '-- mcp/            # the MCP server: its tools and what they return
 tests/
 |-- fixtures/
