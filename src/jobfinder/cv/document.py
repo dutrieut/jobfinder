@@ -6,6 +6,7 @@ The descriptions of the fields are the agent's instructions: it reads them in th
 input schema of the `write_cv` tool.
 """
 
+from operator import attrgetter
 from typing import Annotated, Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -77,6 +78,11 @@ class _Dated(_Strict):
     def _ends_after_it_starts(self) -> Self:
         _check_period(self.start, self.end)
         return self
+
+    @property
+    def recency(self) -> tuple[bool, str, str]:
+        """Larger for the more recent: the ongoing ones, then by end, then by start."""
+        return (self.end is None, self.end or "", self.start)
 
 
 class _OptionalDates(_Strict):
@@ -209,28 +215,14 @@ def extra_sections(cv: CvDocument, sections: list[CvSection]) -> list[CvSection]
     return sorted(cv.filled_sections() - set(sections))
 
 
-def _latest_first(start: str, end: str | None) -> tuple[str, str]:
-    # an ongoing entry ("9999-12") comes before the ones that ended
-    return (end or "9999-12", start)
-
-
 def in_order(cv: CvDocument) -> CvDocument:
     """`cv` with its dated entries latest first: the experience and the missions
-    by their end then their start, the education and the certifications by their
-    date. The projects, the skills and the rest keep the agent's order."""
+    by their recency, the education and the certifications by their date. The
+    projects, the skills and the rest keep the agent's order."""
+    recency = attrgetter("recency")
     experience = [
-        e.model_copy(
-            update={
-                "missions": sorted(
-                    e.missions,
-                    key=lambda m: _latest_first(m.start, m.end),
-                    reverse=True,
-                )
-            }
-        )
-        for e in sorted(
-            cv.experience, key=lambda e: _latest_first(e.start, e.end), reverse=True
-        )
+        e.model_copy(update={"missions": sorted(e.missions, key=recency, reverse=True)})
+        for e in sorted(cv.experience, key=recency, reverse=True)
     ]
     return cv.model_copy(
         update={
