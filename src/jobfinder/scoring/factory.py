@@ -26,7 +26,7 @@ def _build_openrouter(config: LLMClientConfig) -> LLMClient:
 def _build_ollama(config: LLMClientConfig) -> LLMClient:
     from jobfinder.scoring.providers.openai_compatible import Ollama
 
-    return Ollama(model=config.model, url=config.url, api_key_name=config.api_key_name)
+    return Ollama(model=config.model, url=config.url)
 
 
 _BUILDERS: dict[str, Callable[[LLMClientConfig], LLMClient]] = {

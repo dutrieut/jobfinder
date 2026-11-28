@@ -264,7 +264,7 @@ llm:
 
 `ats` lists the endpoint of each supported ATS (`{slug}` is replaced by each company's slug); you rarely need to touch it.
 
-Secrets (API keys) never go in these files: use environment variables. Scoring through OpenRouter needs the one named by `llm.client.api_key_name` (`OPENROUTER_API_KEY` by default); Ollama needs none, unless you name one (a server behind a proxy that asks for a key).
+Secrets (API keys) never go in these files: use environment variables. Scoring through OpenRouter needs the one named by `llm.client.api_key_name` (`OPENROUTER_API_KEY` by default); Ollama needs none, and ignores `api_key_name`.
 
 ### Companies: `companies.yaml`
 

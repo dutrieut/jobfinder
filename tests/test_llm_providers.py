@@ -253,14 +253,14 @@ def ollama_completions(monkeypatch) -> FakeCompletions:
 def test_ollama_runs_on_this_machine_without_key(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
 
-    client = Ollama(model="qwen3:8b", url=None, api_key_name=None)
+    client = Ollama(model="qwen3:8b", url=None)
 
     assert client._url == "http://localhost:11434/v1"
     assert client._api_key_name is None
 
 
 def test_ollama_constrains_the_answer_to_the_schema(ollama_completions, message):
-    asyncio.run(Ollama("qwen3:8b", None, None).send_message(message))
+    asyncio.run(Ollama("qwen3:8b", None).send_message(message))
 
     [call] = ollama_completions.calls
     assert call["response_format"] == {
@@ -289,3 +289,12 @@ def test_build_client_returns_an_ollama_client(monkeypatch):
     assert isinstance(client, Ollama)
     assert client.model == "qwen3:8b"
     assert client._url == "http://gpu-box:11434/v1"
+
+
+def test_ollama_ignores_an_api_key_name(monkeypatch):
+    monkeypatch.delenv("MY_KEY", raising=False)
+    config = LLMClientConfig(provider="ollama", model="qwen3:8b", api_key_name="MY_KEY")
+
+    client = build_client(config)
+
+    assert client._api_key_name is None
