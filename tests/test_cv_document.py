@@ -62,6 +62,36 @@ def test_an_entry_cannot_end_before_it_starts():
         CvDocument.model_validate(data)
 
 
+@pytest.mark.parametrize(
+    "dates",
+    [{}, {"start": "2024-01"}, {"start": "2024-01", "end": "2025-06"}],
+    ids=["no-dates", "ongoing", "start-and-end"],
+)
+def test_a_project_may_have_no_dates_or_a_start(dates):
+    data = cv_document()
+    project = {"name": "taskrunner", **dates}
+    data["projects"] = [project]
+
+    assert CvDocument.model_validate(data).projects[0].start == dates.get("start")
+
+
+def test_a_project_cannot_end_before_it_starts():
+    data = cv_document()
+    data["projects"][0] |= {"start": "2025-06", "end": "2024-01"}
+
+    with pytest.raises(ValidationError, match=r"ends \(2024-01\) before it starts"):
+        CvDocument.model_validate(data)
+
+
+def test_a_project_cannot_end_without_a_start():
+    data = cv_document()
+    del data["projects"][0]["start"]
+    data["projects"][0]["end"] = "2024-01"
+
+    with pytest.raises(ValidationError, match=r"ends \(2024-01\) with no start"):
+        CvDocument.model_validate(data)
+
+
 def test_a_job_has_a_title_or_missions():
     data = cv_document()
     del data["experience"][0]["title"]
