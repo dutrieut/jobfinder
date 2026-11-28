@@ -15,7 +15,7 @@ storage:
 llm:
   client:
     provider: openrouter
-    model: nvidia/nemotron-3.5-lightning:free
+    model: openrouter/free
   service:
     max_async_requests: 5
 ats:

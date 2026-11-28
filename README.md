@@ -258,7 +258,7 @@ storage:
 llm:
   client:
     provider: openrouter   # or ollama, for a local model (see Scoring)
-    model: nvidia/nemotron-3.5-lightning:free
+    model: openrouter/free
     # api_key_name: OPENROUTER_API_KEY   # name of the environment variable; none for ollama
     # url: https://openrouter.ai/api/v1  # http://localhost:11434/v1 for ollama
   service:
