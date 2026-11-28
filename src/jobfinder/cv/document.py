@@ -146,7 +146,8 @@ class Certification(_Strict):
 class CvDocument(_Strict):
     """A CV for one job. Write only the sections that get_cv lists, in its
     language, with facts from the user's CV only: pick and reword, never invent a
-    job, a result or a skill. The dated entries are put in order by jobfinder."""
+    job, a result or a skill, and leave a section empty when the CV has nothing
+    for it. The dated entries are put in order by jobfinder."""
 
     header: Header
     summary: _Paragraph | None = Field(
@@ -176,17 +177,11 @@ class CvDocument(_Strict):
         return {section for section, content in contents.items() if content}
 
 
-def section_problems(cv: CvDocument, sections: list[CvSection]) -> list[str]:
-    """What keeps `cv` from having exactly the configured `sections`."""
-    filled = cv.filled_sections()
-    problems = []
-    if missing := [s for s in sections if s not in filled]:
-        problems.append(f"missing sections: {', '.join(missing)}")
-    if extra := sorted(filled - set(sections)):
-        problems.append(
-            f"sections not in the format, leave them out: {', '.join(extra)}"
-        )
-    return problems
+def extra_sections(cv: CvDocument, sections: list[CvSection]) -> list[CvSection]:
+    """The sections that `cv` fills but the format leaves out. A section of the
+    format that `cv` leaves empty is no problem: the user's CV may have nothing
+    for it, and the PDF goes without it."""
+    return sorted(cv.filled_sections() - set(sections))
 
 
 def _latest_first(start: str, end: str | None) -> tuple[str, str]:

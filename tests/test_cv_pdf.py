@@ -50,6 +50,23 @@ def test_the_sections_follow_the_order_of_the_format():
     assert "PERSONAL PROJECTS" not in text
 
 
+def test_a_section_of_the_format_the_cv_leaves_empty_is_left_out():
+    data = {key: value for key, value in cv_document().items() if key != "projects"}
+
+    text = rendered_text(data)
+
+    assert "PERSONAL PROJECTS" not in text
+    assert "TECHNICAL SKILLS" in text
+
+
+def test_without_a_summary_the_first_section_keeps_its_title():
+    data = {key: value for key, value in cv_document().items() if key != "summary"}
+
+    assert rendered_text(data).index("WORK EXPERIENCE") < rendered_text(data).index(
+        "TECHNICAL SKILLS"
+    )
+
+
 def test_the_summary_under_the_title_has_no_title_of_its_own():
     assert "SUMMARY" not in rendered_text()
 
