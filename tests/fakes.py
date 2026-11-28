@@ -34,6 +34,87 @@ def answer_text(scores=None, triggered=()) -> str:
     return json.dumps(answer(scores, triggered))
 
 
+def cv_document() -> dict:
+    """What an agent sends to write a CV: every section filled, the dated
+    entries out of order."""
+    return {
+        "header": {
+            "name": "Alex Martin",
+            "title": "Backend engineer",
+            "email": "alex.martin@example.com",
+            "location": "75011 Paris",
+            "links": ["github.com/alexmartin"],
+        },
+        "summary": "Backend engineer with 5 years of experience.",
+        "experience": [
+            {
+                "organization": "Tailspin Toys",
+                "location": "Lyon",
+                "start": "2020-04",
+                "end": "2020-09",
+                "title": "Software engineering intern",
+                "bullets": ["Wrote the stock service."],
+                "stack": ["Python", "FastAPI"],
+            },
+            {
+                "organization": "Northwind Consulting",
+                "location": "Paris",
+                "start": "2020-10",
+                "missions": [
+                    {
+                        "organization": "Fabrikam Insurance",
+                        "start": "2020-10",
+                        "end": "2022-02",
+                        "title": "Data engineer",
+                        "bullets": ["Built the daily pricing pipeline."],
+                    },
+                    {
+                        "organization": "Contoso Bank",
+                        "start": "2022-03",
+                        "title": "Backend engineer",
+                        "context": "The payment platform, a team of 6.",
+                        "bullets": ["Split the monolith into 4 Go services."],
+                        "stack": ["Go", "Kubernetes"],
+                    },
+                ],
+            },
+        ],
+        "projects": [
+            {
+                "name": "taskrunner",
+                "url": "github.com/alexmartin/taskrunner",
+                "start": "2024-01",
+                "context": "Runs the tasks of a project in parallel.",
+                "stack": ["Go"],
+            }
+        ],
+        "skills": [
+            {"category": "Languages", "items": ["Python", "Go"]},
+            {"category": "Cloud and DevOps", "items": ["Kubernetes", "Docker"]},
+        ],
+        "education": [
+            {
+                "degree": "Preparatory classes",
+                "school": "Example High School",
+                "date": "2017-06",
+            },
+            {
+                "degree": "Engineering degree",
+                "school": "Example School",
+                "location": "Lyon",
+                "date": "2020-09",
+                "details": ["Major in distributed systems."],
+            },
+        ],
+        "certifications": [{"name": "CKAD", "issuer": "CNCF", "date": "2023-05"}],
+        "languages": [
+            {"language": "French", "level": "Native"},
+            {"language": "English", "level": "Fluent", "detail": "TOEIC 950/990"},
+        ],
+        "interests": ["Climbing"],
+    }
+
+
 class FakeClient:
     """LLM client answering with a fixed text and recording the messages."""
 
