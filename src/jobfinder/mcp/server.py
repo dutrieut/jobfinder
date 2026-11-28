@@ -1,6 +1,6 @@
 """The MCP server: tools over the stored jobs and the user's files, for an agent to
-browse the jobs, pick the ones that fit the user, score them and mark them as liked
-or applied to."""
+browse the jobs, pick the ones that fit the user, score them, mark them as liked
+or applied to, and write the user's CV for one."""
 
 import functools
 from collections.abc import Awaitable, Callable
@@ -13,6 +13,8 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from jobfinder.config import CompaniesConfig, CvConfig
+from jobfinder.cv.document import CvDocument, section_problems
+from jobfinder.cv.output import file_name, output_dir
 from jobfinder.errors import JobfinderError
 from jobfinder.job_query import (
     JobFilter,
@@ -22,7 +24,14 @@ from jobfinder.job_query import (
     select_jobs,
     text_excerpt,
 )
-from jobfinder.mcp.models import Company, CvSource, JobDetail, JobPage, JobSummary
+from jobfinder.mcp.models import (
+    Company,
+    CvFile,
+    CvSource,
+    JobDetail,
+    JobPage,
+    JobSummary,
+)
 from jobfinder.scoring.llm_answer import LLMAnswer
 from jobfinder.scoring.message_builder import rubric_text
 from jobfinder.scoring.recorder import AGENT_MODEL, ScoreRecorder
@@ -45,6 +54,8 @@ _SCORES = ToolAnnotations(
     idempotent_hint=True,
     open_world_hint=False,
 )
+# replaces the PDF written before for the same job
+_CVS = _SCORES
 
 type _Tool[**P, R] = Callable[P, Awaitable[R]]
 # a setter of the store for one mark: set_liked, set_applied
@@ -274,5 +285,42 @@ def build_server(
         except ValueError as exc:
             raise ToolError(str(exc)) from exc
         return JobSummary.of(await stored_job(uid))
+
+    @tool(_CVS)
+    async def write_cv(
+        uid: Annotated[str, _UID],
+        cv: Annotated[
+            CvDocument,
+            Field(description="the content of the CV; jobfinder lays it out"),
+        ],
+    ) -> CvFile:
+        """Write the user's CV for a stored job as a PDF: pick from the user's CV
+        (get_cv) what fits the job (get_job) and word it for the job, stating
+        nothing that the CV does not. Write the sections get_cv lists, in its
+        language. A CV longer than its max_pages is refused: shorten it and call
+        again. Replaces the PDF written before for the same job, and gives its
+        path, to tell the user."""
+        stored = await stored_job(uid)
+        if problems := section_problems(cv, cv_config.sections):
+            raise ToolError("; ".join(problems))
+        # imported here: the PDF library is slow to load
+        from jobfinder.cv.pdf import UnsupportedText, render
+
+        try:
+            rendered = render(cv, cv_config.sections, cv_config.language)
+        except UnsupportedText as exc:
+            raise ToolError(str(exc)) from exc
+        if rendered.pages > cv_config.max_pages:
+            raise ToolError(
+                f"the CV takes {rendered.pages} pages, for {cv_config.max_pages} at "
+                "most: shorten it (fewer bullets, shorter sentences) and call again"
+            )
+        path = output_dir(cv_config.output_dir) / file_name(stored.job)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(rendered.data)
+        except OSError as exc:
+            raise ToolError(f"cannot write {path}: {exc.strerror or exc}") from exc
+        return CvFile(path=str(path), pages=rendered.pages)
 
     return server

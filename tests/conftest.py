@@ -87,6 +87,14 @@ def user_config_dir(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def downloads_dir(tmp_path, monkeypatch) -> Path:
+    """The user's Downloads, where a CV goes by default: never the real one."""
+    path = tmp_path / "downloads"
+    monkeypatch.setattr("jobfinder.cv.output.user_downloads_path", lambda: path)
+    return path
+
+
+@pytest.fixture(autouse=True)
 def user_data_dir(tmp_path, monkeypatch) -> Path:
     """The user's data directory, so that no test writes in the real one."""
     path = tmp_path / "user_data"
