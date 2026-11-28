@@ -43,6 +43,15 @@ def test_init_writes_the_templates_and_creates_the_directories(fresh_dirs):
         assert (config / name).read_bytes() == template.read_bytes()
 
 
+def test_init_points_to_the_agent_next(fresh_dirs, capsys):
+    run_init()
+
+    next_step = capsys.readouterr().out.split("Next:")[1]
+    assert "jobfinder search" in next_step
+    assert "jobfinder mcp" in next_step
+    assert "jobfinder tui" not in next_step
+
+
 def test_init_uses_the_directories_given_on_the_command_line(tmp_path):
     config, data = tmp_path / "cli_config", tmp_path / "cli_data"
 
