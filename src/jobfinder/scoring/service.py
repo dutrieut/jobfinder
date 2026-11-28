@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from dataclasses import dataclass
 
 from jobfinder.config import LLMServiceConfig
 from jobfinder.models import Job
@@ -12,6 +13,26 @@ from jobfinder.scoring.rubric import Rubric
 from jobfinder.storage import StoreClient
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class ScoreReport:
+    """What a scoring run did."""
+
+    to_score: int  # jobs without a score, or whose score was out of date
+    up_to_date: int  # jobs left alone: their score is current
+    scored: int  # of `to_score`, those whose new score was stored
+
+    @property
+    def not_scored(self) -> int:
+        """The ones that failed: each failure is logged, and the next run retries."""
+        return self.to_score - self.scored
+
+    def summary(self) -> str:
+        return (
+            f"{self.scored} scored, {self.not_scored} not scored,"
+            f" {self.up_to_date} already up to date"
+        )
 
 
 class ScoreService:
@@ -95,7 +116,7 @@ class ScoreService:
 
     async def score(
         self, uid: str | None = None, on_progress: ProgressCallback | None = None
-    ) -> None:
+    ) -> ScoreReport:
         entries = await self._store.list_jobs_with_scores(uid)
         if uid is not None and not entries:
             raise ValueError(f"Could not find any registered job as {uid}")
@@ -116,5 +137,10 @@ class ScoreService:
 
         if on_progress is not None:
             on_progress(0, len(items))
-        scored = await self._process(items, on_progress)
-        logger.info("Summary: %d scored, %d not scored", scored, len(items) - scored)
+        report = ScoreReport(
+            to_score=len(items),
+            up_to_date=len(entries) - len(items),
+            scored=await self._process(items, on_progress),
+        )
+        logger.info("Summary: %s", report.summary())
+        return report

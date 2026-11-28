@@ -35,4 +35,5 @@ async def run(ctx: Context) -> None:
         )
 
     tags = company_tags(ctx.companies_config)
-    await JobFinderApp(ctx.store, tags, new_scorer).run_async()
+    app = JobFinderApp(ctx.store, tags, new_scorer, log_path=ctx.user_files.log_path)
+    await app.run_async()

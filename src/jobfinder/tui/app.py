@@ -9,12 +9,14 @@ import functools
 import webbrowser
 from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Concatenate, Protocol, cast
 
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.css.query import NoMatches
+from textual.notifications import SeverityLevel
 from textual.widgets import (
     DataTable,
     Footer,
@@ -42,6 +44,7 @@ from jobfinder.runner import (
     RunnerBusyError,
     Succeeded,
 )
+from jobfinder.scoring.service import ScoreReport
 from jobfinder.storage import StoreClient, StoredJob
 from jobfinder.tui.detail import job_markdown
 
@@ -61,7 +64,19 @@ class Scorer(Protocol):
 
     async def score(
         self, uid: str | None = None, on_progress: ProgressCallback | None = None
-    ) -> None: ...
+    ) -> ScoreReport: ...
+
+
+def _scoring_outcome(report: ScoreReport, log_path: Path) -> tuple[str, SeverityLevel]:
+    """What to tell, and how, once a run has succeeded."""
+    if report.to_score == 0:
+        return "Already up to date: nothing to score.", "information"
+    if report.not_scored == 0:
+        return f"Scoring finished: {report.scored} scored.", "information"
+    return (
+        f"{report.scored} scored, {report.not_scored} not scored: see {log_path}",
+        "warning",
+    )
 
 
 def _mark(flag: bool, symbol: str) -> str:
@@ -126,12 +141,15 @@ class JobFinderApp(App[None]):
         store: StoreClient,
         company_tags: CompanyTags | None = None,
         scorer_factory: Callable[[], Scorer] | None = None,
+        *,
+        log_path: Path,
     ):
         super().__init__()
         self._store = store
         # without a scorer factory the scoring keys only say it is unavailable
         self._scorer_factory = scorer_factory
-        self._runner: Runner[None] | None = Runner() if scorer_factory else None
+        self._runner: Runner[ScoreReport] | None = Runner() if scorer_factory else None
+        self._log_path = log_path  # where to look when a job could not be scored
         self._seen_finish: datetime | None = None  # end of the last reported run
         self._company_tags = company_tags or {}
         self._entries: list[StoredJob] = []
@@ -301,10 +319,10 @@ class JobFinderApp(App[None]):
             return
         new_scorer = self._scorer_factory
 
-        async def score(on_progress: ProgressCallback) -> None:
+        async def score(on_progress: ProgressCallback) -> ScoreReport:
             # The scorer is built for each run, so that an edited profile or
             # rubric, or a key set in the meantime, is taken into account.
-            await new_scorer().score(uid, on_progress=on_progress)
+            return await new_scorer().score(uid, on_progress=on_progress)
 
         try:
             self._runner.start(score, label=f"scoring of {uid or 'every job'}")
@@ -339,8 +357,9 @@ class JobFinderApp(App[None]):
                     self.notify("Scoring cancelled.", severity="warning")
                 case Failed(error=error):
                     self.notify(f"Scoring failed: {error}", severity="error")
-                case Succeeded():
-                    self.notify(f"Scoring finished: {status.done} job(s) handled.")
+                case Succeeded(result=report):
+                    message, severity = _scoring_outcome(report, self._log_path)
+                    self.notify(message, severity=severity)
             await self.action_reload()
 
     def action_open(self) -> None:
