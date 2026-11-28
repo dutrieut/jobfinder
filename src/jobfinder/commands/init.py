@@ -53,5 +53,7 @@ async def run(args: argparse.Namespace, user_files: UserFiles) -> None:
     print(
         "Next: fill in profile.md, and cv.md for the CVs your agent writes "
         "(config.yaml, companies.yaml and matching.yaml only override the "
-        "built-in ones), then run `jobfinder search` and `jobfinder tui`."
+        "built-in ones), then run `jobfinder search`, and browse the postings "
+        "with your AI agent through `jobfinder mcp` (see the README to add it to "
+        "your agent)."
     )
