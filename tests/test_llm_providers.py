@@ -8,7 +8,7 @@ from jobfinder.scoring import ScorerSetupError, build_client
 from jobfinder.scoring.message_builder import _LLMMessage
 from jobfinder.scoring.providers.base import Response
 from jobfinder.scoring.providers.errors import ApiKeyError
-from jobfinder.scoring.providers.openai_compatible import OpenRouter
+from jobfinder.scoring.providers.openai_compatible import OpenAiCompatible, OpenRouter
 
 
 class FakeCompletions:
@@ -185,3 +185,48 @@ def test_openai_client_is_created_once_and_reused(api_key):
     client = OpenRouter(model="some/model", url=None, api_key_name=None)
 
     assert client._client is client._client
+
+
+# ---------------------------------------------------------------------
+# A server that needs no key
+# ---------------------------------------------------------------------
+
+
+class Keyless(OpenAiCompatible):
+    DEFAULT_URL = "http://localhost:1234/v1"
+    DEFAULT_API_KEY_NAME = None
+
+
+def test_a_server_without_key_needs_no_environment_variable(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+
+    client = Keyless(model="some-model", url=None, api_key_name=None)
+
+    # the OpenAI client refuses to be built without a key
+    assert client._client.api_key == "unused"
+
+
+def test_a_key_named_in_the_config_is_still_required(monkeypatch):
+    monkeypatch.delenv("MY_KEY", raising=False)
+
+    with pytest.raises(ApiKeyError, match="MY_KEY"):
+        Keyless(model="some-model", url=None, api_key_name="MY_KEY")
+
+
+def test_a_key_named_in_the_config_is_sent(monkeypatch):
+    monkeypatch.setenv("MY_KEY", "secret")
+
+    client = Keyless(model="some-model", url=None, api_key_name="MY_KEY")
+
+    assert client._client.api_key == "secret"
+
+
+def test_only_openrouter_gets_the_cache_marker(monkeypatch, message):
+    fake = FakeCompletions(model="some-model", content="{}")
+    client = SimpleNamespace(chat=SimpleNamespace(completions=fake))
+    monkeypatch.setattr(Keyless, "_client", property(lambda self: client))
+
+    asyncio.run(Keyless("some-model", None, None).send_message(message))
+
+    [call] = fake.calls
+    assert call["messages"][0] == {"role": "system", "content": "system prompt"}
