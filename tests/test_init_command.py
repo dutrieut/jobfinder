@@ -7,7 +7,7 @@ import pytest
 from jobfinder import cli, load_companies_config, load_config
 from jobfinder.user_files import CONFIG_PATH_ENV, DATA_PATH_ENV, UserFiles
 
-TEMPLATES = ["companies.yaml", "config.yaml", "matching.yaml", "profile.md"]
+TEMPLATES = ["companies.yaml", "config.yaml", "cv.md", "matching.yaml", "profile.md"]
 
 
 def run_init(*init_args: str, options: Sequence[str] = ()) -> None:

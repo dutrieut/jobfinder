@@ -8,7 +8,7 @@ from mcp import Client
 from jobfinder import LLMServiceConfig
 from jobfinder.cli import build_parser
 from jobfinder.commands import mcp as mcp_command
-from jobfinder.config import build_companies_config
+from jobfinder.config import build_companies_config, build_config
 from jobfinder.mcp import build_server
 from jobfinder.scoring import ScoreService
 from jobfinder.scoring.message_builder import rubric_text
@@ -66,27 +66,33 @@ def mcp_store(tmp_path, make_job):
     asyncio.run(store.__aexit__(None, None, None))
 
 
-def call(store, user_files, tool, arguments=None):
+def server_on(store, user_files, cv_config=None):
+    """The server on `store`; the CV format of the built-in config by default."""
+    cv_config = cv_config or build_config().cv
+    return build_server(store, build_companies_config(), user_files, cv_config)
+
+
+def call(store, user_files, tool, arguments=None, cv_config=None):
     """Call a tool of a server on `store`, through an in-memory client."""
 
     async def main():
-        server = build_server(store, build_companies_config(), user_files)
+        server = server_on(store, user_files, cv_config)
         async with Client(server) as client:
             return await client.call_tool(tool, arguments or {})
 
     return asyncio.run(main())
 
 
-def result(store, user_files, tool, arguments=None):
+def result(store, user_files, tool, arguments=None, cv_config=None):
     """The structured result of a call that must succeed."""
-    answer = call(store, user_files, tool, arguments)
+    answer = call(store, user_files, tool, arguments, cv_config)
     assert not answer.is_error, answer.content
     return answer.structured_content
 
 
-def error(store, user_files, tool, arguments=None) -> str:
+def error(store, user_files, tool, arguments=None, cv_config=None) -> str:
     """The message of a call that must fail."""
-    answer = call(store, user_files, tool, arguments)
+    answer = call(store, user_files, tool, arguments, cv_config)
     assert answer.is_error
     return answer.content[0].text
 
@@ -103,13 +109,20 @@ RUST = "greenhouse:adyen:3"
 # ---------------------------------------------------------------------
 # the tools
 # ---------------------------------------------------------------------
-READING = {"list_jobs", "get_job", "get_profile", "get_rubric", "list_companies"}
+READING = {
+    "list_jobs",
+    "get_job",
+    "get_profile",
+    "get_rubric",
+    "get_cv",
+    "list_companies",
+}
 MARKING = {"set_liked", "set_applied"}
 
 
 def listed_tools(store, user_files):
     async def main():
-        server = build_server(store, build_companies_config(), user_files)
+        server = server_on(store, user_files)
         async with Client(server) as client:
             return {tool.name: tool for tool in (await client.list_tools()).tools}
 
@@ -559,6 +572,30 @@ def test_an_invalid_rubric_is_an_error_naming_the_file(
     rubric_path.write_text("version: [", encoding="utf-8")
 
     assert str(rubric_path) in error(mcp_store, user_files, "get_rubric")
+
+
+def test_get_cv_gives_the_cv_and_the_format_to_write(mcp_store, user_files, cv_file):
+    cv_config = build_config({"cv": {"max_pages": 1, "language": "fr"}}).cv
+
+    assert result(mcp_store, user_files, "get_cv", cv_config=cv_config) == {
+        "cv": cv_file.read_text(encoding="utf-8"),
+        "sections": cv_config.sections,
+        "max_pages": 1,
+        "language": "fr",
+    }
+
+
+def test_get_cv_reads_the_file_at_each_call(mcp_store, user_files, cv_file):
+    cv_file.write_text("# Changed", encoding="utf-8")
+
+    assert result(mcp_store, user_files, "get_cv")["cv"] == "# Changed"
+
+
+def test_a_missing_cv_is_an_error_saying_how_to_fix_it(mcp_store, user_files):
+    message = error(mcp_store, user_files, "get_cv")
+
+    assert "CV not found" in message
+    assert "jobfinder init" in message
 
 
 def test_list_companies_gives_the_slugs_and_the_sectors(mcp_store, user_files):

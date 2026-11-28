@@ -217,3 +217,14 @@ def profile_path(user_config_dir) -> Path:
     path = user_config_dir / "profile.md"
     path.write_text("# Candidate\n\n- Python, Go", encoding="utf-8")
     return path
+
+
+@pytest.fixture
+def cv_file(user_config_dir) -> Path:
+    """The user's cv.md."""
+    path = user_config_dir / "cv.md"
+    path.write_text(
+        "# Alex Martin\n\n## Experience\n\n- 2021-2024: backend engineer at Acme",
+        encoding="utf-8",
+    )
+    return path

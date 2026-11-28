@@ -6,6 +6,7 @@ from typing import Any, Self
 
 from pydantic import BaseModel, Field
 
+from jobfinder.config import CvSection
 from jobfinder.job_query import score_value
 from jobfinder.storage import StoredJob
 
@@ -132,6 +133,20 @@ class JobDetail(BaseModel):
             scored_by=scored_by,
             model_used=model_used,
         )
+
+
+class CvSource(BaseModel):
+    """The user's CV, and the format of the ones `write_cv` makes."""
+
+    cv: str = Field(
+        description="the user's cv.md (Markdown): the facts a CV may state, and "
+        "nothing else"
+    )
+    sections: list[CvSection] = Field(
+        description="the sections to write, in this order; leave the others out"
+    )
+    max_pages: int = Field(description="a longer PDF is refused: shorten the CV")
+    language: str = Field(description='"en" or "fr": the language to write it in')
 
 
 class Company(BaseModel):
