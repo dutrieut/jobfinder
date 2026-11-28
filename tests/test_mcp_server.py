@@ -2,8 +2,9 @@ import asyncio
 from datetime import UTC, datetime
 
 import pytest
-from fakes import CRITERIA, FakeClient, answer
+from fakes import CRITERIA, FakeClient, answer, cv_document
 from mcp import Client
+from pypdf import PdfReader
 
 from jobfinder import LLMServiceConfig
 from jobfinder.cli import build_parser
@@ -130,7 +131,18 @@ def listed_tools(store, user_files):
 
 
 def test_the_tools(mcp_store, user_files):
-    assert set(listed_tools(mcp_store, user_files)) == READING | MARKING | {"score_job"}
+    assert set(listed_tools(mcp_store, user_files)) == READING | MARKING | {
+        "score_job",
+        "write_cv",
+    }
+
+
+def test_writing_a_cv_replaces_the_previous_one(mcp_store, user_files):
+    annotations = listed_tools(mcp_store, user_files)["write_cv"].annotations
+
+    assert annotations.read_only_hint is False
+    assert annotations.destructive_hint is True
+    assert annotations.idempotent_hint is True
 
 
 def test_scoring_replaces_the_previous_score(mcp_store, user_files):
@@ -611,6 +623,138 @@ def test_list_companies_gives_the_slugs_and_the_sectors(mcp_store, user_files):
         ],
     } in companies
     assert len(companies) == 5
+
+
+# ---------------------------------------------------------------------
+# write_cv
+# ---------------------------------------------------------------------
+ALL_SECTIONS = [
+    "summary",
+    "experience",
+    "projects",
+    "skills",
+    "education",
+    "certifications",
+    "languages",
+    "interests",
+]
+
+
+def cv_format(**changes):
+    """The CV format of the built-in config, with every section by default."""
+    return build_config({"cv": {"sections": ALL_SECTIONS, **changes}}).cv
+
+
+def write_cv(store, user_files, cv_config, cv=None, uid=PYTHON):
+    arguments = {"uid": uid, "cv": cv or cv_document()}
+    return call(store, user_files, "write_cv", arguments, cv_config)
+
+
+def test_write_cv_writes_the_pdf_in_the_downloads(mcp_store, user_files, downloads_dir):
+    answer = write_cv(mcp_store, user_files, cv_format())
+
+    assert not answer.is_error, answer.content
+    path = downloads_dir / "cv-atek-1.pdf"
+    assert answer.structured_content == {"path": str(path), "pages": 1}
+    assert "Alex Martin" in PdfReader(path).pages[0].extract_text()
+
+
+def test_write_cv_writes_in_the_configured_directory(mcp_store, user_files, tmp_path):
+    output = tmp_path / "my" / "cvs"
+
+    answer = write_cv(mcp_store, user_files, cv_format(output_dir=str(output)))
+
+    assert answer.structured_content["path"] == str(output / "cv-atek-1.pdf")
+    assert (output / "cv-atek-1.pdf").is_file()
+
+
+def test_writing_the_cv_of_a_job_again_replaces_its_pdf(
+    mcp_store, user_files, downloads_dir
+):
+    write_cv(mcp_store, user_files, cv_format())
+    cv = cv_document()
+    cv["header"]["title"] = "Platform engineer"
+
+    write_cv(mcp_store, user_files, cv_format(), cv)
+
+    assert [p.name for p in downloads_dir.iterdir()] == ["cv-atek-1.pdf"]
+    text = PdfReader(downloads_dir / "cv-atek-1.pdf").pages[0].extract_text()
+    assert "PLATFORM ENGINEER" in text
+
+
+def test_a_cv_longer_than_the_format_is_refused(mcp_store, user_files, downloads_dir):
+    cv = cv_document()
+    cv["experience"][0]["bullets"] = ["Did one more thing, described at length."] * 8
+    cv["experience"] = [
+        dict(cv["experience"][0], start=f"20{n:02}-01", end=f"20{n:02}-06")
+        for n in range(10, 16)
+    ]
+
+    message = error(
+        mcp_store,
+        user_files,
+        "write_cv",
+        {"uid": PYTHON, "cv": cv},
+        cv_format(max_pages=1),
+    )
+
+    assert "the CV takes 2 pages, for 1 at most: shorten it" in message
+    assert not downloads_dir.exists()
+
+
+def test_the_sections_must_be_those_of_the_format(mcp_store, user_files):
+    sections = ["summary", "experience", "skills", "languages"]
+    cv = cv_document()
+    del cv["languages"]
+
+    message = error(
+        mcp_store,
+        user_files,
+        "write_cv",
+        {"uid": PYTHON, "cv": cv},
+        cv_format(sections=sections),
+    )
+
+    assert "missing sections: languages" in message
+    assert "leave them out: certifications, education, interests, projects" in message
+
+
+def test_an_invalid_cv_is_refused(mcp_store, user_files, downloads_dir):
+    cv = cv_document()
+    cv["education"][0]["date"] = "2017"
+
+    assert write_cv(mcp_store, user_files, cv_format(), cv).is_error
+    assert not downloads_dir.exists()
+
+
+def test_a_character_the_pdf_cannot_write_is_an_error(mcp_store, user_files):
+    cv = cv_document()
+    cv["header"]["name"] = "Łukasz Nowak"
+
+    message = error(
+        mcp_store, user_files, "write_cv", {"uid": PYTHON, "cv": cv}, cv_format()
+    )
+
+    assert "replace Ł" in message
+
+
+def test_writing_the_cv_of_an_unknown_uid_is_an_error(mcp_store, user_files):
+    answer = write_cv(mcp_store, user_files, cv_format(), uid="greenhouse:atek:404")
+
+    assert answer.is_error
+    assert "greenhouse:atek:404" in answer.content[0].text
+
+
+def test_a_directory_that_cannot_be_written_is_an_error(
+    mcp_store, user_files, tmp_path
+):
+    not_a_directory = tmp_path / "file"
+    not_a_directory.write_text("", encoding="utf-8")
+
+    answer = write_cv(mcp_store, user_files, cv_format(output_dir=str(not_a_directory)))
+
+    assert answer.is_error
+    assert "cannot write" in answer.content[0].text
 
 
 # ---------------------------------------------------------------------
