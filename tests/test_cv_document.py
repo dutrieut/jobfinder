@@ -104,6 +104,13 @@ def test_the_schema_tells_the_agent_to_invent_nothing():
     assert "never invent" in schema
 
 
+def test_the_schema_tells_the_agent_that_a_job_is_not_a_project():
+    project = CvDocument.model_json_schema()["$defs"]["Project"]
+
+    assert "A personal project, done outside any job" in project["description"]
+    assert "Never a job, an internship or a mission" in project["description"]
+
+
 # ---------------------------------------------------------------------
 # The sections of the format
 # ---------------------------------------------------------------------

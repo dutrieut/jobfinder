@@ -142,9 +142,9 @@ class CvSource(BaseModel):
         description="the user's cv.md (Markdown): the facts a CV may state, and "
         "nothing else"
     )
-    sections: list[CvSection] = Field(
-        description="the sections to write, in this order, leaving out those the "
-        "CV has nothing for; never write the others"
+    allowed_sections: list[CvSection] = Field(
+        description="the sections a CV may have, in their order; write one only if "
+        "the user's CV has content for it, and never the others"
     )
     max_pages: int = Field(description="a longer PDF is refused: shorten the CV")
     language: str = Field(description='"en" or "fr": the language to write it in')
