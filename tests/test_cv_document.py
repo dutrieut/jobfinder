@@ -192,6 +192,19 @@ def test_the_jobs_and_the_missions_are_put_latest_first():
     ]
 
 
+def test_two_jobs_ending_the_same_month_are_put_by_their_start():
+    data = cv_document()
+    job = data["experience"][0]
+    data["experience"] = [
+        dict(job, organization="Older", start="2019-01", end="2020-09"),
+        dict(job, organization="Newer", start="2020-04", end="2020-09"),
+    ]
+
+    cv = in_order(CvDocument.model_validate(data))
+
+    assert [e.organization for e in cv.experience] == ["Newer", "Older"]
+
+
 def test_the_education_is_put_latest_first():
     cv = in_order(CvDocument.model_validate(cv_document()))
 
