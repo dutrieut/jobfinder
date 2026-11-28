@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import runpy
 import tomllib
 from pathlib import Path
@@ -101,6 +102,67 @@ def test_main_without_subcommand_prints_help(monkeypatch, capsys):
     cli.main()
 
     assert "usage: jobfinder" in capsys.readouterr().out
+
+
+@pytest.fixture
+def bare_root_logger(monkeypatch):
+    """Empties the root logger when called, so that main sets its handlers: call it
+    in the test, pytest adds its own when the test starts. They are closed after."""
+    root = logging.getLogger()
+
+    def empty() -> None:
+        monkeypatch.setattr(root, "handlers", [])
+        monkeypatch.setattr(root, "level", root.level)
+
+    yield empty
+    for handler in root.handlers:
+        handler.close()
+
+
+def test_the_logs_of_a_command_go_to_stderr(
+    monkeypatch, config_file, bare_root_logger, capsys
+):
+    bare_root_logger()
+
+    class FakeSearchService:
+        def __init__(self, **kwargs):
+            pass
+
+        async def search(self):
+            logging.getLogger("jobfinder.search").warning("while searching")
+
+    monkeypatch.setattr("jobfinder.commands.search.SearchService", FakeSearchService)
+
+    run_main(monkeypatch, "--config", str(config_file.parent), "search")
+
+    assert "WARNING [jobfinder.search] while searching" in capsys.readouterr().err
+
+
+def test_the_logs_of_the_dashboard_go_to_its_log_file(
+    monkeypatch, config_file, tmp_path, bare_root_logger, capsys
+):
+    bare_root_logger()
+
+    class FakeApp:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def run_async(self):
+            logging.getLogger("jobfinder.tui").warning("while the app runs")
+
+    monkeypatch.setattr("jobfinder.tui.JobFinderApp", FakeApp)
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "jobfinder.log").write_text("the previous run\n", encoding="utf-8")
+
+    run_main(
+        monkeypatch, "--config", str(config_file.parent), "--data", str(data), "tui"
+    )
+
+    assert "while the app runs" not in capsys.readouterr().err
+    log = (data / "jobfinder.log").read_text(encoding="utf-8")
+    assert log.startswith("the previous run\n")  # appended to
+    assert "WARNING [jobfinder.tui] while the app runs" in log
 
 
 def test_main_runs_the_search_handler(monkeypatch, config_file, tmp_path):
