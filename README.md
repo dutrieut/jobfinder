@@ -32,7 +32,7 @@ jobfinder init             # writes your editable files, and tells you where the
 jobfinder edit config      # opens one in your editor: config, profile, cv...
 ```
 
-Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md` (`jobfinder edit profile`): who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). And `cv.md` (`jobfinder edit cv`), your full CV, if you want your agent to write your CV for a posting. You never need to look for these files: [`jobfinder edit`](#edit) opens them where they are. Without `init`, the built-in defaults are used, with a warning, and the search keywords are placeholders (`Paris`, `Software Engineer`).
+Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md` (`jobfinder edit profile`): who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). And `cv.md` (`jobfinder edit cv`), your full CV, if you want your agent to write your CV for a posting. You never need to look for these files: [`jobfinder edit`](#edit) opens them where they are. There is no search by default: until `config.yaml` says what to look for, `jobfinder search` stops and tells you to write it. Everything else has built-in defaults.
 
 **2. Fill your database.**
 
@@ -253,7 +253,7 @@ To use other directories, pass `--config <dir>` / `--data <dir>` **before** the 
 
 ### Search: `config.yaml`
 
-The one section nearly everyone changes is `search`:
+The one section you must write is `search`: there is no built-in one, and `jobfinder search` stops until you write yours (`jobfinder edit config`).
 
 ```yaml
 search:
@@ -264,7 +264,7 @@ search:
   exclude_keywords: [Intern, Sales]
 ```
 
-Lists are **replaced**: `locations: [Lyon]` means Lyon only, not Paris and Lyon. Matching is case-insensitive and on whole words (`Go` matches "Go Developer" but not "Django"); accents are **not** ignored (`Ile-de-France` and `Île-de-France` are different terms). A job without a location or without a title is never kept.
+Matching is case-insensitive and on whole words (`Go` matches "Go Developer" but not "Django"); accents are **not** ignored (`Ile-de-France` and `Île-de-France` are different terms). A job without a location or without a title is never kept.
 
 The other sections, with their built-in values; write only the keys you want to change (for example `llm: {client: {model: ...}}`):
 

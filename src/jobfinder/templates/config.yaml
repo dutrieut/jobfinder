@@ -1,12 +1,13 @@
-# Your settings. Everything in this file is OPTIONAL: jobfinder has its own
+# Your settings. Everything in this file is OPTIONAL but `search`, what to look
+# for, which `jobfinder search` needs: jobfinder has its own settings
 # (src/jobfinder/defaults/config.yaml in the sources), and the keys you write
 # here replace the built-in ones, nothing else.
 #
 # How your file combines with the built-in one
 #   * mappings are merged key by key: `http: {timeout_s: 40}` changes the
 #     timeout and keeps every other http setting;
-#   * lists are REPLACED as a whole: `locations: [Lyon]` means Lyon only, the
-#     built-in Paris is gone;
+#   * lists are REPLACED as a whole: `retry: {status_forcelist: [503]}` retries
+#     on 503 only, the built-in codes are gone;
 #   * an unknown key or an invalid value stops jobfinder at startup with a
 #     message that names the key, so a typo cannot go unnoticed;
 #   * secrets (API keys) never go here: they are read from environment
