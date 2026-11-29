@@ -19,7 +19,7 @@
 # ---------------------------------------------------------------------------
 # The section nearly everybody edits, so it is the only one active below. The
 # example is the frontend engineer of the profile.md template, who wants a job
-# around Lyon, or remote.
+# around Lyon.
 #
 # A posting is kept when ALL of these hold:
 #   * its location contains one of `locations`;
@@ -35,7 +35,7 @@
 # kept, a "Frontend Intern" is not (exclude_keywords), and neither is a
 # "Frontend Engineer" in "Berlin" (locations).
 search:
-  locations: [ Lyon, Auvergne-Rhone-Alpes, Auvergne-Rhône-Alpes, Remote ]
+  locations: [ Lyon, Auvergne-Rhone-Alpes, Auvergne-Rhône-Alpes ]
   title_keywords: [ Frontend, Front-end, Front End, React, TypeScript, UI Engineer ]
   exclude_keywords: [ Intern, Internship, Stage, Backend, Manager ]
 
