@@ -52,6 +52,18 @@ then ask it *"read my profile and find the postings that fit it"*. See [the AI a
 
 `jobfinder --version` prints the installed version (give it when you report a problem: `0.2.1.dev3+g3fa9c1d` names the exact commit), `jobfinder -h` and `jobfinder <command> -h` the options.
 
+## Updating
+
+```bash
+uv tool upgrade jobfinder
+```
+
+It installs the latest state of `main`, with the new companies of the built-in list. If you installed a version (`@v0.1.0`), install the new one instead: `uv tool install --force "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.2.0"`.
+
+**On Windows, stop the MCP server first.** Windows cannot replace `jobfinder.exe` while your agent runs it, and the update fails with *"failed to remove file `...\jobfinder.exe`: The process cannot access the file because it is being used by another process (os error 32)"*. Close your client (Claude Code, Claude Desktop...) or disconnect the server (`/mcp` in Claude Code), update, then start it again.
+
+**Then run `jobfinder init`.** It writes the files that a new version adds (`cv.md` came with 0.2.0) and leaves the ones you have alone.
+
 ## The AI agent (MCP)
 
 `jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It can also score them against your rubric, with no API key (see [Scoring](#scoring-optional)), like the postings you pick and mark the ones you applied to, as the dashboard does, and [write your CV for a posting](#a-cv-for-a-posting), as a PDF. That is all it writes: it deletes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
