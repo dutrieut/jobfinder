@@ -18,25 +18,26 @@
 # What to look for
 # ---------------------------------------------------------------------------
 # The section nearly everybody edits, so it is the only one active below. The
-# example is a backend engineer who wants a job around Paris, or remote.
+# example is the frontend engineer of the profile.md template, who wants a job
+# around Lyon, or remote.
 #
 # A posting is kept when ALL of these hold:
 #   * its location contains one of `locations`;
 #   * its title contains one of `title_keywords`;
 #   * its title contains none of `exclude_keywords`.
 #
-# Matching is case-insensitive and on whole words: `Go` matches "Go Developer"
-# but not "Django". Accents are NOT ignored: write both `Ile-de-France` and
-# `Île-de-France`, job boards use both. A posting without a location or without
-# a title is never kept.
+# Matching is case-insensitive and on whole words: `React` matches "React
+# Developer" but not "Reactive Systems Engineer". Accents are NOT ignored:
+# write both `Auvergne-Rhone-Alpes` and `Auvergne-Rhône-Alpes`, job boards use
+# both. A posting without a location or without a title is never kept.
 #
-# With the lists below, a "Senior Backend Engineer" in "Paris, France" is kept,
-# a "Backend Intern" is not (exclude_keywords), and neither is a "Backend
-# Engineer" in "Berlin" (locations).
+# With the lists below, a "Senior Frontend Engineer" in "Lyon, France" is
+# kept, a "Frontend Intern" is not (exclude_keywords), and neither is a
+# "Frontend Engineer" in "Berlin" (locations).
 search:
-  locations: [ Paris, Ile-de-France, Île-de-France, Remote ]
-  title_keywords: [ Backend, Back-end, Software Engineer, Python, Go, Golang ]
-  exclude_keywords: [ Intern, Internship, Stage, Sales, Manager ]
+  locations: [ Lyon, Auvergne-Rhone-Alpes, Auvergne-Rhône-Alpes, Remote ]
+  title_keywords: [ Frontend, Front-end, Front End, React, TypeScript, UI Engineer ]
+  exclude_keywords: [ Intern, Internship, Stage, Backend, Manager ]
 
 # ---------------------------------------------------------------------------
 # Which LLM scores the postings
