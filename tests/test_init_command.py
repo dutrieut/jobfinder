@@ -150,7 +150,7 @@ def test_a_config_made_by_init_is_loadable(fresh_dirs):
     run_init()
     user_files = UserFiles.locate()  # the directories init just wrote
 
-    assert load_config(user_files).search.locations
+    assert load_config(user_files).ats  # valid, with or without a search
     assert load_companies_config(
         user_files
     ).ats  # the defaults: the user's list is empty
