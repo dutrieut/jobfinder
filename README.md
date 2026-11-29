@@ -9,7 +9,7 @@
 
 `jobfinder search` fetches the postings of the careers pages of about 180 companies (Greenhouse, Lever and Ashby job boards; you add yours), keeps the ones that match your locations and keywords, and stores them in a SQLite database on your machine. Then you browse that database:
 
-- **with your AI agent** (Claude Code, Claude Desktop, any MCP client, one running a local model too), through the `jobfinder mcp` server: *"read my profile and find the postings that fit it"*;
+- **with your AI agent** (Claude Code, Claude Desktop, any MCP client, one running a local model too), through the `jobfinder mcp` server: it finds the postings that fit you (*"read my profile and find the postings that fit it"*), and writes your CV for one of them, as a PDF, from your own CV and with nothing made up (*"write my CV for the Acme backend posting"*);
 - **in your terminal**, with the `jobfinder tui` dashboard (needs the `tui` extra).
 
 Scoring each posting against your profile is optional: by an LLM through OpenRouter, by a local model with Ollama, or by your agent.
