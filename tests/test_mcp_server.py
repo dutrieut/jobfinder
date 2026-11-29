@@ -759,6 +759,28 @@ def test_writing_the_cv_of_an_unknown_uid_is_an_error(mcp_store, user_files):
     assert "greenhouse:atek:404" in answer.content[0].text
 
 
+def test_write_cv_for_a_posting_that_is_not_stored(
+    mcp_store, user_files, downloads_dir
+):
+    arguments = {"cv": cv_document(), "company": "ClickHouse", "title": "Support Eng"}
+
+    answer = call(mcp_store, user_files, "write_cv", arguments, cv_format())
+
+    assert not answer.is_error, answer.content
+    assert (downloads_dir / "cv-ClickHouse-Support-Eng.pdf").is_file()
+
+
+def test_write_cv_needs_a_uid_or_a_company_and_a_title(
+    mcp_store, user_files, downloads_dir
+):
+    for extra in ({}, {"company": "Acme"}, {"uid": PYTHON, "company": "Acme"}):
+        arguments = {"cv": cv_document(), **extra}
+        answer = call(mcp_store, user_files, "write_cv", arguments, cv_format())
+        assert answer.is_error
+        assert "uid of a stored job, or a company and title" in answer.content[0].text
+    assert not downloads_dir.exists()
+
+
 def test_a_directory_that_cannot_be_written_is_an_error(
     mcp_store, user_files, tmp_path
 ):
