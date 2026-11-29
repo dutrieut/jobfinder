@@ -16,6 +16,7 @@ Scoring each posting against your profile is optional: by an LLM through OpenRou
 
 - Searching and browsing need no account and no API key.
 - Your postings, likes and applications live in one SQLite file on your machine.
+- Everything is configurable, in plain files: what to look for, the companies to follow, the LLM and its scoring rubric, the format of the CVs your agent writes. See [Configuration](#configuration).
 
 ## Quick start
 
