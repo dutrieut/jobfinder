@@ -101,7 +101,8 @@ class CvConfig(_StrictConfig):
 class Config(_StrictConfig):
     ats: list[_AtsConfig]
     http: HttpConfig
-    search: SearchConfig
+    # what to look for is the user's to say: no default, only `search` needs it
+    search: SearchConfig | None = None
     storage: StorageConfig
     llm: LLMConfig
     cv: CvConfig

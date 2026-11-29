@@ -1,10 +1,6 @@
 # What the tests use as the built-in config.yaml: same keys as
 # src/jobfinder/defaults/config.yaml, with values chosen by the tests. When a key
 # is added, renamed or removed in the Config model, update this file too.
-search:
-  locations: [ Paris ]
-  title_keywords: [ Software Engineer ]
-  exclude_keywords: []
 http:
   timeout_s: 20
   max_async_requests: 5

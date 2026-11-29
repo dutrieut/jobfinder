@@ -1,7 +1,3 @@
-search:
-  locations: [ Paris ]
-  title_keywords: [ Software Engineer ]
-  exclude_keywords: []
 http:
   timeout_s: 20
   max_async_requests: 5

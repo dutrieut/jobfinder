@@ -83,7 +83,7 @@ def test_invalid_yaml_raises_error(write_user_file, user_files):
 
 @pytest.mark.parametrize(
     "missing_field",
-    ["ats", "http", "search", "storage", "llm"],
+    ["ats", "http", "storage", "llm", "cv"],
 )
 def test_missing_top_level_field_raises_validation_error(
     valid_config_data,
@@ -365,7 +365,7 @@ SEARCH = {"locations": ["Paris"], "title_keywords": ["Engineer"]}
 def test_build_config_without_overrides_is_the_built_in_config():
     config = build_config()
 
-    assert config.search.locations == ["Paris"]
+    assert config.search is None
     assert config.llm.client.model == "test/model"
     assert {ats.name for ats in config.ats} == {"greenhouse", "ashbyhq", "lever"}
 
@@ -383,10 +383,10 @@ def test_build_config_raises_the_validation_error():
         build_config({"http": {"timeout_s": 0}})
 
 
-def test_the_search_falls_back_to_the_defaults(write_user_file, user_files):
+def test_there_is_no_search_by_default(write_user_file, user_files):
     write_user_file("config.yaml", {"http": {"timeout_s": 7}})
 
-    assert load_config(user_files).search.locations == ["Paris"]
+    assert load_config(user_files).search is None
 
 
 def test_the_defaults_and_the_search_make_a_valid_config(write_user_file, user_files):
@@ -486,10 +486,11 @@ def test_the_config_template_written_by_init_makes_a_valid_config(
     template = files("jobfinder.templates").joinpath("config.yaml").read_text("utf-8")
     write_user_file("config.yaml", template)
 
-    config = load_config(user_files)
+    config = load_config(
+        user_files
+    )  # valid as it is, whether its examples are on or off
 
-    assert config.search.locations
-    assert config.search.title_keywords
+    assert config.ats
 
 
 # ---------------------------------------------------------------------
@@ -646,5 +647,5 @@ def test_loading_without_user_files_is_silent_and_gives_the_defaults(
         companies = load_companies_config(user_files)
 
     assert caplog.records == []
-    assert config.search.locations == ["Paris"]
+    assert config.search is None
     assert companies == build_companies_config()
