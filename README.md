@@ -301,11 +301,11 @@ Your companies are added to the built-in ones. To change the name or the sectors
 
 ### Profile: `profile.md`
 
-Your target roles, skills, experience, work conditions and deal-breakers. It is sent with every call, so keep it compact and leave out personal details (name, phone, email): free LLM endpoints may log prompts. Replace the `TODO` placeholders of the template: scoring warns while some remain.
+Your target roles, skills, experience, work conditions and deal-breakers. It is sent with every call, so keep it compact and leave out personal details (name, phone, email): free LLM endpoints may log prompts. The template is the profile of a fictional person, to show the expected detail: replace it with yours and remove its `TODO` line, since scoring warns while one remains.
 
 ### CV: `cv.md` and the `cv` section of `config.yaml`
 
-`cv.md` is your CV in Markdown, the only source of the CVs your agent writes: every job and mission with its dates, what you did and its results, your projects, education, skills, languages. Write everything, the agent chooses for each posting; a result you leave out never appears in a CV. The template follows the usual structure, with a fictional example to replace. Only the agent reads it, never the scoring.
+`cv.md` is your CV in Markdown, the only source of the CVs your agent writes: every job and mission with its dates, what you did and its results, your projects, education, skills, languages. Write everything, the agent chooses for each posting; a result you leave out never appears in a CV. The template follows the usual structure, with the CV of the fictional person of the `profile.md` template, to replace. Only the agent reads it, never the scoring.
 
 The format of the CVs, in `config.yaml`:
 
@@ -345,7 +345,7 @@ Global options go **before** the subcommand: `jobfinder --config <dir> --data <d
 jobfinder init [--force]
 ```
 
-Creates the configuration and data directories and writes the four template files (`config.yaml`, `companies.yaml`, `matching.yaml`, `profile.md`) into the first one. Files that exist are left alone; `--force` overwrites them.
+Creates the configuration and data directories and writes the five template files (`config.yaml`, `companies.yaml`, `matching.yaml`, `profile.md`, `cv.md`) into the first one. Files that exist are left alone; `--force` overwrites them.
 
 ### `search`
 
