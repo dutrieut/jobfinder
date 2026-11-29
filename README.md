@@ -187,17 +187,33 @@ The scores of the LLM (OpenRouter or Ollama) and of your agent are stored the sa
 - `jobfinder score` (or `s` in the dashboard) scores a posting again only when something changed since its score: the model, your profile, your rubric or the posting. Otherwise it leaves it as it is, even when you name it with `--uid`. It keeps the scores your agent gave whatever the model, so it does not pay to redo them.
 - Your agent replaces the score of every posting it scores, up to date or not, whoever gave it.
 
-## Customization
+### Rubric: `matching.yaml`
 
-The application ships with defaults for everything but your profile and your CV: the settings (`config.yaml`), a list of about 180 companies (`companies.yaml`) and the scoring rubric (`matching.yaml`). You **override** them with files of the same name in your configuration directory, which only need to contain what you change. `jobfinder init` writes starting points there, each one explained and with a real use case to uncomment; it never overwrites an existing file unless you pass `--force`.
+The built-in rubric is `src/jobfinder/defaults/matching.yaml`: five weighted criteria (role fit, skills, seniority, work conditions, compensation), each with an anchored 0-3 scale, and two knockout questions. Your `matching.yaml` only needs the keys you change. Naming one criterion, or one level of one scale, is enough; texts and lists (`knockouts`) are replaced as a whole. For example, to weigh the salary less and say how far a seniority gap may go:
+
+```yaml
+version: 2
+criteria:
+  compensation:
+    weight: 0.5
+  seniority_fit:
+    scale:
+      1: Noticeably off, a gap of three years or more.
+```
+
+Bump `version` whenever you change it. Scores are also computed again when the content of the rubric changes, so the old ones are never mixed with the new ones. The criteria and knockouts expected in the answer are fixed by `src/jobfinder/scoring/llm_answer.py`: you can change their weights, questions and scales, but adding, renaming or removing one means editing that file too.
+
+## Configuration
+
+The application ships with defaults for everything but what only you can say: what to look for (the `search` section of `config.yaml`), your profile and your CV. The defaults are the settings (`config.yaml`), a list of about 180 companies (`companies.yaml`) and the scoring rubric (`matching.yaml`). You **override** them with files of the same name in your configuration directory, which only need to contain what you change. `jobfinder init` writes starting points there, each one explained and with a real use case to uncomment; it never overwrites an existing file unless you pass `--force`.
 
 ### Which files, and how they combine
 
 | File (in your config directory) | Required? | What it does |
 |---|---|---|
-| `config.yaml` | no | Your settings, merged over the built-in ones: mappings are merged key by key, **lists are replaced**. |
+| `config.yaml` | its `search`, to search | Your settings, merged over the built-in ones: mappings are merged key by key, **lists are replaced**. `search` has no built-in value. |
 | `companies.yaml` | no | Your companies, **added** to the built-in ones. A company with the same `slug` (under the same ATS) replaces the built-in one. |
-| `matching.yaml` | no | Your changes to the built-in rubric, merged like `config.yaml`: mappings key by key, texts and lists replaced. |
+| `matching.yaml` | no | Your changes to the built-in rubric, merged like `config.yaml`: mappings key by key, texts and lists replaced. See [Rubric](#rubric-matchingyaml). |
 | `profile.md` | to score | Your profile, sent with every scoring call. There is no built-in one. |
 | `cv.md` | to write a CV | Your full CV, from which your agent writes one for a posting. There is no built-in one. |
 
@@ -227,35 +243,23 @@ search:
 
 Matching is case-insensitive and on whole words (`Go` matches "Go Developer" but not "Django"); accents are **not** ignored (`Ile-de-France` and `Île-de-France` are different terms). A job without a location or without a title is never kept.
 
-The other sections, with their built-in values; write only the keys you want to change (for example `llm: {client: {model: ...}}`):
+The keys you may want to change, with their built-in values; write only those you change (the others are in `src/jobfinder/defaults/config.yaml`):
 
 ```yaml
 http:
   timeout_s: 20            # timeout of each request, in seconds
-  max_async_requests: 5    # requests in flight at the same time (> 0)
-  ats_max_failures: 3      # failing companies of one ATS after which it is given up (> 0)
-  retry:
-    number: 5
-    backoff_factor: 1.0
-    respect_retry_after_header: true
-    status_forcelist: [429, 500, 502, 503, 504]
-
-storage:
-  type: sqlite             # the only one for now
+  max_async_requests: 5    # requests in flight at the same time
+  ats_max_failures: 3      # companies of one ATS failing in a row before it is given up
 
 llm:
   client:
     provider: openrouter   # or ollama, for a local model (see Scoring)
     model: openrouter/free
-    # api_key_name: OPENROUTER_API_KEY   # name of the environment variable; none for ollama
-    # url: https://openrouter.ai/api/v1  # http://localhost:11434/v1 for ollama
   service:
-    max_async_requests: 5  # LLM calls in flight at the same time (> 0)
+    max_async_requests: 5  # LLM calls in flight at the same time
 ```
 
-`ats_max_failures` counts **different companies** of one ATS that have a failed attempt (a 429, a 5xx or a network error) with no answer from that ATS in between: any other answer, even a 404, starts the count again. A company is counted once however many times it fails, so a single flaky company never gives up its ATS (unless the value is 1), and a search with fewer companies than this value, for example one `--company`, never does. Raise the value if an unreliable connection makes `search` give up an ATS too early.
-
-`ats` lists the endpoint of each supported ATS (`{slug}` is replaced by each company's slug); you rarely need to touch it.
+If an unreliable connection makes `search` give up an ATS too early, raise `ats_max_failures`.
 
 Secrets (API keys) never go in these files: use environment variables. Scoring through OpenRouter needs the one named by `llm.client.api_key_name` (`OPENROUTER_API_KEY` by default); Ollama needs none, and ignores `api_key_name`.
 
@@ -305,22 +309,6 @@ cv:
 ```
 
 `sections` is the list of the sections to write, in the order of the PDF, among `summary`, `experience`, `projects`, `skills`, `education`, `certifications`, `languages` and `interests`. A section your `cv.md` has nothing for, projects for instance, is simply left out; the summary right under your title has no title of its own. The jobs and the missions are put latest first, whatever order the agent gives. The `cv` section is read when `jobfinder mcp` starts: restart the server after changing it.
-
-### Rubric: `matching.yaml`
-
-The built-in rubric is `src/jobfinder/defaults/matching.yaml`: five weighted criteria (role fit, skills, seniority, work conditions, compensation), each with an anchored 0-3 scale, and two knockout questions. Your `matching.yaml` only needs the keys you change. Naming one criterion, or one level of one scale, is enough; texts and lists (`knockouts`) are replaced as a whole. For example, to weigh the salary less and say how far a seniority gap may go:
-
-```yaml
-version: 2
-criteria:
-  compensation:
-    weight: 0.5
-  seniority_fit:
-    scale:
-      1: Noticeably off, a gap of three years or more.
-```
-
-Bump `version` whenever you change it. Scores are also computed again when the content of the rubric changes, so the old ones are never mixed with the new ones. The criteria and knockouts expected in the answer are fixed by `src/jobfinder/scoring/llm_answer.py`: you can change their weights, questions and scales, but adding, renaming or removing one means editing that file too.
 
 ## Commands
 
