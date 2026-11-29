@@ -63,12 +63,14 @@ def test_the_config_examples_are_valid_settings(
     )
 
 
-def test_the_config_template_only_activates_the_search():
+def test_the_config_template_activates_nothing(write_user_file, user_files):
+    # an example left as it is must not search for its fictional person
+    built_in = load_config(user_files)
     text = template("config.yaml")
-    active = [line for line in text.splitlines() if line and line[0] != "#"]
+    write_user_file("config.yaml", text)
 
-    assert active[0] == "search:"
-    assert not any(line.startswith(("llm", "http")) for line in active)
+    assert [line for line in text.splitlines() if line and line[0] != "#"] == []
+    assert load_config(user_files) == built_in
 
 
 def test_the_companies_examples_are_valid_companies(write_user_file, user_files):
