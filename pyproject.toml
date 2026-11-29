@@ -61,7 +61,7 @@ packages = ["src/jobfinder"]
 [tool.uv]
 package = true
 # the version comes from git: rebuild the package when a commit or a tag changes it
-cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
+cache-keys = [{ file = "pyproject.toml" }, { git = { tags = true } }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
