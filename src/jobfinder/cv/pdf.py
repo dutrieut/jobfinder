@@ -177,17 +177,18 @@ class _Pdf(FPDF):
         header = cv.header
         self.text_font("B", 18)
         self.cell(text=header.name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-        contact = [header.email, header.phone, header.location, *header.links]
+        # (what is shown, where a click leads)
+        contact: list[tuple[str, str]] = []
+        if header.email:
+            contact.append((header.email, f"mailto:{header.email}"))
+        contact += [(text, "") for text in (header.phone, header.location) if text]
+        contact += [(link, _web_target(link)) for link in header.links]
         self.text_font(size=9.5)
-        self.multi_cell(
-            align="L",
-            w=0,
-            h=_LINE,
-            text=" | ".join(c for c in contact if c),
-            new_x=XPos.LMARGIN,
-            new_y=YPos.NEXT,
-        )
-        self.ln(3)
+        for index, (text, target) in enumerate(contact):
+            if index:
+                self.write(_LINE, " | ")
+            self.write(_LINE, text, link=target)
+        self.ln(_LINE + 3)
         self.text_font("B", 13)
         self.cell(text=header.title.upper(), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.ln(1)
@@ -268,6 +269,12 @@ class _Pdf(FPDF):
             self.labelled("Stack:", ", ".join(stack), indent)
 
 
+def _web_target(address: str) -> str:
+    """Where a click on a web address leads: the address as written, which a CV
+    often gives without its protocol (github.com/someone), made a full URL."""
+    return address if "://" in address else f"https://{address}"
+
+
 def _place(organization: str, location: str | None) -> str:
     return f"{organization}, {location}" if location else organization
 
@@ -305,7 +312,9 @@ def _projects(pdf: _Pdf, cv: CvDocument) -> None:
 def _project(pdf: _Pdf, project: Project) -> None:
     pdf.entry_head(project.name, pdf.period(project.start, project.end))
     if project.url:
-        pdf.paragraph(project.url)
+        pdf.text_font()
+        pdf.write(_LINE, project.url, link=_web_target(project.url))
+        pdf.ln(_LINE)
     pdf.role(None, project.context, project.bullets, project.stack)
 
 
