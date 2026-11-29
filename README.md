@@ -58,7 +58,7 @@ then ask it *"read my profile and find the postings that fit it"*. See [the AI a
 uv tool upgrade jobfinder
 ```
 
-It installs the latest state of `main`, with the new companies of the built-in list. If you installed a version (`@v0.1.0`), install the new one instead: `uv tool install --force "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.2.0"`.
+It installs the latest state of `main`, with the new companies of the built-in list. If you installed a version (`@v0.2.0`), install the new one instead, with its tag: `uv tool install --force "jobfinder @ git+https://github.com/dutrieut/jobfinder@vX.Y.Z"`.
 
 **On Windows, stop the MCP server first.** Windows cannot replace `jobfinder.exe` while your agent runs it, and the update fails with *"failed to remove file `...\jobfinder.exe`: The process cannot access the file because it is being used by another process (os error 32)"*. Close your client (Claude Code, Claude Desktop...) or disconnect the server (`/mcp` in Claude Code), update, then start it again.
 
