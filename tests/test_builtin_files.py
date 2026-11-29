@@ -28,7 +28,7 @@ def test_the_built_in_files_are_packaged():
 def test_the_built_in_config_is_valid_on_its_own():
     config = build_config()
 
-    assert config.search.locations
+    assert config.search is None  # the user's to write
     assert config.ats
 
 
