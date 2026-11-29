@@ -44,7 +44,6 @@ def test_the_config_examples_are_valid_settings(
         "Lyon",
         "Auvergne-Rhone-Alpes",
         "Auvergne-Rhône-Alpes",
-        "Remote",
     ]
     assert config.llm.client.api_key_name == "MY_OPENROUTER_KEY"
     assert config.llm.service.max_async_requests == 2
