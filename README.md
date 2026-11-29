@@ -28,10 +28,11 @@ uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder"
 **1. Say what you look for.**
 
 ```bash
-jobfinder init     # writes your editable files, and tells you where they are
+jobfinder init             # writes your editable files, and tells you where they are
+jobfinder edit config      # opens one in your editor: config, profile, cv...
 ```
 
-Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md`: who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). And `cv.md`, your full CV, if you want your agent to write your CV for a posting. Without `init`, the built-in defaults are used, with a warning, and the search keywords are placeholders (`Paris`, `Software Engineer`).
+Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md` (`jobfinder edit profile`): who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). And `cv.md` (`jobfinder edit cv`), your full CV, if you want your agent to write your CV for a posting. You never need to look for these files: [`jobfinder edit`](#edit) opens them where they are. Without `init`, the built-in defaults are used, with a warning, and the search keywords are placeholders (`Paris`, `Software Engineer`).
 
 **2. Fill your database.**
 
@@ -236,7 +237,7 @@ Every file is validated when the program starts: an unknown key (a typo) or an i
 | Config | `%APPDATA%\jobfinder` | `~/.config/jobfinder` | `~/Library/Application Support/jobfinder` |
 | Data (the database, the dashboard's logs) | `%LOCALAPPDATA%\jobfinder` | `~/.local/share/jobfinder` | `~/Library/Application Support/jobfinder` |
 
-To use other directories, pass `--config <dir>` / `--data <dir>` **before** the subcommand, or set the environment variables `JOBFINDER_CONFIG_PATH` / `JOBFINDER_DATA_PATH` (the command line wins). `jobfinder init` prints the directories it uses.
+To use other directories, pass `--config <dir>` / `--data <dir>` **before** the subcommand, or set the environment variables `JOBFINDER_CONFIG_PATH` / `JOBFINDER_DATA_PATH` (the command line wins). `jobfinder init` prints the directories it uses, and `jobfinder edit <file>` opens a file of the config directory in your editor.
 
 ### Search: `config.yaml`
 
@@ -302,11 +303,13 @@ Your companies are added to the built-in ones. To change the name or the sectors
 
 ### Profile: `profile.md`
 
-Your target roles, skills, experience, work conditions and deal-breakers. It is sent with every call, so keep it compact and leave out personal details (name, phone, email): free LLM endpoints may log prompts. The template is the profile of a fictional person, to show the expected detail: replace it with yours and remove its `TODO` line, since scoring warns while one remains.
+Your target roles, skills, experience, work conditions and deal-breakers. It is sent with every call, so keep it compact and leave out personal details (name, phone, email): free LLM endpoints may log prompts. The template is the profile of a fictional person, to show the expected detail: replace it with yours and remove its `TODO` line, since scoring warns while one remains. `jobfinder edit profile` opens it in your editor.
 
 ### CV: `cv.md` and the `cv` section of `config.yaml`
 
 `cv.md` is your CV in Markdown, the only source of the CVs your agent writes: every job and mission with its dates, what you did and its results, your projects, education, skills, languages. Write everything, the agent chooses for each posting; a result you leave out never appears in a CV. The template follows the usual structure, with the CV of the fictional person of the `profile.md` template, to replace. Only the agent reads it, never the scoring.
+
+To change it, run `jobfinder edit cv`: it opens `cv.md` in your editor, wherever your config directory is. The agent reads it again at each call, so the next CV it writes takes your change into account, with no restart.
 
 The format of the CVs, in `config.yaml`:
 
@@ -346,7 +349,15 @@ Global options go **before** the subcommand: `jobfinder --config <dir> --data <d
 jobfinder init [--force]
 ```
 
-Creates the configuration and data directories and writes the five template files (`config.yaml`, `companies.yaml`, `matching.yaml`, `profile.md`, `cv.md`) into the first one. Files that exist are left alone; `--force` overwrites them.
+Creates the configuration and data directories and writes the five template files (`config.yaml`, `companies.yaml`, `matching.yaml`, `profile.md`, `cv.md`) into the first one. Files that exist are left alone; `--force` overwrites them. It ends with the paths of `profile.md` and `cv.md`, the two files to fill in.
+
+### `edit`
+
+```bash
+jobfinder edit {profile,cv,config,companies,matching}
+```
+
+Opens one of your files in your editor: the one of the `VISUAL` or `EDITOR` environment variable (`code --wait`, `notepad`, `vim`…), else the application of your system for the file. A file that does not exist yet is not created: run `jobfinder init` first. It needs no valid config, so it opens a `config.yaml` that has an error, to fix it.
 
 ### `search`
 
