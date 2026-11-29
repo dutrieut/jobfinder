@@ -70,7 +70,7 @@ def test_main_reports_the_errors_of_init_too(monkeypatch):
     def fail(args, user_files):
         raise JobfinderError("cannot create the directory")
 
-    monkeypatch.setattr("jobfinder.cli._run_init", fail)
+    monkeypatch.setattr("jobfinder.cli._run_on_files", fail)
     monkeypatch.setattr("sys.argv", ["jobfinder", "init"])
 
     with pytest.raises(SystemExit, match="cannot create the directory"):

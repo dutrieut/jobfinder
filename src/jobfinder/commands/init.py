@@ -30,7 +30,7 @@ def register_parser(subparsers: Subparsers) -> None:
         help="Overwrite the files that already exist",
     )
 
-    parser.set_defaults(handler=run)
+    parser.set_defaults(handler=run, needs_config=False)
 
 
 async def run(args: argparse.Namespace, user_files: UserFiles) -> None:
@@ -51,9 +51,15 @@ async def run(args: argparse.Namespace, user_files: UserFiles) -> None:
         "to change it.\n"
     )
     print(
-        "Next: fill in profile.md, and cv.md for the CVs your agent writes "
-        "(config.yaml, companies.yaml and matching.yaml only override the "
-        "built-in ones), then run `jobfinder search`, and browse the postings "
-        "with your AI agent through `jobfinder mcp` (see the README to add it to "
-        "your agent)."
+        "Next, fill in your files:\n"
+        f"  {user_files.profile_path}\n"
+        "      what you look for, to judge the postings\n"
+        f"  {user_files.cv_path}\n"
+        "      your CV, from which your agent writes one for a posting\n"
+        "Open them in your editor with `jobfinder edit profile` and "
+        "`jobfinder edit cv`. config.yaml, companies.yaml and matching.yaml only "
+        "override the built-in ones: `jobfinder edit config` and so on.\n"
+        "\n"
+        "Then run `jobfinder search`, and browse the postings with your AI agent "
+        "through `jobfinder mcp` (see the README to add it to your agent)."
     )
