@@ -105,6 +105,7 @@ Your agent writes your CV for a posting from your `cv.md` only: it picks what fi
 
 - The format is the `cv` section of [`config.yaml`](#cv-cvmd-and-the-cv-section-of-configyaml): the sections and their order, 2 pages at most, English or French.
 - A CV longer than the maximum is refused, and the agent shortens it by itself.
+- Your email and your links can be clicked. A link shows as you wrote it in `cv.md`, `github.com/you` for instance, and leads to `https://github.com/you`.
 - The PDF goes to your Downloads folder, named after the company and the posting (`cv-acme-4012.pdf`); writing the CV of the same posting again replaces it. The agent tells you where it is.
 - The fonts of the PDF write the Western European languages (accents, `œ`, `€` and typographic quotes included); a CV with other characters, `Ł` for instance, is refused with a message naming them.
 

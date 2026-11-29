@@ -146,6 +146,55 @@ def test_the_pages_are_counted():
     assert len(PdfReader(io.BytesIO(long.data)).pages) == long.pages
 
 
+def link_targets(data: bytes) -> list[str]:
+    """Where the links of the first page lead, in their order."""
+    page = PdfReader(io.BytesIO(data)).pages[0]
+    return [
+        annotation.get_object()["/A"]["/URI"]
+        for annotation in page.get("/Annots", [])
+        if annotation.get_object().get("/Subtype") == "/Link"
+    ]
+
+
+def test_the_email_and_the_links_can_be_clicked():
+    data = cv_document()
+    data["header"]["links"] = ["github.com/alexmartin", "https://alex.example"]
+    cv = CvDocument.model_validate(data)
+
+    targets = link_targets(render(cv, SECTIONS, "en").data)
+
+    assert targets[:3] == [
+        "mailto:alex.martin@example.com",
+        "https://github.com/alexmartin",  # the protocol is added
+        "https://alex.example",  # kept as written
+    ]
+
+
+def test_the_links_show_the_address_as_written():
+    text = rendered_text()
+
+    assert "github.com/alexmartin" in text
+    assert "https://github.com" not in text
+
+
+def test_the_address_of_a_project_can_be_clicked():
+    cv = CvDocument.model_validate(cv_document())
+
+    targets = link_targets(render(cv, SECTIONS, "en").data)
+
+    assert "https://github.com/alexmartin/taskrunner" in targets
+
+
+def test_the_phone_and_the_location_are_not_links():
+    data = cv_document()
+    data["header"] |= {"phone": "+33 6 01 02 03 04", "links": []}
+    cv = CvDocument.model_validate(data)
+
+    assert link_targets(render(cv, ["summary"], "en").data) == [
+        "mailto:alex.martin@example.com"
+    ]
+
+
 def test_the_pdf_names_its_author():
     cv = CvDocument.model_validate(cv_document())
 
