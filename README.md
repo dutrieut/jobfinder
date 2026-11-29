@@ -187,45 +187,6 @@ The scores of the LLM (OpenRouter or Ollama) and of your agent are stored the sa
 - `jobfinder score` (or `s` in the dashboard) scores a posting again only when something changed since its score: the model, your profile, your rubric or the posting. Otherwise it leaves it as it is, even when you name it with `--uid`. It keeps the scores your agent gave whatever the model, so it does not pay to redo them.
 - Your agent replaces the score of every posting it scores, up to date or not, whoever gave it.
 
-## How it works
-
-Two commands, run one after the other, share a configuration and a storage backend:
-
-```
-jobfinder search                         jobfinder score
------------------                        ----------------
-config.yaml + companies.yaml             stored jobs  +  profile.md  +  matching.yaml
-    |                                        |
-    v                                        v
-for each company of each ATS:            for each job not scored yet (or scored
-    HTTP GET (retry + backoff)           with another model / profile / rubric / job):
-    |-- parse into a common Job model        |-- build the prompt, ask the LLM
-    |-- keep location + title matches        |-- validate its JSON answer
-    '-- add the new jobs to the store        '-- compute the 0-100 score in code
-    |                                        |
-    v                                        v
-store: jobs, expired ones deleted        store: one score per job
-```
-
-Design choices worth knowing:
-
-- **One parser per ATS.** Each ATS has its own response format. Parsers turn them into the same `Job` model (id, title, location, url, dates in UTC, description as Markdown). A field the ATS does not provide is simply `None`.
-- **No API key to search.** Only the public, read-only endpoints of each ATS are used. An API key is needed for scoring through OpenRouter only.
-- **Requests with retry.** Requests are asynchronous, with retries and exponential backoff on 429/5xx responses and network errors (the `Retry-After` header is honoured). Each failed attempt is logged with its number (`attempt 2/6 got HTTP 504`, where 6 is `retry.number` + 1), and so is a recovery.
-- **An ATS that is down is given up.** When several different companies of an ATS fail (a 429, a 5xx or a network error) with no answer from that ATS in between, `search` stops querying it for the run instead of waiting for every company to use up its retries: the retries in progress stop at their next attempt and the remaining companies are not requested (see `http.ats_max_failures`).
-- **The model never computes the score.** The LLM only answers a rubric (an integer per criterion, and yes/no knockouts). The 0-100 score is computed in code from the rubric weights, so it is reproducible.
-- **Pluggable storage.** The pipeline only depends on a `StoreClient` interface. SQLite is the only implementation for now.
-
-### Supported ATS
-
-| ATS | Config key |
-|---|---|
-| Greenhouse | `greenhouse` |
-| Lever | `lever` |
-| Ashby | `ashbyhq` |
-
-To find the **slug** of a company, open its careers page: it is the identifier in the URL of the job board (for example `boards.greenhouse.io/<slug>`).
-
 ## Customization
 
 The application ships with defaults for everything but your profile and your CV: the settings (`config.yaml`), a list of about 180 companies (`companies.yaml`) and the scoring rubric (`matching.yaml`). You **override** them with files of the same name in your configuration directory, which only need to contain what you change. `jobfinder init` writes starting points there, each one explained and with a real use case to uncomment; it never overwrites an existing file unless you pass `--force`.
@@ -312,6 +273,16 @@ ats:
 ```
 
 Your companies are added to the built-in ones. To change the name or the sectors of a built-in company, list it again with the same `slug`. A built-in company cannot be removed; use `jobfinder search --company <slug>` to look at one company only.
+
+The supported ATS, with their key under `ats`:
+
+| ATS | Config key |
+|---|---|
+| Greenhouse | `greenhouse` |
+| Lever | `lever` |
+| Ashby | `ashbyhq` |
+
+To find the **slug** of a company, open its careers page: it is the identifier in the URL of the job board (for example `boards.greenhouse.io/<slug>`).
 
 ### Profile: `profile.md`
 
