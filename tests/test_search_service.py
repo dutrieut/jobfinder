@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from jobfinder import CompaniesConfig, Config, adapters
+from jobfinder.errors import ConfigError
 from jobfinder.search import SearchService
 from jobfinder.search.session import AtsUnavailable
 
@@ -100,6 +101,21 @@ def stored_uids(store) -> list[str]:
 def config_with(valid_config_data, **search_overrides) -> Config:
     valid_config_data["search"].update(search_overrides)
     return Config.model_validate(valid_config_data)
+
+
+# ---------------------------------------------------------------------
+# What to look for
+# ---------------------------------------------------------------------
+
+
+def test_without_a_search_section_the_search_says_what_to_write(
+    valid_config_data, make_service
+):
+    del valid_config_data["search"]
+    config = Config.model_validate(valid_config_data)
+
+    with pytest.raises(ConfigError, match=r"write the `search` section.*edit config"):
+        make_service(config=config)
 
 
 # ---------------------------------------------------------------------

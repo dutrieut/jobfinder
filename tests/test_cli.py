@@ -166,6 +166,17 @@ def test_the_logs_of_the_dashboard_go_to_its_log_file(
     assert "WARNING [jobfinder.tui] while the app runs" in log
 
 
+def test_a_search_without_a_search_section_exits_with_what_to_write(
+    monkeypatch, write_user_file, capsys
+):
+    write_user_file("config.yaml", {"http": {"timeout_s": 30}})  # no search
+
+    with pytest.raises(SystemExit) as exited:
+        run_main(monkeypatch, "search", "--dry-run")
+
+    assert "write the `search` section of your config.yaml" in str(exited.value.code)
+
+
 def test_main_runs_the_search_handler(monkeypatch, config_file, tmp_path):
     monkeypatch.chdir(tmp_path)
     calls = []

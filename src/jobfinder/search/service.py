@@ -8,6 +8,7 @@ import httpx
 
 from jobfinder.adapters import ADAPTERS, Adapter
 from jobfinder.config import CompaniesConfig, Config
+from jobfinder.errors import ConfigError
 from jobfinder.models import Job, Target
 from jobfinder.runner import ProgressCallback
 from jobfinder.search.session import AtsUnavailable, build_session
@@ -77,9 +78,16 @@ class SearchService:
         self._company_slug = company_slug
         self._target_focus = any((ats_name, company_slug))
         self._dry_run = dry_run
-        self._location_pattern = terms_pattern(self._config.search.locations)
-        self._title_pattern = terms_pattern(self._config.search.title_keywords)
-        self._exclude_pattern = terms_pattern(self._config.search.exclude_keywords)
+        search = config.search
+        if search is None:  # no default: a search nobody asked for is no use
+            raise ConfigError(
+                "say what to look for: write the `search` section of your "
+                "config.yaml (locations and title_keywords), which "
+                "`jobfinder edit config` opens"
+            )
+        self._location_pattern = terms_pattern(search.locations)
+        self._title_pattern = terms_pattern(search.title_keywords)
+        self._exclude_pattern = terms_pattern(search.exclude_keywords)
 
     def _targets(self) -> Iterator[Target]:
         for ats in self._config.ats:
