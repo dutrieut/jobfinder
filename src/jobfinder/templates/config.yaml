@@ -17,9 +17,9 @@
 # ---------------------------------------------------------------------------
 # What to look for
 # ---------------------------------------------------------------------------
-# The section nearly everybody edits, so it is the only one active below. The
-# example is the frontend engineer of the profile.md template, who wants a job
-# around Lyon.
+# The section nearly everybody edits: uncomment it and write what you look
+# for. The example is the frontend engineer of the profile.md template, who
+# wants a job around Lyon.
 #
 # A posting is kept when ALL of these hold:
 #   * its location contains one of `locations`;
@@ -34,10 +34,10 @@
 # With the lists below, a "Senior Frontend Engineer" in "Lyon, France" is
 # kept, a "Frontend Intern" is not (exclude_keywords), and neither is a
 # "Frontend Engineer" in "Berlin" (locations).
-search:
-  locations: [ Lyon, Auvergne-Rhone-Alpes, Auvergne-Rhône-Alpes ]
-  title_keywords: [ Frontend, Front-end, Front End, React, TypeScript, UI Engineer ]
-  exclude_keywords: [ Intern, Internship, Stage, Backend, Manager ]
+# search:
+#   locations: [ Lyon, Auvergne-Rhone-Alpes, Auvergne-Rhône-Alpes ]
+#   title_keywords: [ Frontend, Front-end, Front End, React, TypeScript, UI Engineer ]
+#   exclude_keywords: [ Intern, Internship, Stage, Backend, Manager ]
 
 # ---------------------------------------------------------------------------
 # Which LLM scores the postings
