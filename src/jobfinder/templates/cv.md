@@ -70,12 +70,6 @@ Software engineer at a consulting firm, on missions for its clients.
 - 300 stars on GitHub, packaged for Homebrew and PyPI.
 - Stack: Go, GitHub Actions.
 
-## Education
-
-- September 2020: Engineering degree in computer science, Example School of
-  Engineering, Lyon. Major in distributed systems.
-- June 2017: Preparatory classes (MPSI / MP), Example High School, Lyon.
-
 ## Skills
 
 - Languages: Python, Go, SQL, TypeScript
@@ -84,6 +78,12 @@ Software engineer at a consulting firm, on missions for its clients.
 - Data: PostgreSQL, Apache Airflow, Apache Spark
 - Observability: Grafana, Prometheus
 - Practices: automated testing, code reviews, design patterns
+
+## Education
+
+- September 2020: Engineering degree in computer science, Example School of
+  Engineering, Lyon. Major in distributed systems.
+- June 2017: Preparatory classes (MPSI / MP), Example High School, Lyon.
 
 ## Certifications
 
