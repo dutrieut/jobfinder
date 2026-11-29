@@ -41,9 +41,9 @@ def test_the_config_examples_are_valid_settings(
     config = load_config(user_files)
 
     assert config.search.locations == [
-        "Paris",
-        "Ile-de-France",
-        "Île-de-France",
+        "Lyon",
+        "Auvergne-Rhone-Alpes",
+        "Auvergne-Rhône-Alpes",
         "Remote",
     ]
     assert config.llm.client.api_key_name == "MY_OPENROUTER_KEY"
