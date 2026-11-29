@@ -5,7 +5,7 @@ import sys
 from importlib.metadata import PackageNotFoundError, version
 from logging.handlers import RotatingFileHandler
 
-from jobfinder.commands import delete_jobs, init, mcp, score, search, tui
+from jobfinder.commands import delete_jobs, edit, init, mcp, score, search, tui
 from jobfinder.commands.context import Context
 from jobfinder.config import (
     CompaniesConfig,
@@ -40,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command")
 
     init.register_parser(subparsers)
+    edit.register_parser(subparsers)
     search.register_parser(subparsers)
     score.register_parser(subparsers)
     tui.register_parser(subparsers)
@@ -49,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-async def _run_init(args: argparse.Namespace, user_files: UserFiles) -> None:
+async def _run_on_files(args: argparse.Namespace, user_files: UserFiles) -> None:
     await args.handler(args, user_files)
 
 
@@ -100,8 +101,10 @@ def main() -> None:
 def _execute(args: argparse.Namespace) -> None:
     user_files = UserFiles.locate(args.config, args.data)
     _configure_logging(args, user_files)
-    if args.command == "init":
-        asyncio.run(_run_init(args, user_files))
+    # init and edit only handle the user's files: they need no config, which may
+    # not exist yet or be invalid (the very reason to edit it)
+    if not getattr(args, "needs_config", True):
+        asyncio.run(_run_on_files(args, user_files))
         return
 
     user_files.warn_if_not_initialized()

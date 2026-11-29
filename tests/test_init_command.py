@@ -46,10 +46,22 @@ def test_init_writes_the_templates_and_creates_the_directories(fresh_dirs):
 def test_init_points_to_the_agent_next(fresh_dirs, capsys):
     run_init()
 
-    next_step = capsys.readouterr().out.split("Next:")[1]
+    next_step = capsys.readouterr().out.split("Next, fill in")[1]
     assert "jobfinder search" in next_step
     assert "jobfinder mcp" in next_step
     assert "jobfinder tui" not in next_step
+
+
+def test_init_names_the_files_to_fill_in_and_how_to_open_them(fresh_dirs, capsys):
+    config, _ = fresh_dirs
+
+    run_init()
+
+    next_step = capsys.readouterr().out.split("Next, fill in")[1]
+    assert str(config / "profile.md") in next_step
+    assert str(config / "cv.md") in next_step
+    assert "jobfinder edit profile" in next_step
+    assert "jobfinder edit cv" in next_step
 
 
 def test_init_uses_the_directories_given_on_the_command_line(tmp_path):
