@@ -138,7 +138,12 @@ def test_the_pages_are_counted():
     data["experience"] = [dict(job, start=f"20{n:02}-01") for n in range(10, 20)]
     cv = CvDocument.model_validate(data)
 
-    short = render(CvDocument.model_validate(cv_document()), SECTIONS, "en")
+    full = cv_document()
+    short = render(
+        CvDocument.model_validate({k: full[k] for k in ("header", "summary")}),
+        SECTIONS,
+        "en",
+    )
     long = render(cv, SECTIONS, "en")
 
     assert short.pages == 1

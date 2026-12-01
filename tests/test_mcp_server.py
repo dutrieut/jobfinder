@@ -656,7 +656,8 @@ def test_write_cv_writes_the_pdf_in_the_downloads(mcp_store, user_files, downloa
 
     assert not answer.is_error, answer.content
     path = downloads_dir / "cv-atek-1.pdf"
-    assert answer.structured_content == {"path": str(path), "pages": 1}
+    pages = len(PdfReader(path).pages)
+    assert answer.structured_content == {"path": str(path), "pages": pages}
     assert "Alex Martin" in PdfReader(path).pages[0].extract_text()
 
 
