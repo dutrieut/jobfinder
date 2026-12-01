@@ -141,9 +141,6 @@ ats:
   - name: Greenhouse
     slug: greenhouse
     tags: [ saas, hr ]
-  - name: GROPYUS
-    slug: gropyus
-    tags: [ construction ]
   - name: GuidePoint Security
     slug: guidepointsecurity
     tags: [ security, consulting ]
