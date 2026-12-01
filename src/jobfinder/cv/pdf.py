@@ -239,7 +239,7 @@ class _Pdf(FPDF):
             self.set_x(self.l_margin + indent)
             self.cell(w=_BULLET, h=_LINE, text="•")
             self.multi_cell(
-                align="L", w=0, h=_LINE, text=item, new_x=XPos.LMARGIN, new_y=YPos.NEXT
+                align="J", w=0, h=_LINE, text=item, new_x=XPos.LMARGIN, new_y=YPos.NEXT
             )
 
     def labelled(self, label: str, text: str, indent: float = 0) -> None:
