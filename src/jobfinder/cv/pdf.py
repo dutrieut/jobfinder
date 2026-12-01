@@ -86,7 +86,7 @@ _MONTHS: dict[Language, list[str]] = {
 _ONGOING: dict[Language, str] = {"en": "Present", "fr": "Aujourd'hui"}
 
 _MARGIN = 15  # mm, on every side of an A4 page
-_LINE = 5  # mm, the height of a line of body text
+_LINE = 6  # mm, the height of a line of body text
 _INDENT = 5  # mm, of the missions under their employer
 _BULLET = 4  # mm, from the bullet to its text
 
@@ -170,12 +170,12 @@ class _Pdf(FPDF):
 
     # -- blocks ----------------------------------------------------------
 
-    def text_font(self, style: str = "", size: float = 10) -> None:
+    def text_font(self, style: str = "", size: float = 11) -> None:
         self.set_font(_FONT, style=style, size=size)
 
     def header_block(self, cv: CvDocument) -> None:
         header = cv.header
-        self.text_font("B", 18)
+        self.text_font("B", 19)
         self.cell(text=header.name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         # (what is shown, where a click leads)
         contact: list[tuple[str, str]] = []
@@ -183,19 +183,19 @@ class _Pdf(FPDF):
             contact.append((header.email, f"mailto:{header.email}"))
         contact += [(text, "") for text in (header.phone, header.location) if text]
         contact += [(link, _web_target(link)) for link in header.links]
-        self.text_font(size=9.5)
+        self.text_font(size=10.5)
         for index, (text, target) in enumerate(contact):
             if index:
                 self.write(_LINE, " | ")
             self.write(_LINE, text, link=target)
         self.ln(_LINE + 3)
-        self.text_font("B", 13)
+        self.text_font("B", 14)
         self.cell(text=header.title.upper(), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.ln(1)
 
     def heading(self, title: str) -> None:
         self.ln(3)
-        self.text_font("B", 12)
+        self.text_font("B", 13)
         self.cell(text=title.upper(), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         y = self.get_y()
         self.line(self.l_margin, y, self.w - self.r_margin, y)
@@ -230,7 +230,7 @@ class _Pdf(FPDF):
         self.text_font(style)
         self.set_x(self.l_margin + indent)
         self.multi_cell(
-            align="L", w=0, h=_LINE, text=text, new_x=XPos.LMARGIN, new_y=YPos.NEXT
+            align="J", w=0, h=_LINE, text=text, new_x=XPos.LMARGIN, new_y=YPos.NEXT
         )
 
     def bullets(self, items: list[str], indent: float = 0) -> None:
