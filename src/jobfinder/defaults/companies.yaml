@@ -18,9 +18,6 @@ ats:
   - name: Algolia
     slug: algolia
     tags: [ saas, devtools, search ]
-  - name: Alma
-    slug: alma31
-    tags: [ fintech, payments ]
   - name: Anthropic
     slug: anthropic
     tags: [ ai ]
