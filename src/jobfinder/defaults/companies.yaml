@@ -318,9 +318,9 @@ ats:
   - name: Wolt
     slug: wolt
     tags: [ ecommerce, delivery ]
-  - name: xAI
-    slug: xai
-    tags: [ ai ]
+  - name: SpaceX
+    slug: spacex
+    tags: [ ai, aerospace ]
   - name: Zeta Global
     slug: zetaglobal
     tags: [ adtech, ai ]
