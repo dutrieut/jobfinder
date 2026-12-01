@@ -194,7 +194,7 @@ class _Pdf(FPDF):
         self.ln(1)
 
     def heading(self, title: str) -> None:
-        self.ln(3)
+        self.ln(5)
         self.text_font("B", 13)
         self.cell(text=title.upper(), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         y = self.get_y()
