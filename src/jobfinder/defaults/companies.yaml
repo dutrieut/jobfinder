@@ -42,6 +42,9 @@ ats:
   - name: Brex
     slug: brex
     tags: [ fintech ]
+  - name: Canonical
+    slug: Canonical
+    tags: [ opensource, devtools, cloud, infra ]
   - name: Celonis
     slug: celonis
     tags: [ saas, data ]
@@ -353,6 +356,9 @@ ats:
   - name: Back Market
     slug: backmarket
     tags: [ ecommerce, marketplace ]
+  - name: BeReal
+    slug: bereal
+    tags: [ social, mobile ]
   - name: Block labs
     slug: block-labs
     tags: [ crypto ]
@@ -425,6 +431,9 @@ ats:
   - name: Owkin
     slug: owkin
     tags: [ health, ai ]
+  - name: Parallel
+    slug: parallel
+    tags: [ healthcare, health, agents, ai ]
   - name: Pennylane
     slug: pennylane
     tags: [ fintech, saas ]
@@ -550,3 +559,6 @@ ats:
   - name: Veepee
     slug: veepee
     tags: [ ecommerce ]
+  - name: Winamax
+    slug: winamax
+    tags: [ betting, sport ]
