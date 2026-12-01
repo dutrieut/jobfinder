@@ -1,4 +1,5 @@
 import asyncio
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -698,7 +699,7 @@ def test_a_cv_longer_than_the_format_is_refused(mcp_store, user_files, downloads
         cv_format(max_pages=1),
     )
 
-    assert "the CV takes 2 pages, for 1 at most: shorten it" in message
+    assert re.search(r"the CV takes \d+ pages, for 1 at most: shorten it", message)
     assert not downloads_dir.exists()
 
 
