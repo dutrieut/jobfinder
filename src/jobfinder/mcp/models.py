@@ -75,8 +75,11 @@ class JobDetail(BaseModel):
     url: str | None
     published_at: datetime | None
     updated_at: datetime | None
-    salary: Any | None
     description_md: str | None = Field(description="the description as Markdown")
+    extra: dict[str, Any] = Field(
+        description="All extra data sent by one ATS, e.g remote policy, salary, "
+        "team details ..."
+    )
     found_at: datetime | None
     liked_at: datetime | None
     applied_at: datetime | None
@@ -122,8 +125,8 @@ class JobDetail(BaseModel):
             url=job.url,
             published_at=job.published_at,
             updated_at=job.updated_at,
-            salary=job.salary,
             description_md=job.description_md,
+            extra=job.extra,
             found_at=stored.found_at,
             liked_at=stored.liked_at,
             applied_at=stored.applied_at,
