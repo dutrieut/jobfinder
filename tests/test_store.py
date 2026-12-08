@@ -250,6 +250,7 @@ def test_job_with_every_field_makes_a_round_trip(client, make_job):
     job = make_job(
         published_at=datetime(2026, 8, 14, 15, 17, 23, tzinfo=UTC),
         updated_at=datetime(2026, 9, 2, 9, 38, 47, tzinfo=UTC),
+        extra={"salaryRange": {"min": 50000, "currency": "EUR", "tags": ["a", "b"]}},
         title="Ingénieur logiciel — Zürich 日本語",
         description_md="Line one\nLine two\n\n\"quoted\" 'single'",
     )
