@@ -250,7 +250,6 @@ def test_job_with_every_field_makes_a_round_trip(client, make_job):
     job = make_job(
         published_at=datetime(2026, 8, 14, 15, 17, 23, tzinfo=UTC),
         updated_at=datetime(2026, 9, 2, 9, 38, 47, tzinfo=UTC),
-        salary={"min": 50000, "currency": "EUR", "tags": ["a", "b"]},
         title="Ingénieur logiciel — Zürich 日本語",
         description_md="Line one\nLine two\n\n\"quoted\" 'single'",
     )
@@ -260,7 +259,7 @@ def test_job_with_every_field_makes_a_round_trip(client, make_job):
 
 
 def test_job_without_optional_fields_makes_a_round_trip(client, make_job):
-    job = make_job(published_at=None, updated_at=None, salary=None)
+    job = make_job(published_at=None, updated_at=None)
     add(client, job)
 
     stored = run(client.get_job(job.uid))
@@ -268,7 +267,6 @@ def test_job_without_optional_fields_makes_a_round_trip(client, make_job):
     assert stored == job
     assert stored.published_at is None
     assert stored.updated_at is None
-    assert stored.salary is None
 
 
 def test_job_with_fields_missing_from_the_ats_makes_a_round_trip(client, make_job):

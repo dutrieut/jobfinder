@@ -39,7 +39,6 @@ def test_to_dict_includes_uid_and_drops_none_values(make_job):
     assert data["uid"] == "greenhouse:acme:1"
     assert "published_at" not in data
     assert "updated_at" not in data
-    assert "salary" not in data
 
 
 def test_to_dict_serializes_dates_as_iso_strings(make_job):
@@ -54,7 +53,6 @@ def test_from_dict_round_trips_to_dict(make_job):
     job = make_job(
         published_at=datetime(2026, 8, 14, 15, 17, 23, tzinfo=UTC),
         updated_at=datetime(2026, 9, 2, 9, 38, 47, tzinfo=UTC),
-        salary={"min": 50000},
     )
 
     assert Job.from_dict(job.to_dict()) == job
