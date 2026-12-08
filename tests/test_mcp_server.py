@@ -43,6 +43,7 @@ def mcp_store(tmp_path, make_job):
             company_slug="atek",
             title="Python Developer",
             description_md="Build our **Django** backend. Remote friendly.",
+            extra={"workplaceType": "remote"},
         ),
         make_job(
             job_id="2",
@@ -220,6 +221,7 @@ def test_a_listed_job_is_short_with_its_marks_and_score(mcp_store, user_files):
     assert first["expired"] is False
     assert first["found_at"] is not None
     assert "description_md" not in first
+    assert "extra" not in first
     assert unscored["scored"] is False
     assert unscored["score"] is None
 
@@ -341,6 +343,7 @@ def test_get_job_gives_the_description_the_marks_and_the_score(mcp_store, user_f
 
     assert job["uid"] == PYTHON
     assert job["description_md"] == "Build our **Django** backend. Remote friendly."
+    assert job["extra"] == {"workplaceType": "remote"}
     assert job["url"] == "https://example.com/jobs/1"
     assert job["liked_at"] == "2026-09-03T00:00:00Z"
     assert job["applied_at"] is None
