@@ -242,7 +242,11 @@ def test_corrupted_entries_are_skipped_and_logged_in_listings(
 
     assert [s.job.uid for s in listed] == [good.uid]
     assert [s.job.uid for s in ranked] == [good.uid]
-    assert "skipping corrupted entry" in caplog.text
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert all("skipping corrupted entry" in r.getMessage() for r in warnings)
+    assert all(r.exc_info is None for r in warnings)  # the cause, not a traceback
+    assert "TypeError" in caplog.text  # bad_job: its data is a list
+    assert "JSONDecodeError" in caplog.text  # bad_score: its payload is not JSON
 
 
 # ---------------------------------------------------------------------
