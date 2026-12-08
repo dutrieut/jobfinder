@@ -1,6 +1,6 @@
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Self
 
@@ -31,7 +31,8 @@ class Job:
     description_md: str | None = None
     published_at: datetime | None = None
     updated_at: datetime | None = None
-    salary: Any | None = None
+    # what the ATS sends that the parser does not read (JSON values only)
+    extra: dict[str, Any] = field(default_factory=dict, hash=False)
 
     @property
     def uid(self) -> str:
@@ -42,18 +43,18 @@ class Job:
         data = data.copy()
         data.pop("uid", None)
 
-        for field in ("published_at", "updated_at"):
-            value = data.get(field)
+        for name in ("published_at", "updated_at"):
+            value = data.get(name)
             if value is not None:
-                data[field] = datetime.fromisoformat(value)
+                data[name] = datetime.fromisoformat(value)
 
         return cls(**data)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
-        for field in ("published_at", "updated_at"):
-            if data[field] is not None:
-                data[field] = data[field].isoformat()
+        for name in ("published_at", "updated_at"):
+            if data[name] is not None:
+                data[name] = data[name].isoformat()
         return {"uid": self.uid, **{k: v for k, v in data.items() if v is not None}}
 
     def to_json(
