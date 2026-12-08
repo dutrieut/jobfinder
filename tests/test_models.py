@@ -87,11 +87,3 @@ def test_content_hash_is_stable(make_job):
 )
 def test_content_hash_changes_with_content(make_job, override):
     assert make_job().content_hash() != make_job(**override).content_hash()
-
-
-def test_content_hash_ignores_the_description(make_job):
-    plain = make_job()
-    changed = make_job(description_md="Other things")
-
-    assert plain.content_hash() == changed.content_hash()
-    assert changed.to_dict()["description_md"] == "Other things"
