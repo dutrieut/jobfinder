@@ -117,7 +117,7 @@ def test_two_stores_can_share_the_same_file(db_path, make_job):
 
 def test_add_jobs_is_all_or_nothing(sqlite_store, make_job):
     good = make_job(job_id="1")
-    bad = make_job(job_id="2", salary=object())  # cannot be written as JSON
+    bad = make_job(job_id="2", extra={"x": object()})  # cannot be written as JSON
 
     with pytest.raises(TypeError):
         run(sqlite_store.add_jobs([good, bad]))

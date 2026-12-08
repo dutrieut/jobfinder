@@ -212,6 +212,7 @@ def test_parse_greenhouse(load_fixture, fixture, expected):
                 lever_job(
                     location="Paris,Lyon",
                     description_md="### Perks\n\n- Gym",
+                    extra={"categories": {"allLocations": ["Paris", "Lyon"]}},
                 )
             ],
             id="plain-fields-are-ignored-and-lists-are-kept",
@@ -221,6 +222,7 @@ def test_parse_greenhouse(load_fixture, fixture, expected):
             [
                 lever_job(
                     description_md="Intro\n\nBody\n\nFooter",
+                    extra={"categories": {"allLocations": ["Paris"]}},
                 )
             ],
             id="html-fields-fallback",
@@ -249,6 +251,7 @@ def test_parse_greenhouse(load_fixture, fixture, expected):
                     title="Paris job",
                     published_at=None,
                     description_md="",
+                    extra={"categories": {"allLocations": ["Paris"]}},
                 ),
                 lever_job(
                     job_id="l2",
@@ -257,6 +260,7 @@ def test_parse_greenhouse(load_fixture, fixture, expected):
                     url="https://example.com/l2",
                     published_at=None,
                     description_md="",
+                    extra={"categories": {"allLocations": ["London"]}},
                 ),
             ],
             id="parser-does-not-filter-locations",
