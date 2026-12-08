@@ -1,0 +1,27 @@
+[
+  {
+    "id": "l1",
+    "text": "Dev",
+    "hostedUrl": "https://example.com/l1",
+    "createdAt": 1790154788619,
+    "categories": {
+      "commitment": "Full-time",
+      "department": "Engineering",
+      "location": "Paris",
+      "team": "Backend",
+      "allLocations": [
+        "Paris"
+      ]
+    },
+    "descriptionPlain": "Plain text",
+    "description": "<p>Hello</p>",
+    "workplaceType": "hybrid",
+    "country": "FR",
+    "salaryRange": {
+      "currency": "EUR",
+      "interval": "per-year-salary",
+      "min": 60000,
+      "max": 80000
+    }
+  }
+]

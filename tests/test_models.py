@@ -83,7 +83,34 @@ def test_content_hash_is_stable(make_job):
 
 @pytest.mark.parametrize(
     "override",
-    [{"title": "Other"}, {"location": "London"}, {"company": "Globex"}],
+    [
+        {"title": "Other"},
+        {"location": "London"},
+        {"company": "Globex"},
+        {"description_md": "Other things"},
+        {"extra": {"workplaceType": "remote"}},
+    ],
 )
 def test_content_hash_changes_with_content(make_job, override):
     assert make_job().content_hash() != make_job(**override).content_hash()
+
+
+def test_content_hash_does_not_depend_on_the_order_of_the_extra_keys(make_job):
+    one = make_job(extra={"a": 1, "b": {"c": 2, "d": 3}})
+    other = make_job(extra={"b": {"d": 3, "c": 2}, "a": 1})
+
+    assert one.content_hash() == other.content_hash()
+
+
+def test_extra_is_in_the_dict_and_survives_the_round_trip(make_job):
+    job = make_job(extra={"workplaceType": "remote", "salaryRange": {"min": 50000}})
+
+    assert job.to_dict()["extra"] == job.extra
+    assert Job.from_dict(job.to_dict()) == job
+
+
+def test_extra_is_empty_by_default_and_not_shared_between_jobs(make_job):
+    first, second = make_job(), make_job()
+
+    assert first.extra == {}
+    assert first.extra is not second.extra

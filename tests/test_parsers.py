@@ -429,3 +429,61 @@ def test_greenhouse_description_is_unescaped_before_it_is_read_as_html():
     [job] = parse_greenhouse(payload, GREENHOUSE_TARGET, KEEP_ALL, NONE_KNOWN)
 
     assert job.description_md == "Hello **you**"
+
+
+# ---------------------------------------------------------------------
+# Extra: what the ATS sends and the parser does not read
+# ---------------------------------------------------------------------
+
+
+def test_greenhouse_keeps_the_keys_it_does_not_read_in_extra(load_fixture):
+    payload = load_fixture("greenhouse/extra_fields.json")
+
+    [job] = parse_greenhouse(payload, GREENHOUSE_TARGET, KEEP_ALL, NONE_KNOWN)
+
+    assert job.extra == {
+        "requisition_id": "R-42",
+        "departments": [{"id": 1, "name": "Engineering"}],
+        "offices": [{"id": 2, "name": "Paris", "location": "Paris, France"}],
+        "metadata": [{"id": 3, "name": "Remote policy", "value": "Hybrid"}],
+    }
+
+
+def test_ashby_keeps_the_keys_it_does_not_read_in_extra(load_fixture):
+    payload = load_fixture("ashbyhq/extra_fields.json")
+
+    [job] = parse_ashbyhq(payload, ASHBY_TARGET, KEEP_ALL, NONE_KNOWN)
+
+    # no descriptionPlain: it repeats the description
+    assert job.extra == {
+        "isRemote": True,
+        "workplaceType": "Remote",
+        "department": "Engineering",
+        "employmentType": "FullTime",
+        "compensation": {"compensationTierSummary": "60K - 80K EUR"},
+    }
+
+
+def test_lever_keeps_the_keys_it_does_not_read_in_extra(load_fixture):
+    payload = load_fixture("lever/extra_fields.json")
+
+    [job] = parse_lever(payload, LEVER_TARGET, KEEP_ALL, NONE_KNOWN)
+
+    # no descriptionPlain; categories stays whole, with its team and commitment
+    assert job.extra == {
+        "categories": {
+            "commitment": "Full-time",
+            "department": "Engineering",
+            "location": "Paris",
+            "team": "Backend",
+            "allLocations": ["Paris"],
+        },
+        "workplaceType": "hybrid",
+        "country": "FR",
+        "salaryRange": {
+            "currency": "EUR",
+            "interval": "per-year-salary",
+            "min": 60000,
+            "max": 80000,
+        },
+    }
