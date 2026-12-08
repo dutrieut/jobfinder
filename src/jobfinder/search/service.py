@@ -193,7 +193,7 @@ class SearchService:
             new_jobs.extend(new)
         return new_jobs
 
-    async def _clean(self, results: list[_FetchResult]) -> None:
+    async def _clean(self, results: list[_FetchResult], known: Collection[str]) -> None:
         """Reconcile the stored jobs with the postings of their company.
 
         Only companies that answered are considered: a failed or skipped
@@ -202,14 +202,18 @@ class SearchService:
         then marked as expired and kept. An expired job that is listed again is
         restored. A search restricted to some companies only restores. With
         dry_run, only logs.
+
+        The stored jobs that cannot be read (`known` minus the ones the store
+        lists) are deleted whatever their company: nothing else could ever
+        remove them, and `known` would keep the next search from storing them again.
         """
         fetched = [r for r in results if isinstance(r, _Fetched)]
         companies = {f"{r.target.ats}:{r.target.slug}" for r in fetched}
         current = {job.uid for r in fetched for job in r.jobs}
+        stored = await self._store.list_jobs_with_scores()
+        await self._purge(sorted(set(known) - {e.job.uid for e in stored}))
         entries = [
-            entry
-            for entry in await self._store.list_jobs_with_scores()
-            if entry.job.uid.rsplit(":", 1)[0] in companies
+            entry for entry in stored if entry.job.uid.rsplit(":", 1)[0] in companies
         ]
         restored = sorted(
             e.job.uid for e in entries if e.job.uid in current and e.expired_at
@@ -224,6 +228,26 @@ class SearchService:
         )
         await self._delete(deleted)
         await self._expire(expiring)
+
+    async def _purge(self, uids: list[str]) -> None:
+        if not uids:
+            return
+        listing = "\n".join(uids)
+        if self._dry_run:
+            logger.info(
+                "dry run: %d unreadable offer(s) would be deleted:\n%s",
+                len(uids),
+                listing,
+            )
+            return
+        deleted = await self._store.delete_jobs(uids)
+        logger.warning(
+            "Deleted %d/%d unreadable offer(s), with their marks; the next search "
+            "stores them again if they are still listed:\n%s",
+            deleted,
+            len(uids),
+            listing,
+        )
 
     async def _restore(self, uids: list[str]) -> None:
         if not uids:
@@ -290,7 +314,7 @@ class SearchService:
             results = await self._fetch_all(session, targets, known, on_progress)
 
         new_jobs = await self._store_new(results, known)
-        await self._clean(results)
+        await self._clean(results, known)
         report = SearchReport(
             new_jobs=new_jobs,
             failed=[r.target for r in results if isinstance(r, _Failed)],

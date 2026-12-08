@@ -1,4 +1,5 @@
 import asyncio
+import sqlite3
 from datetime import UTC, datetime
 
 import httpx
@@ -818,3 +819,50 @@ def test_a_dry_run_converts_only_the_jobs_not_stored_yet(
 
     assert report.new_jobs == []
     assert converted == []
+
+
+# ---------------------------------------------------------------------
+# Unreadable stored jobs
+# ---------------------------------------------------------------------
+
+
+def corrupt(store, uid: str) -> None:
+    conn = sqlite3.connect(store._path)
+    conn.execute("UPDATE jobs SET data = '{not json' WHERE uid = ?", (uid,))
+    conn.commit()
+    conn.close()
+
+
+def test_an_unreadable_stored_job_is_deleted_then_stored_again(
+    boards, make_service, store
+):
+    search(make_service())
+    corrupt(store, "greenhouse:acme:123")
+
+    search(make_service())
+    assert stored_uids(store) == ["greenhouse:acme:456"]
+
+    search(make_service())
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
+    job = asyncio.run(store.get_job("greenhouse:acme:123"))
+    assert job.description_md == "One"
+
+
+def test_an_unreadable_job_of_a_company_not_searched_is_deleted_too(
+    boards, make_service, store
+):
+    search(make_service())
+    corrupt(store, "greenhouse:acme:123")
+
+    search(make_service(company_slug="other"))
+
+    assert stored_uids(store) == ["greenhouse:acme:456"]
+
+
+def test_dry_run_keeps_the_unreadable_jobs(boards, make_service, store):
+    search(make_service())
+    corrupt(store, "greenhouse:acme:123")
+
+    search(make_service(dry_run=True))
+
+    assert stored_uids(store) == ["greenhouse:acme:123", "greenhouse:acme:456"]
