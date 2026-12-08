@@ -76,9 +76,7 @@ class Job:
         return f"Job<{self.uid}>"
 
     def content_hash(self) -> str:
-        # the formatting of the description is not what the scoring reads
-        content = {k: v for k, v in self.to_dict().items() if k != "description_md"}
         canonical = json.dumps(
-            content, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+            self.to_dict(), ensure_ascii=False, separators=(",", ":"), sort_keys=True
         )
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
