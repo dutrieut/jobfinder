@@ -12,8 +12,46 @@ Keep = Callable[[Job], bool]
 Parse = Callable[[Any, Target, Keep, Collection[str]], Iterator[Job]]
 
 
-def _md(raw: str | None, unescape: bool = False) -> str:
-    return html_to_markdown(sanitize_html(raw, unescape=unescape))
+# The fully consumed keys.
+_GREENHOUSE_CONSUMED = frozenset(
+    {
+        "id",
+        "title",
+        "location",
+        "absolute_url",
+        "first_published",
+        "updated_at",
+        "content",
+    }
+)
+_ASHBYHQ_CONSUMED = frozenset(
+    {
+        "id",
+        "title",
+        "location",
+        "secondaryLocations",
+        "jobUrl",
+        "publishedAt",
+        "descriptionHtml",
+    },
+)
+_LEVER_CONSUMED = frozenset(
+    {
+        "id",
+        "text",
+        "hostedUrl",
+        "createdAt",
+        "opening",
+        "description",
+        "descriptionBody",
+        "lists",
+        "additional",
+    },
+)
+_ASHBYHQ_IGNORED = frozenset({"descriptionPlain"})
+_LEVER_IGNORED = frozenset(
+    {"openingPlain", "descriptionPlain", "descriptionBodyPlain", "additionalPlain"}
+)
 
 
 def _describe(
@@ -29,6 +67,18 @@ def _describe(
         return job
     description_md = describe()
     return replace(job, description_md=description_md)
+
+
+def _extra(
+    raw: dict[str, Any],
+    consumed: Collection[str],
+    ignored: Collection[str] = (),
+) -> dict[str, Any]:
+    return {k: v for k, v in raw.items() if k not in consumed and k not in ignored}
+
+
+def _md(raw: str | None, unescape: bool = False) -> str:
+    return html_to_markdown(sanitize_html(raw, unescape=unescape))
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +117,7 @@ def parse_greenhouse(
             url=raw.get("absolute_url"),
             published_at=parse_date(raw.get("first_published")),
             updated_at=parse_date(raw.get("updated_at")),
+            extra=_extra(raw, _GREENHOUSE_CONSUMED),
         )
         job = _describe(
             light,
@@ -100,6 +151,7 @@ def parse_ashbyhq(
             location=location,
             url=raw.get("jobUrl"),
             published_at=parse_date(raw.get("publishedAt")),
+            extra=_extra(raw, _ASHBYHQ_CONSUMED, _ASHBYHQ_IGNORED),
         )
         job = _describe(
             light,
@@ -142,7 +194,7 @@ def parse_lever(
             location=location,
             url=raw.get("hostedUrl"),
             published_at=parse_date(raw.get("createdAt")),
-            salary=raw.get("salaryRange"),
+            extra=_extra(raw, _LEVER_CONSUMED, _LEVER_IGNORED),
         )
         job = _describe(
             light,
