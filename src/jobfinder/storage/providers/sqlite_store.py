@@ -140,8 +140,14 @@ def _load_entries(rows: Sequence[_Row]) -> list[StoredJob]:
     for row in rows:
         try:
             entries.append(_load_entry(row))
-        except StoreError:
-            logger.warning("skipping corrupted entry %s", row[0], exc_info=True)
+        except StoreError as exc:
+            cause = exc.__cause__ or exc
+            logger.warning(
+                "skipping corrupted entry %s: %s: %s",
+                row[0],
+                type(cause).__name__,
+                cause,
+            )
     return entries
 
 
