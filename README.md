@@ -99,7 +99,7 @@ Then talk to your agent as usual, for instance:
 | Tool | What the agent gets |
 |---|---|
 | `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
-| `get_job` | One posting: its description as Markdown, your marks, the justification of each criterion of its score, and who gave it (`agent` or the LLM model asked), with the model that answered when you asked a router such as `openrouter/auto` |
+| `get_job` | One posting: its description as Markdown, the extra fields its job board sent (the remote policy, the salary or the team, when it gives them), your marks, the justification of each criterion of its score, and who gave it (`agent` or the LLM model asked), with the model that answered when you asked a router such as `openrouter/auto` |
 | `get_profile` | Your `profile.md` |
 | `get_rubric` | Your rubric, as the scoring model reads it (without the weights) |
 | `list_companies` | The companies searched, with their slug and sectors |
@@ -161,7 +161,7 @@ Without scoring, your agent and the dashboard show every posting found. Scoring 
   jobfinder score       # or `s` on a posting in the dashboard
   ```
 
-  The scores are stored: the dashboard sorts by them, your agent filters and sorts on them (`min_score`), and a posting is scored again only when something changed. Only the posting and your profile go to the LLM. Details in [`score`](#score).
+  The scores are stored: the dashboard sorts by them, your agent filters and sorts on them (`min_score`), and a posting is scored again only when something changed. Only the posting (its description and the extra fields its job board sent) and your profile go to the LLM. Details in [`score`](#score).
 
 - **With a local model through [Ollama](https://ollama.com)**, no API key, and nothing leaves your machine. Pull a model, then say so in your `config.yaml`:
 
@@ -357,7 +357,7 @@ Details:
 jobfinder score [--uid <ats:slug:id>]
 ```
 
-Scores every stored job, or only `--uid`. A job is **scored again only if something changed**, even when given with `--uid`: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job (so moving to another model, an Ollama one for instance, scores every job again). A score your agent gave is kept whatever the model. Expired jobs are skipped unless given with `--uid`.
+Scores every stored job, or only `--uid`. A job is **scored again only if something changed**, even when given with `--uid`: the model, the rubric `version`, the content of the profile or of the rubric, or the content of the job, its description and the extra fields its job board sent included (so moving to another model, an Ollama one for instance, scores every job again). A score your agent gave is kept whatever the model. Expired jobs are skipped unless given with `--uid`.
 
 The uid of a posting is `<ats>:<company slug>:<id>`, `greenhouse:acme:4012` for instance. The [dashboard](#tui) shows it in the detail of the selected posting, under the link to the offer; your agent gets it with every posting it lists or reads (`list_jobs`, `get_job`), so you can ask it: *"What is the uid of the Acme backend posting?"*
 
@@ -423,7 +423,7 @@ Deletes the stored jobs and their scores, except the ones you liked or applied t
 
 `storage.type` selects where results are kept; only `sqlite` exists.
 
-- **`sqlite`**: one file, `jobfinder.db`, in the data directory, in WAL mode (safe for concurrent use, so `search` can run while the dashboard is open). `jobs` holds each parsed `Job` as JSON; `scores` its score (the `criteria`, `knockouts`, `value` (the 0-100 score, `null` if rejected) and `meta` (model, rubric version, hashes) used for caching); `applications`, `likes` and `expirations` the dates you applied, liked, or the job left its ATS; `discoveries` the date jobfinder first stored it (none for the jobs stored by a version that did not record it yet). All of them are deleted with their job.
+- **`sqlite`**: one file, `jobfinder.db`, in the data directory, in WAL mode (safe for concurrent use, so `search` can run while the dashboard is open). `jobs` holds each parsed `Job` as JSON, with the fields its job board sent that jobfinder does not read (`extra`); `scores` its score (the `criteria`, `knockouts`, `value` (the 0-100 score, `null` if rejected) and `meta` (model, rubric version, hashes) used for caching); `applications`, `likes` and `expirations` the dates you applied, liked, or the job left its ATS; `discoveries` the date jobfinder first stored it (none for the jobs stored by a version that did not record it yet). All of them are deleted with their job.
 - The schema is created or completed when the file is opened; a file written by a newer version is refused.
 - To start over, delete the file or run `jobfinder delete-jobs --all`.
 
