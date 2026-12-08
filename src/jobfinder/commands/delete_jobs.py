@@ -28,7 +28,10 @@ async def run(ctx: Context) -> None:
     stored = await store.list_jobs_with_scores()
     kept = [] if args.all else [s for s in stored if s.liked_at or s.applied_at]
     kept_uids = {s.job.uid for s in kept}
-    uids = {s.job.uid for s in stored} - kept_uids
+    readable = {s.job.uid for s in stored}
+    # unreadable ones are not listed above, and nothing else could ever remove them
+    unreadable = await store.list_job_uids() - readable
+    uids = (readable - kept_uids) | unreadable
     if not uids:
         logger.info("nothing to delete (%d liked or applied job(s) kept)", len(kept))
         return

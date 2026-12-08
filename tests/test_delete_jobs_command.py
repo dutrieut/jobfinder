@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import sqlite3
 from datetime import UTC, datetime
 
 import pytest
@@ -136,3 +137,14 @@ def test_only_marked_jobs_does_not_ask(store, marked, monkeypatch):
     delete(store, yes=False)
 
     assert stored(store) == {job.uid for job in marked}
+
+
+def test_an_unreadable_job_is_deleted_even_without_all(store, filled, tmp_path):
+    conn = sqlite3.connect(tmp_path / "jobfinder.db")
+    conn.execute("UPDATE jobs SET data = '{not json' WHERE uid = ?", (filled[1].uid,))
+    conn.commit()
+    conn.close()
+
+    delete(store, yes=True)
+
+    assert stored(store) == set()
