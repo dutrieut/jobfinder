@@ -114,6 +114,7 @@ RUST = "greenhouse:adyen:3"
 # ---------------------------------------------------------------------
 READING = {
     "list_jobs",
+    "show_jobs",
     "get_job",
     "get_profile",
     "get_rubric",
@@ -803,3 +804,49 @@ def test_a_directory_that_cannot_be_written_is_an_error(
 # ---------------------------------------------------------------------
 def test_the_mcp_command_is_registered():
     assert build_parser().parse_args(["mcp"]).handler is mcp_command.run
+
+
+# ---------------------------------------------------------------------
+# the jobs view (MCP Apps)
+# ---------------------------------------------------------------------
+JOBS_UI = "ui://jobfinder/jobs.html"
+
+
+def test_show_jobs_is_bound_to_the_jobs_view(mcp_store, user_files):
+    tool = listed_tools(mcp_store, user_files)["show_jobs"]
+
+    assert tool.meta == {"ui": {"resourceUri": JOBS_UI}}
+
+
+def test_the_jobs_view_is_served_as_an_app(mcp_store, user_files):
+    async def main():
+        async with Client(server_on(mcp_store, user_files)) as client:
+            listed = (await client.list_resources()).resources
+            read = await client.read_resource(JOBS_UI)
+            return listed, read.contents[0]
+
+    listed, content = asyncio.run(main())
+
+    assert [resource.uri for resource in listed] == [JOBS_UI]
+    assert content.mime_type == "text/html;profile=mcp-app"
+    assert "ui/initialize" in content.text  # the page talks to its host
+
+
+def test_show_jobs_gives_the_first_page_like_list_jobs(mcp_store, user_files):
+    shown = result(mcp_store, user_files, "show_jobs")
+
+    assert shown == result(mcp_store, user_files, "list_jobs")
+
+
+def test_show_jobs_filters(mcp_store, user_files):
+    shown = result(mcp_store, user_files, "show_jobs", {"liked": True})
+
+    assert uids(shown) == [PYTHON]
+    assert shown["total"] == 1
+
+
+def test_show_jobs_limits_the_page(mcp_store, user_files):
+    shown = result(mcp_store, user_files, "show_jobs", {"limit": 1})
+
+    assert uids(shown) == [PYTHON]
+    assert shown["total"] == 3
