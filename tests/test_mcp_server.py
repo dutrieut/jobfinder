@@ -830,6 +830,7 @@ def test_the_jobs_view_is_served_as_an_app(mcp_store, user_files):
     assert [resource.uri for resource in listed] == [JOBS_UI]
     assert content.mime_type == "text/html;profile=mcp-app"
     assert "ui/initialize" in content.text  # the page talks to its host
+    assert "ui/update-model-context" in content.text  # and tells it the picked job
 
 
 def test_show_jobs_gives_the_first_page_like_list_jobs(mcp_store, user_files):
@@ -843,6 +844,13 @@ def test_show_jobs_filters(mcp_store, user_files):
 
     assert uids(shown) == [PYTHON]
     assert shown["total"] == 1
+
+
+def test_list_and_show_jobs_search_the_title_and_the_company(mcp_store, user_files):
+    for tool in ("list_jobs", "show_jobs"):
+        found = result(mcp_store, user_files, tool, {"q": "adyen"})
+
+        assert sorted(uids(found)) == sorted([GO, RUST])
 
 
 def test_show_jobs_limits_the_page(mcp_store, user_files):

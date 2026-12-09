@@ -81,7 +81,12 @@
   .badge.low { background: color-mix(in srgb, var(--low) 22%, transparent); color: var(--low); }
   .marks { color: var(--fg2); font-size: 12px; }
   .more { margin: 10px; }
-  .detail { min-width: 0; }
+  .detail {
+    min-width: 0;
+    max-height: 560px;
+    overflow: auto;
+    padding-right: 4px;
+  }
   .detail h2 { margin: 0 0 4px; font-size: 18px; }
   .detail h3 { margin: 16px 0 6px; font-size: 14px; }
   .meta { color: var(--fg2); margin-bottom: 8px; }
@@ -91,12 +96,6 @@
   table { border-collapse: collapse; width: 100%; }
   td, th { text-align: left; vertical-align: top; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); }
   th { width: 34%; font-weight: 600; color: var(--fg2); }
-  pre {
-    margin: 0;
-    font: 12px/1.4 var(--mono);
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
   .desc p { margin: 0 0 8px; }
   .desc ul, .desc ol { margin: 0 0 8px; padding-left: 20px; }
   .desc code { font-family: var(--mono); background: var(--bg2); padding: 0 4px; border-radius: 4px; }
@@ -106,7 +105,7 @@
 </head>
 <body>
 <div class="bar">
-  <input id="q" type="search" placeholder="Words or a phrase (several: separate them with commas)" aria-label="Search">
+  <input id="q" type="search" placeholder="Search the title or the company" aria-label="Search">
   <select id="mark" aria-label="Show">
     <option value="all">All</option>
     <option value="liked">Liked</option>
@@ -383,13 +382,6 @@ function table(rows) {
   );
 }
 
-function valueNode(value) {
-  if (value !== null && typeof value === "object") {
-    return el("pre", {}, JSON.stringify(value, null, 2));
-  }
-  return el("span", {}, String(value));
-}
-
 function scoreSection(job) {
   const details = job.score_details;
   if (!details) return null;
@@ -423,7 +415,6 @@ function renderDetail() {
     event.preventDefault();
     openLink(anchor.dataset.href);
   });
-  const extra = Object.entries(job.extra || {});
   const place = [job.company, job.location, day(job.published_at)].filter(Boolean).join(" · ");
   // `el` flattens the sections: some are lists of nodes
   const content = el(
@@ -455,10 +446,6 @@ function renderDetail() {
       isWebUrl(job.url) && el("button", { type: "button", onclick: () => openLink(job.url) }, "Open the offer"),
     ),
     scoreSection(job),
-    extra.length > 0 && [
-      el("h3", {}, "Data from the job board"),
-      table(extra.map(([name, value]) => [name, valueNode(value)])),
-    ],
     el("h3", {}, "Description"),
     job.description_md ? desc : el("p", { class: "muted" }, "(no description)"),
     el("p", { class: "muted" }, "uid: " + job.uid),
@@ -479,9 +466,29 @@ async function select(uid) {
     if (state.selected !== uid) return; // another job was picked meanwhile
     state.detail = job;
     renderDetail();
+    tellModel(job);
   } catch (error) {
     $("detail").replaceChildren(el("p", { class: "error" }, error.message));
   }
+}
+
+// What the user looks at, for the model: the host adds it to the context of the
+// next turn ("this job" in the chat). The host may not support it: ignored then.
+function tellModel(job) {
+  const lines = [
+    "The user is looking at this job in the jobs view:",
+    `uid: ${job.uid}`,
+    `title: ${job.title || "(untitled)"}`,
+    `company: ${job.company || "?"}`,
+  ];
+  if (job.location) lines.push(`location: ${job.location}`);
+  if (job.scored) lines.push(`score: ${job.score === null ? "rejected" : Math.round(job.score)}`);
+  if (job.liked_at) lines.push("liked");
+  if (job.applied_at) lines.push("applied");
+  request("ui/update-model-context", {
+    content: [{ type: "text", text: lines.join("
+") }],
+  }).catch(() => {});
 }
 
 async function toggle(tool, key, on) {
@@ -501,10 +508,9 @@ async function toggle(tool, key, on) {
 }
 
 function listArguments(offset) {
-  const args = { limit: PAGE, offset, sort: $("sort").value, text_mode: "all" };
-  // a phrase stays whole ("early career"); commas separate terms, which all must be found
-  const terms = $("q").value.split(",").map((term) => term.trim()).filter(Boolean);
-  if (terms.length) args.text = terms;
+  const args = { limit: PAGE, offset, sort: $("sort").value };
+  const q = $("q").value.trim();
+  if (q) args.q = q;
   switch ($("mark").value) {
     case "liked": args.liked = true; break;
     case "applied": args.applied = true; break;
@@ -527,7 +533,7 @@ async function load(offset) {
 
 // what the agent asked for in show_jobs, shown in the controls
 function prefill(args) {
-  if (Array.isArray(args.text)) $("q").value = args.text.join(", ");
+  if (args.q) $("q").value = args.q;
   if (args.sort) $("sort").value = args.sort;
   if (args.liked) $("mark").value = "liked";
   else if (args.applied) $("mark").value = "applied";
