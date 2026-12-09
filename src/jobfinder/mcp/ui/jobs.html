@@ -80,6 +80,15 @@
   .badge.mid { background: color-mix(in srgb, var(--mid) 22%, transparent); color: var(--mid); }
   .badge.low { background: color-mix(in srgb, var(--low) 22%, transparent); color: var(--low); }
   .marks { color: var(--fg2); font-size: 12px; }
+  .picked {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    color: var(--accent);
+  }
   .more { margin: 10px; }
   .detail {
     min-width: 0;
@@ -120,6 +129,10 @@
 <div class="layout">
   <div class="list" id="list">
     <div class="count" id="count">Waiting for the jobs…</div>
+    <div class="picked" id="picked" hidden>
+      <span id="picked-text"></span>
+      <button type="button" id="picked-all">Show all</button>
+    </div>
     <div id="rows"></div>
     <button class="more" id="more" hidden>More</button>
   </div>
@@ -310,7 +323,7 @@ function markdown(source) {
 // State and rendering
 // ---------------------------------------------------------------------
 const PAGE = 50;
-const state = { jobs: [], total: 0, selected: null, detail: null, loading: false };
+const state = { jobs: [], total: 0, selected: null, detail: null, loading: false, uids: [] };
 
 function badgeFor(job) {
   if (!job.scored) return el("div", { class: "badge", title: "Not scored" }, "–");
@@ -474,6 +487,8 @@ async function select(uid) {
 
 // What the user looks at, for the model: the host adds it to the context of the
 // next turn ("this job" in the chat). The host may not support it: ignored then.
+const NEWLINE = String.fromCharCode(10);
+
 function tellModel(job) {
   const lines = [
     "The user is looking at this job in the jobs view:",
@@ -486,8 +501,7 @@ function tellModel(job) {
   if (job.liked_at) lines.push("liked");
   if (job.applied_at) lines.push("applied");
   request("ui/update-model-context", {
-    content: [{ type: "text", text: lines.join("
-") }],
+    content: [{ type: "text", text: lines.join(NEWLINE) }],
   }).catch(() => {});
 }
 
@@ -511,6 +525,7 @@ function listArguments(offset) {
   const args = { limit: PAGE, offset, sort: $("sort").value };
   const q = $("q").value.trim();
   if (q) args.q = q;
+  if (state.uids.length) args.uids = state.uids;
   switch ($("mark").value) {
     case "liked": args.liked = true; break;
     case "applied": args.applied = true; break;
@@ -533,11 +548,18 @@ async function load(offset) {
 
 // what the agent asked for in show_jobs, shown in the controls
 function prefill(args) {
+  state.uids = Array.isArray(args.uids) ? args.uids : [];
+  renderPicked();
   if (args.q) $("q").value = args.q;
   if (args.sort) $("sort").value = args.sort;
   if (args.liked) $("mark").value = "liked";
   else if (args.applied) $("mark").value = "applied";
   else if (args.scored === false) $("mark").value = "unscored";
+}
+
+function renderPicked() {
+  $("picked").hidden = state.uids.length === 0;
+  $("picked-text").textContent = `Picked by the agent (${state.uids.length})`;
 }
 
 let timer = null;
@@ -548,6 +570,11 @@ function reload() {
 $("q").addEventListener("input", reload);
 $("mark").addEventListener("change", reload);
 $("sort").addEventListener("change", reload);
+$("picked-all").addEventListener("click", () => {
+  state.uids = [];
+  renderPicked();
+  load(0);
+});
 $("more").addEventListener("click", () => load(state.jobs.length));
 
 // ---------------------------------------------------------------------

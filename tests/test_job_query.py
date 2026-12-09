@@ -84,6 +84,14 @@ def test_filters(entries, job_filter, expected):
     assert ids(select_jobs(entries.values(), job_filter)) == expected
 
 
+def test_uids_keep_only_these_jobs(entries):
+    wanted = [entries["unscored"].job.uid, entries["go"].job.uid, "no:such:job"]
+
+    selected = select_jobs(entries.values(), JobFilter(uids=wanted))
+
+    assert ids(selected) == ["2", "4"]
+
+
 def test_tags_keep_the_jobs_of_any_of_them(entries):
     tags = {("greenhouse", "acme"): ["fintech"], ("greenhouse", "globex"): ["AI"]}
 
