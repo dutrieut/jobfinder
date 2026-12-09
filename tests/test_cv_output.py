@@ -11,13 +11,12 @@ def test_a_configured_directory_is_used_with_its_home_expanded():
     assert output_dir(Path("~/cvs")) == Path.home() / "cvs"
 
 
-def test_the_file_is_named_after_the_company_and_the_job(make_job):
-    job = make_job(company_slug="acme", job_id="4012")
-
-    assert file_name(job) == "cv-acme-4012.pdf"
+def test_the_file_is_named_after_the_company_and_the_posting():
+    assert file_name("acme", "4012") == "cv-acme-4012.pdf"
 
 
-def test_the_file_name_keeps_only_safe_characters(make_job):
-    job = make_job(company_slug="acme", job_id="a/b:c d")
-
-    assert file_name(job) == "cv-acme-a-b-c-d.pdf"
+def test_the_file_name_keeps_only_safe_characters():
+    assert file_name("acme", "a/b:c d") == "cv-acme-a-b-c-d.pdf"
+    assert file_name("Click House", "Sr. Engineer (Remote)") == (
+        "cv-Click-House-Sr.-Engineer-Remote.pdf"
+    )

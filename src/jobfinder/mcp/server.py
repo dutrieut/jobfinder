@@ -288,20 +288,41 @@ def build_server(
 
     @tool(_CVS)
     async def write_cv(
-        uid: Annotated[str, _UID],
         cv: Annotated[
             CvDocument,
             Field(description="the content of the CV; jobfinder lays it out"),
         ],
+        uid: Annotated[
+            str | None,
+            Field(description="the uid given by list_jobs, for a stored job"),
+        ] = None,
+        company: Annotated[
+            str | None,
+            Field(description="for a posting that is not stored: its company"),
+        ] = None,
+        title: Annotated[
+            str | None,
+            Field(description="for a posting that is not stored: its title"),
+        ] = None,
     ) -> CvFile:
-        """Write the user's CV for a stored job as a PDF: pick from the user's CV
+        """Write the user's CV for a job as a PDF: pick from the user's CV
         (get_cv) what fits the job (get_job) and word it for the job, stating
-        nothing that the CV does not. Write only the sections get_cv lists, in its
+        nothing that the CV does not. Give the uid of a stored job, or, for a
+        posting the user gave (not stored: it may not match the search), its
+        company and title. Write only the sections get_cv lists, in its
         language, and leave out a section the user's CV has nothing for. A CV
         longer than its max_pages is refused: shorten it and call again. Replaces
         the PDF written before for the same job, and gives its path, to tell the
         user."""
-        stored = await stored_job(uid)
+        if uid is not None:
+            if company is not None or title is not None:
+                raise ToolError("give the uid of a stored job, or a company and title")
+            stored = await stored_job(uid)
+            name = file_name(stored.job.company_slug, stored.job.job_id)
+        elif company and title:
+            name = file_name(company, title)
+        else:
+            raise ToolError("give the uid of a stored job, or a company and title")
         if extra := extra_sections(cv, cv_config.sections):
             raise ToolError(
                 f"sections not in the format, leave them out: {', '.join(extra)}"
@@ -318,7 +339,7 @@ def build_server(
                 f"the CV takes {rendered.pages} pages, for {cv_config.max_pages} at "
                 "most: shorten it (fewer bullets, shorter sentences) and call again"
             )
-        path = output_dir(cv_config.output_dir) / file_name(stored.job)
+        path = output_dir(cv_config.output_dir) / name
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(rendered.data)
