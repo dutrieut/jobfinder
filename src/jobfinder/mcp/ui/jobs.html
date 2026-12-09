@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobs</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--color-background-primary, Canvas);
+    --bg2: var(--color-background-secondary, color-mix(in srgb, CanvasText 5%, Canvas));
+    --fg: var(--color-text-primary, CanvasText);
+    --fg2: var(--color-text-secondary, color-mix(in srgb, CanvasText 62%, Canvas));
+    --line: var(--color-border-primary, color-mix(in srgb, CanvasText 16%, Canvas));
+    --accent: var(--color-ring-info, #2563eb);
+    --radius: var(--border-radius-md, 8px);
+    --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    --mono: var(--font-mono, ui-monospace, Consolas, monospace);
+    --good: #16a34a;
+    --mid: #d97706;
+    --low: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.45 var(--sans);
+    padding: 12px;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .bar input[type="search"] { flex: 1 1 200px; min-width: 0; }
+  input, select, button {
+    background: var(--bg2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .layout { display: grid; grid-template-columns: minmax(240px, 2fr) 3fr; gap: 12px; }
+  @media (max-width: 640px) { .layout { grid-template-columns: 1fr; } }
+  .list {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    max-height: 560px;
+    overflow: auto;
+  }
+  .count { color: var(--fg2); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .job {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 8px 10px;
+  }
+  .job:hover, .job[aria-current="true"] { background: var(--bg2); }
+  .job .title { font-weight: 600; }
+  .job .sub { color: var(--fg2); font-size: 12px; }
+  .job .excerpt { color: var(--fg2); font-size: 12px; margin-top: 2px; }
+  .badge {
+    align-self: start;
+    text-align: center;
+    border-radius: 6px;
+    padding: 2px 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in srgb, var(--fg2) 18%, transparent);
+    color: var(--fg2);
+  }
+  .badge.good { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); }
+  .badge.mid { background: color-mix(in srgb, var(--mid) 22%, transparent); color: var(--mid); }
+  .badge.low { background: color-mix(in srgb, var(--low) 22%, transparent); color: var(--low); }
+  .marks { color: var(--fg2); font-size: 12px; }
+  .more { margin: 10px; }
+  .detail { min-width: 0; }
+  .detail h2 { margin: 0 0 4px; font-size: 18px; }
+  .detail h3 { margin: 16px 0 6px; font-size: 14px; }
+  .meta { color: var(--fg2); margin-bottom: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .muted { color: var(--fg2); }
+  .error { color: var(--low); }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; vertical-align: top; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); }
+  th { width: 34%; font-weight: 600; color: var(--fg2); }
+  pre {
+    margin: 0;
+    font: 12px/1.4 var(--mono);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .desc p { margin: 0 0 8px; }
+  .desc ul, .desc ol { margin: 0 0 8px; padding-left: 20px; }
+  .desc code { font-family: var(--mono); background: var(--bg2); padding: 0 4px; border-radius: 4px; }
+  .desc a, .meta a { color: var(--accent); }
+  .desc h1, .desc h2, .desc h3, .desc h4, .desc h5, .desc h6 { font-size: 14px; margin: 12px 0 4px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <input id="q" type="search" placeholder="Words in the title, location or description" aria-label="Search">
+  <select id="mark" aria-label="Show">
+    <option value="all">All</option>
+    <option value="liked">Liked</option>
+    <option value="applied">Applied</option>
+    <option value="unscored">Not scored</option>
+  </select>
+  <select id="sort" aria-label="Sort">
+    <option value="score">Best score</option>
+    <option value="published">Newest</option>
+  </select>
+</div>
+<div class="layout">
+  <div class="list" id="list">
+    <div class="count" id="count">Waiting for the jobs…</div>
+    <div id="rows"></div>
+    <button class="more" id="more" hidden>More</button>
+  </div>
+  <div class="detail" id="detail"><p class="muted">Select a job.</p></div>
+</div>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------
+// Talking to the host: JSON-RPC 2.0 over postMessage (MCP Apps)
+// ---------------------------------------------------------------------
+const pending = new Map();
+let nextId = 1;
+
+function post(message) {
+  window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+}
+
+function request(method, params) {
+  return new Promise((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    post({ id, method, params });
+  });
+}
+
+function notify(method, params) {
+  post({ method, params });
+}
+
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const message = event.data;
+  if (!message || message.jsonrpc !== "2.0") return;
+  if (message.method === undefined) {
+    const call = pending.get(message.id);
+    if (!call) return;
+    pending.delete(message.id);
+    if (message.error) call.reject(new Error(message.error.message || "request failed"));
+    else call.resolve(message.result);
+    return;
+  }
+  onHostMessage(message);
+});
+
+function onHostMessage(message) {
+  const params = message.params || {};
+  switch (message.method) {
+    case "ui/notifications/tool-input":
+      prefill(params.arguments || {});
+      break;
+    case "ui/notifications/tool-result":
+      if (!params.isError) showPage(structured(params), true);
+      break;
+    case "ui/notifications/host-context-changed":
+      applyContext(params);
+      break;
+    case "ui/resource-teardown":
+      if (message.id !== undefined) post({ id: message.id, result: {} });
+      break;
+  }
+}
+
+function applyContext(context) {
+  if (!context) return;
+  const root = document.documentElement;
+  if (context.theme) root.style.colorScheme = context.theme;
+  const styles = context.styles || {};
+  for (const [name, value] of Object.entries(styles.variables || {})) {
+    if (value) root.style.setProperty(name, value);
+  }
+  if (styles.css && styles.css.fonts) {
+    const style = document.createElement("style");
+    style.textContent = styles.css.fonts;
+    document.head.appendChild(style);
+  }
+}
+
+function structured(result) {
+  if (result.structuredContent) return result.structuredContent;
+  const text = (result.content || []).find((part) => part.type === "text");
+  return text ? JSON.parse(text.text) : null;
+}
+
+async function callTool(name, args) {
+  const result = await request("tools/call", { name, arguments: args });
+  if (result.isError) {
+    const text = (result.content || []).find((part) => part.type === "text");
+    throw new Error(text ? text.text : name + " failed");
+  }
+  return structured(result);
+}
+
+function openLink(url) {
+  request("ui/open-link", { url }).catch(() => window.open(url, "_blank", "noopener"));
+}
+
+// ---------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child);
+  }
+  return node;
+}
+
+function day(iso) {
+  return iso ? iso.slice(0, 10) : null;
+}
+
+function isWebUrl(url) {
+  return typeof url === "string" && /^https?:\/\//i.test(url);
+}
+
+function link(url, text) {
+  return el(
+    "a",
+    {
+      href: url,
+      onclick: (event) => {
+        event.preventDefault();
+        openLink(url);
+      },
+    },
+    text,
+  );
+}
+
+// ---------------------------------------------------------------------
+// A small Markdown renderer: everything is escaped first, so the result is safe
+// ---------------------------------------------------------------------
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function inline(escaped) {
+  return escaped
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      '<a href="$2" data-href="$2">$1</a>',
+    );
+}
+
+function markdown(source) {
+  const blocks = escapeHtml(source || "").split(/\n{2,}/);
+  return blocks
+    .map((block) => {
+      const lines = block.split("\n").filter((line) => line.trim() !== "");
+      if (lines.length === 0) return "";
+      const heading = /^(#{1,6})\s+(.*)$/.exec(lines[0]);
+      if (heading && lines.length === 1) {
+        const level = Math.min(heading[1].length, 6);
+        return `<h${level}>${inline(heading[2])}</h${level}>`;
+      }
+      if (lines.every((line) => /^\s*[-*+]\s+/.test(line))) {
+        const items = lines.map((l) => `<li>${inline(l.replace(/^\s*[-*+]\s+/, ""))}</li>`);
+        return `<ul>${items.join("")}</ul>`;
+      }
+      if (lines.every((line) => /^\s*\d+[.)]\s+/.test(line))) {
+        const items = lines.map((l) => `<li>${inline(l.replace(/^\s*\d+[.)]\s+/, ""))}</li>`);
+        return `<ol>${items.join("")}</ol>`;
+      }
+      return `<p>${lines.map(inline).join("<br>")}</p>`;
+    })
+    .join("");
+}
+
+// ---------------------------------------------------------------------
+// State and rendering
+// ---------------------------------------------------------------------
+const PAGE = 50;
+const state = { jobs: [], total: 0, selected: null, detail: null, loading: false };
+
+function badgeFor(job) {
+  if (!job.scored) return el("div", { class: "badge", title: "Not scored" }, "–");
+  if (job.score === null) return el("div", { class: "badge low", title: "Rejected by a knockout" }, "✗");
+  const level = job.score >= 70 ? "good" : job.score >= 40 ? "mid" : "low";
+  return el("div", { class: "badge " + level }, String(Math.round(job.score)));
+}
+
+function marksOf(job) {
+  const marks = [];
+  if (job.liked) marks.push("♥ liked");
+  if (job.applied) marks.push("applied");
+  if (job.expired) marks.push("expired");
+  return marks.join(" · ");
+}
+
+function renderList() {
+  $("count").textContent =
+    state.total === 0
+      ? "No job."
+      : state.jobs.length < state.total
+        ? `${state.jobs.length} of ${state.total} jobs`
+        : `${state.total} job${state.total === 1 ? "" : "s"}`;
+  const rows = $("rows");
+  rows.replaceChildren(
+    ...state.jobs.map((job) =>
+      el(
+        "button",
+        {
+          class: "job",
+          type: "button",
+          "aria-current": job.uid === state.selected ? "true" : "false",
+          onclick: () => select(job.uid),
+        },
+        badgeFor(job),
+        el(
+          "div",
+          {},
+          el("div", { class: "title" }, job.title || "(untitled)"),
+          el(
+            "div",
+            { class: "sub" },
+            [job.company, job.location, day(job.published_at)].filter(Boolean).join(" · "),
+          ),
+          marksOf(job) && el("div", { class: "marks" }, marksOf(job)),
+          job.excerpt && el("div", { class: "excerpt" }, job.excerpt),
+        ),
+      ),
+    ),
+  );
+  $("more").hidden = state.jobs.length >= state.total;
+  reportSize();
+}
+
+function showPage(page, replace) {
+  if (!page) return;
+  state.jobs = replace ? page.jobs : state.jobs.concat(page.jobs);
+  state.total = page.total;
+  renderList();
+}
+
+function table(rows) {
+  return el(
+    "table",
+    {},
+    ...rows.map(([name, value]) =>
+      el("tr", {}, el("th", {}, name), el("td", {}, value)),
+    ),
+  );
+}
+
+function valueNode(value) {
+  if (value !== null && typeof value === "object") {
+    return el("pre", {}, JSON.stringify(value, null, 2));
+  }
+  return el("span", {}, String(value));
+}
+
+function scoreSection(job) {
+  const details = job.score_details;
+  if (!details) return null;
+  const rows = [];
+  for (const [name, result] of Object.entries(details.criteria || {})) {
+    const level = result.score === null || result.score === undefined ? "–" : result.score;
+    rows.push([name, `${level} — ${result.justification || ""}`]);
+  }
+  for (const [name, result] of Object.entries(details.knockouts || {})) {
+    if (result.triggered) rows.push(["knockout: " + name, result.justification || "triggered"]);
+  }
+  const by = job.scored_by ? ` (${job.scored_by})` : "";
+  return [
+    el("h3", {}, job.score === null ? "Score: rejected" : `Score ${Math.round(job.score)}/100${by}`),
+    rows.length ? table(rows) : null,
+  ];
+}
+
+function renderDetail() {
+  const job = state.detail;
+  const box = $("detail");
+  if (!job) {
+    box.replaceChildren(el("p", { class: "muted" }, "Select a job."));
+    return;
+  }
+  const desc = el("div", { class: "desc" });
+  desc.innerHTML = markdown(job.description_md) || "";
+  desc.addEventListener("click", (event) => {
+    const anchor = event.target.closest("a[data-href]");
+    if (!anchor) return;
+    event.preventDefault();
+    openLink(anchor.dataset.href);
+  });
+  const extra = Object.entries(job.extra || {});
+  const place = [job.company, job.location, day(job.published_at)].filter(Boolean).join(" · ");
+  // `el` flattens the sections: some are lists of nodes
+  const content = el(
+    "div",
+    {},
+    el("h2", {}, job.title || "(untitled)"),
+    el("div", { class: "meta" }, place, job.expired_at ? " · expired " + day(job.expired_at) : null),
+    el(
+      "div",
+      { class: "actions" },
+      el(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": job.liked_at ? "true" : "false",
+          onclick: () => toggle("set_liked", "liked", !job.liked_at),
+        },
+        job.liked_at ? "♥ Liked" : "♡ Like",
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": job.applied_at ? "true" : "false",
+          onclick: () => toggle("set_applied", "applied", !job.applied_at),
+        },
+        job.applied_at ? "✓ Applied" : "Mark as applied",
+      ),
+      isWebUrl(job.url) && el("button", { type: "button", onclick: () => openLink(job.url) }, "Open the offer"),
+    ),
+    scoreSection(job),
+    extra.length > 0 && [
+      el("h3", {}, "Data from the job board"),
+      table(extra.map(([name, value]) => [name, valueNode(value)])),
+    ],
+    el("h3", {}, "Description"),
+    job.description_md ? desc : el("p", { class: "muted" }, "(no description)"),
+    el("p", { class: "muted" }, "uid: " + job.uid),
+  );
+  box.replaceChildren(content);
+  reportSize();
+}
+
+// ---------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------
+async function select(uid) {
+  state.selected = uid;
+  renderList();
+  $("detail").replaceChildren(el("p", { class: "muted" }, "Loading…"));
+  try {
+    const job = await callTool("get_job", { uid });
+    if (state.selected !== uid) return; // another job was picked meanwhile
+    state.detail = job;
+    renderDetail();
+  } catch (error) {
+    $("detail").replaceChildren(el("p", { class: "error" }, error.message));
+  }
+}
+
+async function toggle(tool, key, on) {
+  const job = state.detail;
+  if (!job) return;
+  try {
+    const summary = await callTool(tool, { uid: job.uid, [key]: on });
+    const stamp = on ? new Date().toISOString() : null;
+    job[key + "_at"] = summary[key] ? job[key + "_at"] || stamp : null;
+    const row = state.jobs.find((candidate) => candidate.uid === job.uid);
+    if (row) row[key] = summary[key];
+    renderDetail();
+    renderList();
+  } catch (error) {
+    $("detail").prepend(el("p", { class: "error" }, error.message));
+  }
+}
+
+function listArguments(offset) {
+  const args = { limit: PAGE, offset, sort: $("sort").value, text_mode: "all" };
+  const words = $("q").value.trim().split(/\s+/).filter(Boolean);
+  if (words.length) args.text = words;
+  switch ($("mark").value) {
+    case "liked": args.liked = true; break;
+    case "applied": args.applied = true; break;
+    case "unscored": args.scored = false; break;
+  }
+  return args;
+}
+
+async function load(offset) {
+  if (state.loading) return;
+  state.loading = true;
+  try {
+    showPage(await callTool("list_jobs", listArguments(offset)), offset === 0);
+  } catch (error) {
+    $("count").textContent = error.message;
+  } finally {
+    state.loading = false;
+  }
+}
+
+// what the agent asked for in show_jobs, shown in the controls
+function prefill(args) {
+  if (Array.isArray(args.text)) $("q").value = args.text.join(" ");
+  if (args.sort) $("sort").value = args.sort;
+  if (args.liked) $("mark").value = "liked";
+  else if (args.applied) $("mark").value = "applied";
+  else if (args.scored === false) $("mark").value = "unscored";
+}
+
+let timer = null;
+function reload() {
+  clearTimeout(timer);
+  timer = setTimeout(() => load(0), 300);
+}
+$("q").addEventListener("input", reload);
+$("mark").addEventListener("change", reload);
+$("sort").addEventListener("change", reload);
+$("more").addEventListener("click", () => load(state.jobs.length));
+
+// ---------------------------------------------------------------------
+// Size and start
+// ---------------------------------------------------------------------
+let lastHeight = 0;
+function reportSize() {
+  const height = Math.ceil(document.documentElement.scrollHeight);
+  if (height === lastHeight) return;
+  lastHeight = height;
+  notify("ui/notifications/size-changed", { width: Math.ceil(window.innerWidth), height });
+}
+new ResizeObserver(reportSize).observe(document.body);
+
+request("ui/initialize", {
+  protocolVersion: "2025-06-18",
+  appInfo: { name: "jobfinder-jobs", version: "0.1.0" },
+  appCapabilities: {},
+})
+  .then((result) => {
+    applyContext(result && result.hostContext);
+    notify("ui/notifications/initialized", {});
+  })
+  .catch((error) => {
+    $("count").textContent = "Cannot reach the host: " + error.message;
+  });
+setTimeout(() => {
+  if (pending.size) $("count").textContent = "Open this view from an MCP client (show_jobs).";
+}, 2000);
+</script>
+</body>
+</html>

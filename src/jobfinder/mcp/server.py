@@ -5,8 +5,10 @@ or applied to, and write the user's CV for one."""
 import functools
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated
 
+from mcp.server.apps import Apps
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -63,6 +65,10 @@ type _SetMark = Callable[[str, datetime | None], Awaitable[None]]
 
 _UID = Field(description="the uid given by list_jobs")
 
+# the page of `show_jobs`, in ui/: the host renders it, it calls the other tools
+_JOBS_UI_URI = "ui://jobfinder/jobs.html"
+_JOBS_UI_PATH = Path(__file__).with_name("ui") / "jobs.html"
+
 
 def _user_errors[**P, R](tool: _Tool[P, R]) -> _Tool[P, R]:
     """What the user can fix (a missing profile, an invalid file, the storage)
@@ -94,14 +100,77 @@ def build_server(
 ) -> MCPServer:
     """The server, on an opened store. The user's files are read at each call, so
     a change of the profile, the rubric or the CV is seen without a restart."""
+    sectors = company_tags(companies_config)
+
+    async def jobs_page(
+        job_filter: JobFilter, sort: Sort, limit: int, offset: int = 0
+    ) -> JobPage:
+        entries = await store.list_jobs_with_scores()
+        selected = select_jobs(entries, job_filter, sort=sort, tags=sectors)
+        page = selected[offset : offset + limit]
+        words = job_filter.text
+        return JobPage(
+            total=len(selected),
+            offset=offset,
+            jobs=[JobSummary.of(s, text_excerpt(s.job, words)) for s in page],
+        )
+
+    apps = Apps()
+
+    @apps.tool(resource_uri=_JOBS_UI_URI, annotations=_READ_ONLY)
+    @_user_errors
+    async def show_jobs(
+        text: Annotated[
+            list[str] | None,
+            Field(
+                description="whole words or phrases (case ignored) searched in the "
+                "title, the location and the description"
+            ),
+        ] = None,
+        liked: bool | None = None,
+        applied: bool | None = None,
+        scored: bool | None = None,
+        min_score: Annotated[float | None, Field(ge=0, le=100)] = None,
+        company: Annotated[
+            str | None, Field(description="a company slug, see list_companies")
+        ] = None,
+        sort: Annotated[
+            Sort,
+            Field(description='"score": best first; "published": newest first'),
+        ] = "score",
+        limit: Annotated[int, Field(ge=1, le=200)] = 50,
+    ) -> JobPage:
+        """Show the user their stored jobs in an interactive view: a list to
+        browse, then each job with its description, its score and the data its job
+        board sent, and the likes and applications. Returns the first page of the
+        jobs matching the filters, like list_jobs (use it to read the jobs
+        yourself)."""
+        job_filter = JobFilter(
+            company=company,
+            scored=scored,
+            applied=applied,
+            liked=liked,
+            min_score=min_score,
+            text=text or (),
+        )
+        return await jobs_page(job_filter, sort, limit)
+
+    apps.add_html_resource(
+        _JOBS_UI_URI,
+        _JOBS_UI_PATH.read_text(encoding="utf-8"),
+        name="jobs",
+        title="Jobs",
+        description="The stored jobs, to browse, like and mark as applied",
+    )
+
     server: MCPServer = MCPServer(
         "jobfinder",
         description="The job postings found by jobfinder, with their scores, the "
         "user's profile and the scoring rubric; the user's likes and applications, "
         "and the scores an agent gives; the user's CV, from which an agent writes "
         "one for a job.",
+        extensions=[apps],
     )
-    sectors = company_tags(companies_config)
 
     def tool[**P, R](
         annotations: ToolAnnotations,
@@ -194,14 +263,7 @@ def build_server(
             text_mode=text_mode,
             found_since=_aware(found_since),
         )
-        entries = await store.list_jobs_with_scores()
-        selected = select_jobs(entries, job_filter, sort=sort, tags=sectors)
-        page = selected[offset : offset + limit]
-        return JobPage(
-            total=len(selected),
-            offset=offset,
-            jobs=[JobSummary.of(s, text_excerpt(s.job, text or ())) for s in page],
-        )
+        return await jobs_page(job_filter, sort, limit, offset)
 
     @tool(_READ_ONLY)
     async def get_job(uid: Annotated[str, _UID]) -> JobDetail:
