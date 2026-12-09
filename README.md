@@ -98,7 +98,7 @@ Then talk to your agent as usual, for instance:
 
 | Tool | What the agent gets |
 |---|---|
-| `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the company, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
+| `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
 | `show_jobs` | Opens the jobs view (see below) on the first page of your postings, with the same filters as `list_jobs` (`text`, `liked`, `applied`, `scored`, `min_score`, `company`, `sort`, `limit`); for a client with no such view, the page as text, like `list_jobs` |
 | `get_job` | One posting: its description as Markdown, the extra fields its job board sent (the remote policy, the salary or the team, when it gives them), your marks, the justification of each criterion of its score, and who gave it (`agent` or the LLM model asked), with the model that answered when you asked a router such as `openrouter/auto` |
 | `get_profile` | Your `profile.md` |

@@ -850,9 +850,3 @@ def test_show_jobs_limits_the_page(mcp_store, user_files):
 
     assert uids(shown) == [PYTHON]
     assert shown["total"] == 3
-
-
-def test_list_jobs_searches_the_company_name_too(mcp_store, user_files):
-    found = result(mcp_store, user_files, "list_jobs", {"text": ["adyen"]})
-
-    assert set(uids(found)) == {GO, RUST}  # "Adyen" is in no title nor description
