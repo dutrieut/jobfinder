@@ -186,10 +186,6 @@ def test_blank_words_do_not_filter(described):
     assert text_ids(described, "", "  ") == ["django", "golang", "python"]
 
 
-def test_the_company_is_not_searched_by_the_words(described):
-    assert text_ids(described, "acme") == []  # that is what `q` is for
-
-
 def test_the_words_combine_with_the_other_filters(described):
     selected = select_jobs(described, JobFilter(text=["backend"], q="software"))
 
@@ -289,3 +285,32 @@ def test_found_since_combines_with_the_other_filters(discovered):
         "at"
     ]
     assert found_ids(discovered, JobFilter(found_since=SINCE, liked=False)) == ["after"]
+
+
+def test_words_are_searched_in_the_company_name(make_job):
+    jobs = [
+        StoredJob(
+            job=make_job(
+                job_id="parallel",
+                company="Parallel",
+                title="Engineer",
+                location="Paris",
+                description_md="Build things.",
+            ),
+            score=None,
+        ),
+        StoredJob(
+            job=make_job(
+                job_id="other",
+                company="Globex",
+                title="Engineer",
+                location="Paris",
+                description_md="Build things.",
+            ),
+            score=None,
+        ),
+    ]
+
+    assert text_ids(jobs, "parallel") == ["parallel"]
+    assert text_ids(jobs, "parallel", "engineer", mode="all") == ["parallel"]
+    assert text_ids(jobs, "paral") == []  # whole words only, in the name too

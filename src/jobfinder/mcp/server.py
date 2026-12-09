@@ -124,7 +124,7 @@ def build_server(
             list[str] | None,
             Field(
                 description="whole words or phrases (case ignored) searched in the "
-                "title, the location and the description"
+                "title, the company name, the location and the description"
             ),
         ] = None,
         liked: bool | None = None,
@@ -212,7 +212,7 @@ def build_server(
             list[str] | None,
             Field(
                 description="whole words or phrases (case ignored) searched in the "
-                "title, the location and the description"
+                "title, the company name, the location and the description"
             ),
         ] = None,
         text_mode: Annotated[

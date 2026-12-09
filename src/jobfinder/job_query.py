@@ -38,7 +38,8 @@ class JobFilter:
     expired: bool | None = None
     tags: Iterable[str] = ()  # sectors: the jobs of any of them
     min_score: float | None = None
-    # whole words (case ignored) in the title, the location or the description
+    # whole words (case ignored) in the title, the company, the location or the
+    # description
     text: Iterable[str] = ()
     text_mode: TextMode = "any"
     # first stored at or after this date (StoredJob.found_at)
@@ -79,7 +80,9 @@ def _found_since(stored: StoredJob, since: datetime) -> bool:
 
 def _searched_text(job: Job) -> str:
     return "\n".join(
-        part for part in (job.title, job.location, job.description_md) if part
+        part
+        for part in (job.title, job.company, job.location, job.description_md)
+        if part
     )
 
 
