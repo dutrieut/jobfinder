@@ -99,6 +99,7 @@ Then talk to your agent as usual, for instance:
 | Tool | What the agent gets |
 |---|---|
 | `list_jobs` | One page of short entries (title, company, location, link, score, liked / applied / expired, when jobfinder found it) and the total. Filters: `text` (whole words in the title, the location or the description, `text_mode` `any` or `all`, with the passage where they appear), `found_since`, `scored`, `min_score`, `liked`, `applied`, `expired`, `ats`, `company`, `tags`; `sort` by score or date; `limit` (1-200, 50 by default) and `offset` |
+| `show_jobs` | Opens the jobs view (see below) on the first page of your postings, with the same filters as `list_jobs` (`text`, `liked`, `applied`, `scored`, `min_score`, `company`, `sort`, `limit`); for a client with no such view, the page as text, like `list_jobs` |
 | `get_job` | One posting: its description as Markdown, the extra fields its job board sent (the remote policy, the salary or the team, when it gives them), your marks, the justification of each criterion of its score, and who gave it (`agent` or the LLM model asked), with the model that answered when you asked a router such as `openrouter/auto` |
 | `get_profile` | Your `profile.md` |
 | `get_rubric` | Your rubric, as the scoring model reads it (without the weights) |
@@ -108,6 +109,8 @@ Then talk to your agent as usual, for instance:
 | `score_job` | Stores the agent's answer to your rubric for a posting (a level and a justification per criterion, yes or no per knockout), computes its 0-100 score from the weights and returns the posting; replaces its previous score |
 | `get_cv` | Your `cv.md`, and the format of the CVs to write: the sections allowed, in their order (`allowed_sections`), the maximum of pages, the language |
 | `write_cv` | Lays out as a PDF the CV the agent wrote for a posting, and returns the path of the file; refuses a CV longer than the maximum of pages, or with a section out of the format (a section of the format that your CV has nothing for is left out); replaces the CV written before for the posting. It takes the `uid` of a stored posting, or the company and the title of one you gave your agent in the chat |
+
+**The jobs view.** In a client that supports [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp), such as Claude Desktop, ask for it (*"show me my liked postings"*) and `show_jobs` opens a page in the conversation: your postings with their score, a search, a filter (liked, applied, not scored) and a sort; then, for the posting you pick, its description, the justification of its score, the data its job board sent, and buttons to like it, mark it as applied and open the offer. It uses the tools above, so it shows and changes the same data as the agent and the dashboard.
 
 The likes and applications are the same as in the dashboard, which shows them at its next reload (`r`), and a posting you liked or applied to is kept when it leaves its job board. Marking a posting again keeps the date of the first time. Your agent asks you before it calls a tool that writes, unless you allowed that tool for good.
 
