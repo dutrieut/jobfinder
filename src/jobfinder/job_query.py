@@ -30,6 +30,7 @@ class JobFilter:
     """What to keep; a field left at its default does not filter."""
 
     q: str | None = None  # text in the title or the company
+    uids: Iterable[str] = ()  # only these jobs
     ats: str | None = None
     company: str | None = None  # company slug
     scored: bool | None = None  # a score exists, or not
@@ -151,6 +152,7 @@ def select_jobs(
     f = job_filter or JobFilter()
     needle = f.q.casefold() if f.q else None
     wanted = {tag.casefold() for tag in f.tags}
+    only = set(f.uids)
     company_sectors = tags or {}
     has_text = _text_matcher(f.text, f.text_mode)
 
@@ -158,7 +160,8 @@ def select_jobs(
         job = stored.job
         value = score_value(stored)
         return (
-            (f.ats is None or job.ats == f.ats)
+            (not only or job.uid in only)
+            and (f.ats is None or job.ats == f.ats)
             and (f.company is None or job.company_slug == f.company)
             and (f.scored is None or (stored.score is not None) == f.scored)
             and (f.applied is None or (stored.applied_at is not None) == f.applied)

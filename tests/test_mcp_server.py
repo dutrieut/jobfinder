@@ -853,6 +853,14 @@ def test_list_and_show_jobs_search_the_title_and_the_company(mcp_store, user_fil
         assert sorted(uids(found)) == sorted([GO, RUST])
 
 
+def test_list_and_show_jobs_keep_only_the_given_uids(mcp_store, user_files):
+    for tool in ("list_jobs", "show_jobs"):
+        found = result(mcp_store, user_files, tool, {"uids": [GO, RUST]})
+
+        assert sorted(uids(found)) == sorted([GO, RUST])
+        assert found["total"] == 2
+
+
 def test_show_jobs_limits_the_page(mcp_store, user_files):
     shown = result(mcp_store, user_files, "show_jobs", {"limit": 1})
 
