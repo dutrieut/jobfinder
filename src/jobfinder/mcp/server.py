@@ -120,6 +120,10 @@ def build_server(
     @apps.tool(resource_uri=_JOBS_UI_URI, annotations=_READ_ONLY)
     @_user_errors
     async def show_jobs(
+        q: Annotated[
+            str | None,
+            Field(description="text (case ignored) in the title or the company name"),
+        ] = None,
         text: Annotated[
             list[str] | None,
             Field(
@@ -141,11 +145,13 @@ def build_server(
         limit: Annotated[int, Field(ge=1, le=200)] = 50,
     ) -> JobPage:
         """Show the user their stored jobs in an interactive view: a list to
-        browse, then each job with its description, its score and the data its job
-        board sent, and the likes and applications. Returns the first page of the
+        browse, then each job with its description and its score, and the likes and
+        applications. The user sees the jobs in the view: do not copy or summarize
+        them, answer in a sentence at most. Returns the first page of the
         jobs matching the filters, like list_jobs (use it to read the jobs
         yourself)."""
         job_filter = JobFilter(
+            q=q,
             company=company,
             scored=scored,
             applied=applied,
@@ -208,6 +214,10 @@ def build_server(
 
     @tool(_READ_ONLY)
     async def list_jobs(
+        q: Annotated[
+            str | None,
+            Field(description="text (case ignored) in the title or the company name"),
+        ] = None,
         text: Annotated[
             list[str] | None,
             Field(
@@ -251,6 +261,7 @@ def build_server(
         """The stored jobs matching the filters, one page of short entries (use
         get_job for the description). A filter left out does not filter."""
         job_filter = JobFilter(
+            q=q,
             ats=ats,
             company=company,
             scored=scored,
