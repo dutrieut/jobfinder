@@ -77,8 +77,9 @@ class JobDetail(BaseModel):
     updated_at: datetime | None
     description_md: str | None = Field(description="the description as Markdown")
     extra: dict[str, Any] = Field(
-        description="All extra data sent by one ATS, e.g remote policy, salary, "
-        "team details ..."
+        description="Read it: the data the job board sent that has no field of its "
+        "own, often the most useful (the remote policy or workplace type, the "
+        "salary, the team, the department...). The keys depend on the board."
     )
     found_at: datetime | None
     liked_at: datetime | None

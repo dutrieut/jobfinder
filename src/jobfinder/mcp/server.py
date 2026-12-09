@@ -259,7 +259,8 @@ def build_server(
         offset: Annotated[int, Field(ge=0)] = 0,
     ) -> JobPage:
         """The stored jobs matching the filters, one page of short entries (use
-        get_job for the description). A filter left out does not filter."""
+        get_job for a job's `extra` data, with the remote policy and the salary
+        among others, and its description). A filter left out does not filter."""
         job_filter = JobFilter(
             q=q,
             ats=ats,
@@ -278,8 +279,11 @@ def build_server(
 
     @tool(_READ_ONLY)
     async def get_job(uid: Annotated[str, _UID]) -> JobDetail:
-        """A stored job: its description as Markdown, the user's marks and the
-        details of its score."""
+        """A stored job: its description as Markdown, its `extra` data, the user's
+        marks and the details of its score. Always read `extra` (with the location):
+        it holds the remote policy, the salary, the team and other facts a board
+        sends, so the description is rarely needed to know whether a job is remote
+        or what it pays."""
         return JobDetail.of(await stored_job(uid))
 
     @tool(_READ_ONLY)
