@@ -107,7 +107,7 @@ Then talk to your agent as usual, for instance:
 | `set_applied` | Marks a posting as applied to (`applied: true`) or removes the mark (`false`), and returns the posting |
 | `score_job` | Stores the agent's answer to your rubric for a posting (a level and a justification per criterion, yes or no per knockout), computes its 0-100 score from the weights and returns the posting; replaces its previous score |
 | `get_cv` | Your `cv.md`, and the format of the CVs to write: the sections allowed, in their order (`allowed_sections`), the maximum of pages, the language |
-| `write_cv` | Lays out as a PDF the CV the agent wrote for a posting, and returns the path of the file; refuses a CV longer than the maximum of pages, or with a section out of the format (a section of the format that your CV has nothing for is left out); replaces the CV written before for the posting |
+| `write_cv` | Lays out as a PDF the CV the agent wrote for a posting, and returns the path of the file; refuses a CV longer than the maximum of pages, or with a section out of the format (a section of the format that your CV has nothing for is left out); replaces the CV written before for the posting. It takes the `uid` of a stored posting, or the company and the title of one you gave your agent in the chat |
 
 The likes and applications are the same as in the dashboard, which shows them at its next reload (`r`), and a posting you liked or applied to is kept when it leaves its job board. Marking a posting again keeps the date of the first time. Your agent asks you before it calls a tool that writes, unless you allowed that tool for good.
 
@@ -118,6 +118,7 @@ Your files are read at each call, so a change of the profile, the rubric or the 
 Your agent writes your CV for a posting from your `cv.md` only: it picks what fits the posting, words it for it, and never states anything that `cv.md` does not (your `profile.md` is not read for this). jobfinder lays it out, so every CV has the same clean format whatever the agent: one column, standard titles, the dates on the right, text that the software of the recruiters can read.
 
 - The format is the `cv` section of [`config.yaml`](#cv-cvmd-and-the-cv-section-of-configyaml): the sections and their order, 2 pages at most, English or French.
+- The posting can be one that jobfinder does not store (it is outside your search, or you found it elsewhere): paste it in the chat, and the agent writes the CV from what you gave it. The file is then named after the company and the title.
 - A CV longer than the maximum is refused, and the agent shortens it by itself.
 - Your email and your links can be clicked. A link shows as you wrote it in `cv.md`, `github.com/you` for instance, and leads to `https://github.com/you`.
 - The PDF goes to your Downloads folder, named after the company and the posting (`cv-acme-4012.pdf`); writing the CV of the same posting again replaces it. The agent tells you where it is.
