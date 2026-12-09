@@ -106,7 +106,7 @@
 </head>
 <body>
 <div class="bar">
-  <input id="q" type="search" placeholder="Words in the title, location or description" aria-label="Search">
+  <input id="q" type="search" placeholder="Words or a phrase (several: separate them with commas)" aria-label="Search">
   <select id="mark" aria-label="Show">
     <option value="all">All</option>
     <option value="liked">Liked</option>
@@ -502,8 +502,9 @@ async function toggle(tool, key, on) {
 
 function listArguments(offset) {
   const args = { limit: PAGE, offset, sort: $("sort").value, text_mode: "all" };
-  const words = $("q").value.trim().split(/\s+/).filter(Boolean);
-  if (words.length) args.text = words;
+  // a phrase stays whole ("early career"); commas separate terms, which all must be found
+  const terms = $("q").value.split(",").map((term) => term.trim()).filter(Boolean);
+  if (terms.length) args.text = terms;
   switch ($("mark").value) {
     case "liked": args.liked = true; break;
     case "applied": args.applied = true; break;
@@ -526,7 +527,7 @@ async function load(offset) {
 
 // what the agent asked for in show_jobs, shown in the controls
 function prefill(args) {
-  if (Array.isArray(args.text)) $("q").value = args.text.join(" ");
+  if (Array.isArray(args.text)) $("q").value = args.text.join(", ");
   if (args.sort) $("sort").value = args.sort;
   if (args.liked) $("mark").value = "liked";
   else if (args.applied) $("mark").value = "applied";
