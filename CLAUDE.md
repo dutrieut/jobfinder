@@ -55,8 +55,15 @@ Two-stage pipeline driven by argparse subcommands, sharing a `Config` and a `Sto
 
 ## Git rules
 
-- Never commit nor push on master.
-- For every task, create a dedicated branch `claude/<subject>` from up-to-date master.
-- Make small and clear commits so your dev is easy to read, then push with `git push -u origin <branch>`.
-- Never use --force.
-- Never merge to master.
+- Never commit nor push on main.
+- For every task, run `git fetch`, then create a dedicated branch `claude/<subject>`
+  from `origin/main`, or from `origin/<base>` if I name another base branch:
+  `git switch -c claude/<subject> --no-track origin/<base>`.
+- Make small and clear commits so your dev is easy to read, then push with
+  `git push -u origin <branch>`.
+- Never create merge commits. To bring in other changes, use `git merge --ff-only`;
+  if the branches have diverged, use `git rebase` instead. Never run plain `git merge`
+  or `git pull` without `--ff-only` or `--rebase`.
+- Never use `--force`. After rebasing your own `claude/<subject>` branch that was
+  already pushed, use `git push --force-with-lease`. Never force push any other branch.
+- Never merge to main.
