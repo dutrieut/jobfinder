@@ -1,6 +1,7 @@
 import asyncio
 import re
 from datetime import UTC, datetime
+from importlib.resources import files
 
 import pytest
 from fakes import CRITERIA, FakeClient, answer, cv_document
@@ -834,6 +835,37 @@ def test_the_jobs_view_is_served_as_an_app(mcp_store, user_files):
     assert [resource.uri for resource in listed] == [JOBS_UI]
     assert content.mime_type == "text/html;profile=mcp-app"
     assert content.text == JOBS_VIEW
+
+
+# The contract with the page of the jobs view (the jobfinder-ui project, which tests
+# the page itself): the tools it calls and the arguments it sends them.
+VIEW_CALLS = {
+    "list_jobs": {"limit", "offset", "sort", "q", "uids", "liked", "applied", "scored"},
+    "get_job": {"uid"},
+    "set_liked": {"uid", "liked"},
+    "set_applied": {"uid", "applied"},
+}
+
+
+def test_the_tools_called_by_the_jobs_view_take_what_it_sends(mcp_store, user_files):
+    tools = listed_tools(mcp_store, user_files)
+
+    for name, sent in VIEW_CALLS.items():
+        schema = tools[name].input_schema
+        assert sent <= set(schema["properties"]), name
+        assert set(schema.get("required", [])) <= sent, name  # nothing it cannot give
+
+
+@pytest.mark.real_defaults
+def test_the_shipped_jobs_view_calls_the_tools_it_needs():
+    page = files("jobfinder.mcp").joinpath("ui", "jobs.html")
+    if not page.is_file():
+        pytest.skip("the jobs view is not in the package yet")
+
+    text = page.read_text("utf-8")
+
+    for name in VIEW_CALLS:
+        assert name in text
 
 
 def test_show_jobs_gives_the_first_page_like_list_jobs(mcp_store, user_files):
