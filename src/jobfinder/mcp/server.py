@@ -5,7 +5,6 @@ or applied to, and write the user's CV for one."""
 import functools
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Annotated
 
 from mcp.server.apps import Apps
@@ -67,7 +66,6 @@ _UID = Field(description="the uid given by list_jobs")
 
 # the page of `show_jobs`, in ui/: the host renders it, it calls the other tools
 _JOBS_UI_URI = "ui://jobfinder/jobs.html"
-_JOBS_UI_PATH = Path(__file__).with_name("ui") / "jobs.html"
 
 
 def _user_errors[**P, R](tool: _Tool[P, R]) -> _Tool[P, R]:
@@ -97,9 +95,11 @@ def build_server(
     companies_config: CompaniesConfig,
     user_files: UserFiles,
     cv_config: CvConfig,
+    jobs_view: str,
 ) -> MCPServer:
-    """The server, on an opened store. The user's files are read at each call, so
-    a change of the profile, the rubric or the CV is seen without a restart."""
+    """The server, on an opened store, with the HTML page of the jobs view. The
+    user's files are read at each call, so a change of the profile, the rubric or
+    the CV is seen without a restart."""
     sectors = company_tags(companies_config)
 
     async def jobs_page(
@@ -172,7 +172,7 @@ def build_server(
 
     apps.add_html_resource(
         _JOBS_UI_URI,
-        _JOBS_UI_PATH.read_text(encoding="utf-8"),
+        jobs_view,
         name="jobs",
         title="Jobs",
         description="The stored jobs, to browse, like and mark as applied",
