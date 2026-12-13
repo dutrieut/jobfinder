@@ -168,10 +168,14 @@ def parse_lever(
     payload: Any, target: Target, keep: Keep, known: Collection[str]
 ) -> Iterator[Job]:
     for raw in payload:
+        description = raw.get("description")
+        body = (
+            [description]
+            if description
+            else [raw.get("opening"), raw.get("descriptionBody")]
+        )
         html_parts = [
-            raw.get("opening"),
-            raw.get("description"),
-            raw.get("descriptionBody"),
+            *body,
             *(
                 f"<h3>{escape(item.get('text', ''))}</h3>"
                 f"<ul>{item.get('content', '')}</ul>"
