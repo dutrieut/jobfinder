@@ -19,6 +19,8 @@ from jobfinder.storage import StoreError
 from jobfinder.storage.providers import SqliteStore
 
 LIKED_AT = datetime(2026, 9, 3, tzinfo=UTC)
+# the page of the jobs view: the tests never read the one shipped in the package
+JOBS_VIEW = "<!doctype html><title>Jobs</title><p>a jobs view</p>"
 SCORE = {
     "criteria": {"role_fit": {"justification": "backend role", "score": 4}},
     "knockouts": {},
@@ -72,7 +74,9 @@ def mcp_store(tmp_path, make_job):
 def server_on(store, user_files, cv_config=None):
     """The server on `store`; the CV format of the built-in config by default."""
     cv_config = cv_config or build_config().cv
-    return build_server(store, build_companies_config(), user_files, cv_config)
+    return build_server(
+        store, build_companies_config(), user_files, cv_config, JOBS_VIEW
+    )
 
 
 def call(store, user_files, tool, arguments=None, cv_config=None):
@@ -829,8 +833,7 @@ def test_the_jobs_view_is_served_as_an_app(mcp_store, user_files):
 
     assert [resource.uri for resource in listed] == [JOBS_UI]
     assert content.mime_type == "text/html;profile=mcp-app"
-    assert "ui/initialize" in content.text  # the page talks to its host
-    assert "ui/update-model-context" in content.text  # and tells it the picked job
+    assert content.text == JOBS_VIEW
 
 
 def test_show_jobs_gives_the_first_page_like_list_jobs(mcp_store, user_files):
