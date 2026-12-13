@@ -177,8 +177,7 @@ def parse_lever(
         html_parts = [
             *body,
             *(
-                f"<h3>{escape(item.get('text', ''))}</h3>"
-                f"<ul>{item.get('content', '')}</ul>"
+                f"<h3>{escape(item.get('text', ''))}</h3>{item.get('content', '')}"
                 for item in raw.get("lists", [])
             ),
             raw.get("additional"),
