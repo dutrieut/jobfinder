@@ -803,22 +803,38 @@ def test_a_filtered_out_job_is_not_converted(
     assert len(converted) == 1
 
 
-def test_a_dry_run_converts_only_the_jobs_not_stored_yet(
-    boards, make_service, store, monkeypatch
-):
-    search(make_service(company_slug="acme"))
-    converted = []
+def spy_on_conversion(monkeypatch):
+    """The HTML of every description converted to Markdown from now on."""
+    calls = []
     original = adapters.html_to_markdown
     monkeypatch.setattr(
         adapters,
         "html_to_markdown",
-        lambda html: converted.append(html) or original(html),
+        lambda html: calls.append(html) or original(html),
     )
+    return calls
 
-    report = asyncio.run(make_service(dry_run=True).search())
+
+def test_a_search_converts_only_the_jobs_not_stored_yet(
+    boards, make_service, store, monkeypatch
+):
+    search(make_service(company_slug="acme"))
+    converted = spy_on_conversion(monkeypatch)
+
+    report = asyncio.run(make_service().search())
 
     assert report.new_jobs == []
     assert converted == []
+
+
+def test_a_dry_run_ignores_the_stored_jobs(boards, make_service, store, monkeypatch):
+    search(make_service(company_slug="acme"))
+    converted = spy_on_conversion(monkeypatch)
+
+    report = asyncio.run(make_service(dry_run=True).search())
+
+    assert report.new_jobs
+    assert len(converted) == len(report.new_jobs)
 
 
 # ---------------------------------------------------------------------
