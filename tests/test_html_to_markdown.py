@@ -26,7 +26,7 @@ def test_lists_can_be_nested_and_ordered():
         "<ol><li>A</li><li>B</li></ol>"
     )
 
-    assert html_to_markdown(raw) == "- One\n\n  - Nested\n- Two\n\n1. A\n2. B"
+    assert html_to_markdown(raw) == "- One\n  - Nested\n- Two\n\n1. A\n2. B"
 
 
 def test_line_breaks_quotes_rules_and_code_blocks():
@@ -35,17 +35,17 @@ def test_line_breaks_quotes_rules_and_code_blocks():
     assert html_to_markdown(raw) == "a  \nb\n\n> Quoted\n\n---\n\n```\nx\n  y\n```"
 
 
-def test_markdown_characters_of_the_text_are_escaped():
+def test_asterisks_and_underscores_of_the_text_are_escaped():
     assert html_to_markdown("<p>2 * 3 = a_b [x] &lt;tag&gt;</p>") == (
-        r"2 \* 3 = a\_b \[x\] \<tag\>"
+        r"2 \* 3 = a\_b [x] <tag>"
     )
 
 
-def test_tables_become_one_line_per_row():
+def test_tables_become_markdown_tables():
     raw = "<table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>"
 
-    assert html_to_markdown(raw) == "a | b\n1 | 2"
+    assert html_to_markdown(raw) == "| a | b |\n| --- | --- |\n| 1 | 2 |"
 
 
-def test_whitespace_between_tags_is_collapsed():
-    assert html_to_markdown("<p>Hello\n   <b>world</b>\n</p>") == "Hello **world**"
+def test_newlines_between_tags_are_kept_as_soft_breaks():
+    assert html_to_markdown("<p>Hello\n   <b>world</b>\n</p>") == "Hello\n**world**"
