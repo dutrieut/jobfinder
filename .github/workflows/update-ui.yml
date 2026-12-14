@@ -1,0 +1,69 @@
+name: Update the jobs view
+
+# Fetches the page of a jobfinder-ui release, checks its sha256, pushes it on the
+# branch bump/ui-<version> and opens the pull request on the given base branch.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of jobfinder-ui (for example 0.1.0)
+        required: true
+      base:
+        description: Branch to start from and to open the pull request on (for example release/0.4.0)
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      BASE: ${{ inputs.base }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - name: Check the version
+      run: |
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::'$VERSION' is not a version like 0.1.0"
+          exit 1
+        fi
+
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.base }}
+
+    - name: Download the release assets
+      run: |
+        mkdir "$RUNNER_TEMP/ui"
+        gh release download "v$VERSION" --repo dutrieut/jobfinder-ui \
+          --pattern index.html --pattern index.html.sha256 --dir "$RUNNER_TEMP/ui"
+
+    - name: Check the sha256
+      working-directory: ${{ runner.temp }}/ui
+      run: sha256sum --check index.html.sha256
+
+    - name: Push the branch
+      run: |
+        ui_dir=src/jobfinder/mcp/ui
+        mkdir -p "$ui_dir"
+        cp "$RUNNER_TEMP/ui/index.html" "$ui_dir/index.html"
+        echo "$VERSION" > "$ui_dir/ui-version.txt"
+        if [ -z "$(git status --porcelain -- "$ui_dir")" ]; then
+          echo "::error::The jobs view is already at $VERSION on $BASE"
+          exit 1
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git switch -c "bump/ui-$VERSION"
+        git add "$ui_dir"
+        git commit -m "Bump the jobs view to jobfinder-ui $VERSION"
+        git push -u origin "bump/ui-$VERSION"
+
+    - name: Open the pull request
+      run: |
+        gh pr create --base "$BASE" --head "bump/ui-$VERSION" \
+          --title "Bump the jobs view to jobfinder-ui $VERSION" \
+          --body "The page of [jobfinder-ui v$VERSION](https://github.com/dutrieut/jobfinder-ui/releases/tag/v$VERSION), its sha256 checked."
