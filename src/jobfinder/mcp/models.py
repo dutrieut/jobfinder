@@ -63,6 +63,17 @@ class JobPage(BaseModel):
     jobs: list[JobSummary]
 
 
+class ShownJobs(JobPage):
+    """What `show_jobs` returns: the first page of `list_jobs`, and a notice when the
+    client cannot display the jobs view."""
+
+    notice: str | None = Field(
+        default=None,
+        description="set when the client cannot display the view: the user then sees "
+        "none of these jobs",
+    )
+
+
 class JobDetail(BaseModel):
     """A job with its description and the details of its score."""
 

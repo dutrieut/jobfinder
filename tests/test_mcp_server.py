@@ -6,6 +6,8 @@ from importlib.resources import files
 import pytest
 from fakes import CRITERIA, FakeClient, answer, cv_document
 from mcp import Client
+from mcp.client import advertise
+from mcp.server.apps import APP_MIME_TYPE, EXTENSION_ID
 from pypdf import PdfReader
 
 from jobfinder import LLMServiceConfig
@@ -80,20 +82,21 @@ def server_on(store, user_files, cv_config=None):
     )
 
 
-def call(store, user_files, tool, arguments=None, cv_config=None):
-    """Call a tool of a server on `store`, through an in-memory client."""
+def call(store, user_files, tool, arguments=None, cv_config=None, extensions=None):
+    """Call a tool of a server on `store`, through an in-memory client (which
+    advertises the given extensions)."""
 
     async def main():
         server = server_on(store, user_files, cv_config)
-        async with Client(server) as client:
+        async with Client(server, extensions=extensions) as client:
             return await client.call_tool(tool, arguments or {})
 
     return asyncio.run(main())
 
 
-def result(store, user_files, tool, arguments=None, cv_config=None):
+def result(store, user_files, tool, arguments=None, cv_config=None, extensions=None):
     """The structured result of a call that must succeed."""
-    answer = call(store, user_files, tool, arguments, cv_config)
+    answer = call(store, user_files, tool, arguments, cv_config, extensions)
     assert not answer.is_error, answer.content
     return answer.structured_content
 
@@ -868,10 +871,29 @@ def test_the_shipped_jobs_view_calls_the_tools_it_needs():
         assert name in text
 
 
-def test_show_jobs_gives_the_first_page_like_list_jobs(mcp_store, user_files):
-    shown = result(mcp_store, user_files, "show_jobs")
+# a client that displays the jobs view, as Claude Desktop does
+APPS_CLIENT = [advertise(EXTENSION_ID, {"mimeTypes": [APP_MIME_TYPE]})]
 
+
+def test_show_jobs_gives_the_first_page_like_list_jobs(mcp_store, user_files):
+    shown = result(mcp_store, user_files, "show_jobs", extensions=APPS_CLIENT)
+
+    assert shown.pop("notice") is None
     assert shown == result(mcp_store, user_files, "list_jobs")
+
+
+def test_show_jobs_says_when_the_client_cannot_display_the_view(mcp_store, user_files):
+    no_mime_type = [advertise(EXTENSION_ID, {"mimeTypes": ["text/html"]})]
+
+    for extensions in (None, no_mime_type):
+        shown = result(mcp_store, user_files, "show_jobs", extensions=extensions)
+
+        assert "cannot display the jobs view" in shown["notice"]
+        assert uids(shown) == uids(result(mcp_store, user_files, "list_jobs"))
+
+
+def test_list_jobs_has_no_notice(mcp_store, user_files):
+    assert "notice" not in result(mcp_store, user_files, "list_jobs")
 
 
 def test_show_jobs_filters(mcp_store, user_files):
