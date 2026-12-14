@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.1
+
+The agent no longer tells you that the jobs view is open in a client that cannot display it.
+
+### Install
+
+```bash
+uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.4.1"
+```
+
+### What's new
+
+#### Jobs view
+
+- add a `notice` to the result of `show_jobs` when the client does not support MCP Apps (Claude Code for instance): it tells the agent that you see none of the postings, so it lists the ones that matter itself instead of saying that the view is open
+- keep the view as it was in the clients that support MCP Apps, such as Claude Desktop
+
 ## 0.4.0
 
 The agent can show your postings in a jobs view, a page in the conversation of the clients that support MCP Apps.
