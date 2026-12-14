@@ -7,8 +7,8 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
-from mcp.server.apps import Apps
-from mcp.server.mcpserver import MCPServer
+from mcp.server.apps import Apps, client_supports_apps
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
@@ -32,6 +32,7 @@ from jobfinder.mcp.models import (
     JobDetail,
     JobPage,
     JobSummary,
+    ShownJobs,
 )
 from jobfinder.scoring.llm_answer import LLMAnswer
 from jobfinder.scoring.message_builder import rubric_text
@@ -66,6 +67,12 @@ _UID = Field(description="the uid given by list_jobs")
 
 # the page of `show_jobs`, in ui/: the host renders it, it calls the other tools
 _JOBS_UI_URI = "ui://jobfinder/index.html"
+
+# what show_jobs tells the agent when the client cannot display the page
+_NO_VIEW = (
+    "This client cannot display the jobs view: the user sees none of these jobs. "
+    "Present the ones that matter in your answer, as you would after list_jobs."
+)
 
 
 def _user_errors[**P, R](tool: _Tool[P, R]) -> _Tool[P, R]:
@@ -150,12 +157,15 @@ def build_server(
             Field(description='"score": best first; "published": newest first'),
         ] = "score",
         limit: Annotated[int, Field(ge=1, le=200)] = 50,
-    ) -> JobPage:
+        *,
+        ctx: Context,
+    ) -> ShownJobs:
         """Show the user their stored jobs in an interactive view: a list to
         browse, then each job with its description and its score, and the likes and
         applications. Pass `uids` to show exactly the jobs you picked. The user sees
         the jobs in the view: do not copy or summarize them, answer in a sentence
-        at most. Returns the first page of the
+        at most. Unless the result has a `notice`: the client cannot display the
+        view, so follow the notice. Returns the first page of the
         jobs matching the filters, like list_jobs (use it to read the jobs
         yourself)."""
         job_filter = JobFilter(
@@ -168,7 +178,13 @@ def build_server(
             min_score=min_score,
             text=text or (),
         )
-        return await jobs_page(job_filter, sort, limit)
+        page = await jobs_page(job_filter, sort, limit)
+        return ShownJobs(
+            total=page.total,
+            offset=page.offset,
+            jobs=page.jobs,
+            notice=None if client_supports_apps(ctx) else _NO_VIEW,
+        )
 
     apps.add_html_resource(
         _JOBS_UI_URI,
