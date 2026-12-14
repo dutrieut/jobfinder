@@ -9,7 +9,7 @@
 
 `jobfinder search` fetches the postings of the careers pages of about 180 companies (Greenhouse, Lever and Ashby job boards; you add yours), keeps the ones that match your locations and keywords, and stores them in a SQLite database on your machine. Then you browse that database:
 
-- **with your AI agent** (Claude Code, Claude Desktop, any MCP client, one running a local model too), through the `jobfinder mcp` server: it finds the postings that fit you (*"read my profile and find the postings that fit it"*), and writes your CV for one of them, as a PDF, from your own CV and with nothing made up (*"write my CV for the Acme backend posting"*);
+- **with your AI agent** (Claude Desktop, any MCP client, Claude Code, one running a local model too), through the `jobfinder mcp` server: it finds the postings that fit you (*"read my profile and find the postings that fit it"*), and writes your CV for one of them, as a PDF, from your own CV and with nothing made up (*"write my CV for the Acme backend posting"*);
 - **in your terminal**, with the `jobfinder tui` dashboard (needs the `tui` extra).
 
 Scoring each posting against your profile is optional: by an LLM through OpenRouter, by a local model with Ollama, or by your agent.
@@ -45,13 +45,7 @@ jobfinder search
 
 It fetches every company concurrently and stores the new postings in `jobfinder.db`, in your data directory. Run it again whenever you want the new ones: it adds what is new and removes what was taken down, except the postings you liked or applied to. Details in [`search`](#search).
 
-**3. Browse it with your agent**, for instance Claude Code:
-
-```bash
-claude mcp add jobfinder -- jobfinder mcp
-```
-
-then ask it *"read my profile and find the postings that fit it"*. See [the AI agent](#the-ai-agent-mcp) for the other clients and what it can do. Or use [the dashboard](#the-dashboard).
+**3. Browse it with your agent**, for instance Claude Desktop: add the `jobfinder` server to its configuration (see [the AI agent](#the-ai-agent-mcp)), restart it, then ask *"read my profile and find the postings that fit it"*. The same section covers the other clients, Claude Code included, and what the agent can do. Or use [the dashboard](#the-dashboard).
 
 `jobfinder --version` prints the installed version (give it when you report a problem: `0.2.1.dev3+g3fa9c1d` names the exact commit), `jobfinder -h` and `jobfinder <command> -h` the options.
 
@@ -63,7 +57,7 @@ uv tool upgrade jobfinder
 
 It installs the latest state of `main`, with the new companies of the built-in list. If you installed a version (`@v0.2.0`), install the new one instead, with its tag: `uv tool install --force "jobfinder @ git+https://github.com/dutrieut/jobfinder@vX.Y.Z"`.
 
-**On Windows, stop the MCP server first.** Windows cannot replace `jobfinder.exe` while your agent runs it, and the update fails with *"failed to remove file `...\jobfinder.exe`: The process cannot access the file because it is being used by another process (os error 32)"*. Close your client (Claude Code, Claude Desktop...) or disconnect the server (`/mcp` in Claude Code), update, then start it again.
+**On Windows, stop the MCP server first.** Windows cannot replace `jobfinder.exe` while your agent runs it, and the update fails with *"failed to remove file `...\jobfinder.exe`: The process cannot access the file because it is being used by another process (os error 32)"*. Close your client (Claude Desktop, Claude Code...) or disconnect the server (`/mcp` in Claude Code), update, then start it again.
 
 **Then run `jobfinder init`.** It writes the files that a new version adds (`cv.md` came with 0.2.0) and leaves the ones you have alone.
 
@@ -71,9 +65,21 @@ It installs the latest state of `main`, with the new companies of the built-in l
 
 `jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It can also score them against your rubric, with no API key (see [Scoring](#scoring-optional)), like the postings you pick and mark the ones you applied to, as the dashboard does, and [write your CV for a posting](#a-cv-for-a-posting), as a PDF. That is all it writes: it deletes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
 
+With a client that supports [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp), such as Claude Desktop, you get more than text: during the conversation, the agent opens an interface in the chat to browse your postings, with their score, and to like them or mark them as applied (see *The jobs view* below). Here it is in Claude Desktop:
+
 https://github.com/user-attachments/assets/c219b58e-ed2d-48ee-84b9-0abec4f05b78
 
-Add it to Claude Code:
+**Claude Desktop, and the clients like it.** In Claude Desktop, open *Settings*, *Developer*, *Edit Config*, and add the server to the file that opens:
+
+```json
+{ "mcpServers": { "jobfinder": { "command": "jobfinder", "args": ["mcp"] } } }
+```
+
+Then quit Claude Desktop completely and start it again. Any client that supports MCP Apps and is configured with such a file works the same way, and shows the jobs view.
+
+**With a local model.** Any client that starts its MCP servers over stdio works the same way, whatever its model, local ones included (for instance [LM Studio](https://lmstudio.ai), or [Goose](https://block.github.io/goose/) with Ollama): give it the command `jobfinder` with the argument `mcp`. The server opens no port and makes no network request: it reads your database and your files, and only your client talks to its model. With a local model, your profile and your postings never leave your machine; only `jobfinder search` needs the internet, to fetch the postings.
+
+**Claude Code.** Add the server with:
 
 ```bash
 claude mcp add jobfinder --scope user -- jobfinder mcp
@@ -81,15 +87,7 @@ claude mcp add jobfinder --scope user -- jobfinder mcp
 claude mcp add jobfinder --scope user -- jobfinder --config <dir> --data <dir> mcp
 ```
 
-`--scope user` makes it available in every folder you open Claude Code in.
-
-For a client configured with a JSON file, such as Claude Desktop:
-
-```json
-{ "mcpServers": { "jobfinder": { "command": "jobfinder", "args": ["mcp"] } } }
-```
-
-**With a local model.** Any client that starts its MCP servers over stdio works the same way, whatever its model, local ones included (for instance [LM Studio](https://lmstudio.ai), or [Goose](https://block.github.io/goose/) with Ollama): give it the command `jobfinder` with the argument `mcp`. The server opens no port and makes no network request: it reads your database and your files, and only your client talks to its model. With a local model, your profile and your postings never leave your machine; only `jobfinder search` needs the internet, to fetch the postings.
+`--scope user` makes it available in every folder you open Claude Code in. Claude Code does not support MCP Apps, so it cannot show the jobs view: the answers are purely textual, the agent lists the postings in the conversation, and the exchanges are less interactive. Everything else works the same, the likes, the scoring and the CVs included.
 
 Then talk to your agent as usual, for instance:
 
