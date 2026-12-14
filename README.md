@@ -510,8 +510,9 @@ Storage backends share the same behaviour contract (`tests/test_store.py`): a ne
 
 ### Releasing
 
-The version comes from git (`hatch-vcs`), so there is none to bump by hand: a tagged commit is that version (`v0.2.0` gives `0.2.0`), any other one the next patch in development with its commit (`0.2.1.dev3+g3fa9c1d`: 3 commits after `v0.2.0`). Everything merged on `main`, an update of the companies for instance, is installed without a release; a release is a tag, for a change worth announcing:
+The version comes from git (`hatch-vcs`), so there is none to bump by hand: a tagged commit is that version (`v0.2.0` gives `0.2.0`), any other one the next patch in development with its commit (`0.2.1.dev3+g3fa9c1d`: 3 commits after `v0.2.0`). Everything merged on `main`, an update of the companies for instance, is installed without a release; a release is a tag with its changelog, for a change worth announcing:
 
-1. On `main`, with the CI green, tag the commit: `git tag -a vX.Y.Z -m "jobfinder X.Y.Z"`.
-2. `uv build`: the wheel and the sdist are in `dist/`. Check that their version is `X.Y.Z`, and that `defaults/` and `templates/` are in the wheel.
-3. `git push origin vX.Y.Z`, and write what changed in a GitHub release of the tag.
+1. Open a pull request "Prepare vX.Y.Z" with the `## X.Y.Z` section of `CHANGELOG.md` (no `v` in the title): a sentence on the release, the install command pinned on the tag, then what is new in groups. It becomes the notes of the release. Merge it on `main` or on a `release/*` branch.
+2. In the GitHub Actions tab, run the `Release` workflow (`.github/workflows/release.yml`) on that branch with the input `tag`: `vX.Y.Z`.
+
+The workflow fails if it is not run on `main` or a `release/*` branch, if the tag already exists, or if `CHANGELOG.md` has no section for the version. Otherwise it runs the CI, then creates the tag and a release titled `jobfinder X.Y.Z` with that section as notes (no file attached).
