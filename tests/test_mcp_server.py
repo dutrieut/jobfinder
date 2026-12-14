@@ -814,7 +814,7 @@ def test_the_mcp_command_is_registered():
 # ---------------------------------------------------------------------
 # the jobs view (MCP Apps)
 # ---------------------------------------------------------------------
-JOBS_UI = "ui://jobfinder/jobs.html"
+JOBS_UI = "ui://jobfinder/index.html"
 
 
 def test_show_jobs_is_bound_to_the_jobs_view(mcp_store, user_files):
@@ -858,7 +858,7 @@ def test_the_tools_called_by_the_jobs_view_take_what_it_sends(mcp_store, user_fi
 
 @pytest.mark.real_defaults
 def test_the_shipped_jobs_view_calls_the_tools_it_needs():
-    page = files("jobfinder.mcp").joinpath("ui", "jobs.html")
+    page = files("jobfinder.mcp").joinpath("ui", "index.html")
     if not page.is_file():
         pytest.skip("the jobs view is not in the package yet")
 

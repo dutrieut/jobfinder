@@ -65,7 +65,7 @@ type _SetMark = Callable[[str, datetime | None], Awaitable[None]]
 _UID = Field(description="the uid given by list_jobs")
 
 # the page of `show_jobs`, in ui/: the host renders it, it calls the other tools
-_JOBS_UI_URI = "ui://jobfinder/jobs.html"
+_JOBS_UI_URI = "ui://jobfinder/index.html"
 
 
 def _user_errors[**P, R](tool: _Tool[P, R]) -> _Tool[P, R]:
