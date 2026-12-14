@@ -18,6 +18,8 @@ Scoring each posting against your profile is optional: by an LLM through OpenRou
 - Your postings, likes and applications live in one SQLite file on your machine.
 - Everything is configurable, in plain files: what to look for, the companies to follow, the LLM and its scoring rubric, the format of the CVs your agent writes. See [Configuration](#configuration).
 
+<img width="829" height="672" alt="claude-python-postings" src="https://github.com/user-attachments/assets/05aaf838-b5b7-4803-b99d-ae182e5ff1a2" />
+
 ## Quick start
 
 Python 3.13 or newer is required. Install it as a command with [uv](https://docs.astral.sh/uv/), which also fetches Python 3.13 if you do not have it (with `pipx`, Python 3.13 must already be installed):
@@ -68,6 +70,8 @@ It installs the latest state of `main`, with the new companies of the built-in l
 ## The AI agent (MCP)
 
 `jobfinder mcp` is an [MCP](https://modelcontextprotocol.io) server: your agent reads the stored postings, your profile and your rubric, and finds the ones that fit you, scored or not. It searches words in the descriptions, narrows by date, sector or score, reads the promising postings in full, and tells you why they fit. It can also score them against your rubric, with no API key (see [Scoring](#scoring-optional)), like the postings you pick and mark the ones you applied to, as the dashboard does, and [write your CV for a posting](#a-cv-for-a-posting), as a PDF. That is all it writes: it deletes nothing, and fetches nothing from the job boards (run `jobfinder search` for that).
+
+https://github.com/user-attachments/assets/c219b58e-ed2d-48ee-84b9-0abec4f05b78
 
 Add it to Claude Code:
 
