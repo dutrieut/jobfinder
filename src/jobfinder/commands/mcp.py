@@ -12,8 +12,8 @@ def register_parser(subparsers: Subparsers) -> None:
 
 
 def _jobs_view() -> str:
-    """The page of the jobs view, the file `ui/jobs.html` of the `mcp` package."""
-    return files("jobfinder.mcp").joinpath("ui", "jobs.html").read_text("utf-8")
+    """The page of the jobs view, the file `ui/index.html` of the `mcp` package."""
+    return files("jobfinder.mcp").joinpath("ui", "index.html").read_text("utf-8")
 
 
 async def run(ctx: Context) -> None:
