@@ -167,7 +167,20 @@ def test_scoring_replaces_the_previous_score(mcp_store, user_files):
 def test_the_reading_tools_are_read_only(mcp_store, user_files):
     tools = listed_tools(mcp_store, user_files)
 
-    assert all(tools[name].annotations.read_only_hint for name in READING)
+    for name in READING:
+        annotations = tools[name].annotations
+        assert annotations.read_only_hint is True
+        assert annotations.destructive_hint is False
+        assert annotations.idempotent_hint is True
+
+
+def test_every_tool_sets_the_four_hints(mcp_store, user_files):
+    for tool in listed_tools(mcp_store, user_files).values():
+        annotations = tool.annotations
+        assert isinstance(annotations.read_only_hint, bool), tool.name
+        assert isinstance(annotations.destructive_hint, bool), tool.name
+        assert isinstance(annotations.idempotent_hint, bool), tool.name
+        assert isinstance(annotations.open_world_hint, bool), tool.name
 
 
 def test_the_marking_tools_write_but_destroy_nothing(mcp_store, user_files):
