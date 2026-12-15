@@ -41,7 +41,13 @@ from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage import StoreClient, StoredJob
 from jobfinder.user_files import UserFiles
 
-_READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+# every hint is explicit: some hosts and directories reject a tool missing one
+_READ_ONLY = ToolAnnotations(
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=False,
+)
 # writes a mark of the user, which the same call with the other value removes
 _MARKS = ToolAnnotations(
     read_only_hint=False,
