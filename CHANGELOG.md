@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.2
+
+The reading tools of the MCP server now declare all four tool annotation hints, as some directories require.
+
+### Install
+
+```bash
+uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.4.2"
+```
+
+### What's new
+
+#### MCP server
+
+- set `destructiveHint` and `idempotentHint` on the reading tools, next to `readOnlyHint` and `openWorldHint`, so that every tool sets the four hints to an explicit value
+
 ## 0.4.1
 
 The agent no longer tells you that the jobs view is open in a client that cannot display it.
