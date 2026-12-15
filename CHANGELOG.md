@@ -2,7 +2,7 @@
 
 ## 0.4.2
 
-The reading tools of the MCP server now declare all four tool annotation hints, as some directories require.
+The jobs view rounds the scores, and every tool of the MCP server now declares all four tool annotation hints, as some directories require.
 
 ### Install
 
@@ -11,6 +11,10 @@ uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.4.2"
 ```
 
 ### What's new
+
+#### Jobs view
+
+- round the score of a posting in the view, so that it is clearer to read
 
 #### MCP server
 
