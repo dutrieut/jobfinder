@@ -316,7 +316,11 @@ def test_every_supported_ats_is_registered():
 
 @pytest.mark.parametrize(
     ("ats", "params"),
-    [("greenhouse", {"content": "true"}), ("lever", {"mode": "json"}), ("ashbyhq", {})],
+    [
+        ("greenhouse", {"content": "true"}),
+        ("lever", {"mode": "json"}),
+        ("ashbyhq", None),
+    ],
 )
 def test_adapter_request_params(ats, params):
     assert ADAPTERS[ats].params == params

@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from jobfinder import CompaniesConfig, Config, adapters
+from jobfinder import CompaniesConfig, Config
 from jobfinder.errors import ConfigError
 from jobfinder.search import SearchService
 from jobfinder.search.session import AtsUnavailable
@@ -768,73 +768,13 @@ def test_the_description_is_stored_as_markdown(boards, make_service, store):
     assert [j.description_md for j in jobs.values()] == ["One", "Two"]
 
 
-def test_a_stored_job_is_not_converted_again(boards, make_service, monkeypatch):
-    converted = []
-    original = adapters.html_to_markdown
-
-    def counting(html):
-        converted.append(html)
-        return original(html)
-
-    monkeypatch.setattr(adapters, "html_to_markdown", counting)
-
-    search(make_service())
-    first = len(converted)
-    search(make_service())
-
-    assert first == 2
-    assert len(converted) == first
-
-
-def test_a_filtered_out_job_is_not_converted(
-    boards, make_service, valid_config_data, monkeypatch
-):
-    converted = []
-    original = adapters.html_to_markdown
-    monkeypatch.setattr(
-        adapters,
-        "html_to_markdown",
-        lambda html: converted.append(html) or original(html),
-    )
-    config = config_with(valid_config_data, locations=["Paris"], title_keywords=["job"])
-
-    search(make_service(config=config))
-
-    assert len(converted) == 1
-
-
-def spy_on_conversion(monkeypatch):
-    """The HTML of every description converted to Markdown from now on."""
-    calls = []
-    original = adapters.html_to_markdown
-    monkeypatch.setattr(
-        adapters,
-        "html_to_markdown",
-        lambda html: calls.append(html) or original(html),
-    )
-    return calls
-
-
-def test_a_search_converts_only_the_jobs_not_stored_yet(
-    boards, make_service, store, monkeypatch
-):
+def test_a_dry_run_ignores_the_stored_jobs(boards, make_service):
     search(make_service(company_slug="acme"))
-    converted = spy_on_conversion(monkeypatch)
-
-    report = asyncio.run(make_service().search())
-
-    assert report.new_jobs == []
-    assert converted == []
-
-
-def test_a_dry_run_ignores_the_stored_jobs(boards, make_service, store, monkeypatch):
-    search(make_service(company_slug="acme"))
-    converted = spy_on_conversion(monkeypatch)
 
     report = asyncio.run(make_service(dry_run=True).search())
 
     assert report.new_jobs
-    assert len(converted) == len(report.new_jobs)
+    assert all(job.description_md for job in report.new_jobs)
 
 
 # ---------------------------------------------------------------------

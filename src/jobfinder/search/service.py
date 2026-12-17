@@ -6,7 +6,8 @@ from datetime import UTC, datetime
 
 import httpx
 
-from jobfinder.adapters import ADAPTERS, Adapter
+from jobfinder.adapters import ADAPTERS
+from jobfinder.adapters.base import FetchContext
 from jobfinder.config import CompaniesConfig, Config
 from jobfinder.errors import ConfigError
 from jobfinder.models import Job, Target
@@ -115,15 +116,6 @@ class SearchService:
             return False
         return not (self._exclude_pattern and self._exclude_pattern.search(job.title))
 
-    async def _fetch(
-        self, session: httpx.AsyncClient, target: Target, adapter: Adapter
-    ) -> httpx.Response:
-        response = await session.get(
-            target.url, params=adapter.params, timeout=self._config.http.timeout_s
-        )
-        response.raise_for_status()
-        return response
-
     async def _fetch_all(
         self,
         session: httpx.AsyncClient,
@@ -141,8 +133,14 @@ class SearchService:
             adapter = ADAPTERS[target.ats]
             async with semaphore:
                 try:
-                    r = await self._fetch(session, target, adapter)
-                    jobs = list(adapter.parse(r.json(), target, self._keep, known))
+                    ctx = FetchContext(
+                        session=session,
+                        timeout_s=self._config.http.timeout_s,
+                        target=target,
+                        keep=self._keep,
+                        known=known,
+                    )
+                    jobs = await adapter.fetch(ctx)
                 except AtsUnavailable:  # the session stopped querying this ATS
                     logger.info(
                         "%s/%s : skipped, ATS looks down", target.ats, target.slug

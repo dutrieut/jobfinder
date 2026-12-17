@@ -2,7 +2,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from jobfinder.adapters import parse_ashbyhq, parse_greenhouse, parse_lever
+from jobfinder.adapters.ashbyhq import AshbyAdapter
+from jobfinder.adapters.greenhouse import GreenhouseAdapter
+from jobfinder.adapters.lever import LeverAdapter
 from jobfinder.models import Job, Target
 
 ASHBY_TARGET = Target(
@@ -29,6 +31,11 @@ LEVER_TARGET = Target(
 
 KEEP_ALL = lambda job: True  # noqa: E731
 NONE_KNOWN: frozenset[str] = frozenset()
+
+
+parse_ashbyhq = AshbyAdapter().parse
+parse_greenhouse = GreenhouseAdapter().parse
+parse_lever = LeverAdapter().parse
 
 
 def utc(*args: int) -> datetime:
