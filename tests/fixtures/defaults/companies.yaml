@@ -26,3 +26,7 @@ ats:
   - name: Hugging Face
     slug: huggingface
     tags: [ ai ]
+  teamtailor:
+  - name: GitGuardian
+    slug: gitguardian
+    tags: [ security, devtools ]

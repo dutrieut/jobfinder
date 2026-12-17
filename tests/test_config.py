@@ -369,6 +369,7 @@ def adapters():
         "ashbyhq",
         "lever",
         "smartrecruiters",
+        "teamtailor",
         "workable",
     }
 
