@@ -362,17 +362,23 @@ def test_invalid_location_item_type_is_rejected(valid_config_data):
 SEARCH = {"locations": ["Paris"], "title_keywords": ["Engineer"]}
 
 
-def test_build_config_without_overrides_is_the_built_in_config():
-    config = build_config()
-
-    assert config.search is None
-    assert config.llm.client.model == "test/model"
-    assert {ats.name for ats in config.ats} == {
+@pytest.fixture
+def adapters():
+    return {
         "greenhouse",
         "ashbyhq",
         "lever",
         "smartrecruiters",
+        "workable",
     }
+
+
+def test_build_config_without_overrides_is_the_built_in_config(adapters):
+    config = build_config()
+
+    assert config.search is None
+    assert config.llm.client.model == "test/model"
+    assert {ats.name for ats in config.ats} == adapters
 
 
 def test_build_config_merges_the_overrides_key_by_key():
@@ -394,17 +400,14 @@ def test_there_is_no_search_by_default(write_user_file, user_files):
     assert load_config(user_files).search is None
 
 
-def test_the_defaults_and_the_search_make_a_valid_config(write_user_file, user_files):
+def test_the_defaults_and_the_search_make_a_valid_config(
+    write_user_file, user_files, adapters
+):
     write_user_file("config.yaml", {"search": SEARCH})
 
     config = load_config(user_files)
 
-    assert {ats.name for ats in config.ats} == {
-        "greenhouse",
-        "ashbyhq",
-        "lever",
-        "smartrecruiters",
-    }
+    assert {ats.name for ats in config.ats} == adapters
     assert config.storage.storage_type == "sqlite"
     assert config.search.locations == ["Paris"]
     assert config.search.exclude_keywords == []
@@ -562,12 +565,12 @@ def test_a_user_company_replaces_the_default_one_with_the_same_slug(
 
 def test_user_companies_can_come_with_a_new_ats(write_user_file, user_files):
     write_user_file(
-        "companies.yaml", {"ats": {"workable": [{"name": "Foo", "slug": "foo"}]}}
+        "companies.yaml", {"ats": {"new_ats": [{"name": "Foo", "slug": "foo"}]}}
     )
 
     companies = load_companies_config(user_files)
 
-    assert [c.slug for c in companies.ats["workable"]] == ["foo"]
+    assert [c.slug for c in companies.ats["new_ats"]] == ["foo"]
 
 
 def test_company_tags_default_to_empty():

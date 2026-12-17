@@ -22,3 +22,7 @@ ats:
   - name: Ubisoft
     slug: Ubisoft2
     tags: [ gaming ]
+  workable:
+  - name: Hugging Face
+    slug: huggingface
+    tags: [ ai ]

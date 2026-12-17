@@ -31,3 +31,5 @@ ats:
 - name: smartrecruiters
   endpoint: https://api.smartrecruiters.com/v1/companies/{slug}/postings
   detail_endpoint: https://api.smartrecruiters.com/v1/companies/{slug}/postings/{job_id}
+- name: workable
+  endpoint: https://apply.workable.com/api/v1/widget/accounts/{slug}
