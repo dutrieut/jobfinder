@@ -28,3 +28,6 @@ ats:
   endpoint: https://api.ashbyhq.com/posting-api/job-board/{slug}
 - name: lever
   endpoint: https://api.lever.co/v0/postings/{slug}
+- name: smartrecruiters
+  endpoint: https://api.smartrecruiters.com/v1/companies/{slug}/postings
+  detail_endpoint: https://api.smartrecruiters.com/v1/companies/{slug}/postings/{job_id}

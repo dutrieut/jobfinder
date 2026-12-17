@@ -1,4 +1,4 @@
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar, Protocol
 
@@ -21,15 +21,11 @@ class FetchContext:
 class Adapter(Protocol):
     params: ClassVar[Mapping[str, str] | None]
 
-    def parse(
-        self, payload: Any, target: Target, keep: Keep, known: Collection[str]
-    ) -> Iterator[Job]: ...
-
     async def fetch(self, ctx: FetchContext) -> list[Job]: ...
 
 
 async def get_json(
-    ctx: FetchContext, url: str, params: Mapping[str, str] | None
+    ctx: FetchContext, url: str, params: Mapping[str, str] | None = None
 ) -> Any:
     target = httpx.URL(url).copy_merge_params(params) if params else url
     response = await ctx.session.get(target, timeout=ctx.timeout_s)

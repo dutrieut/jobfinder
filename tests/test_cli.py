@@ -311,7 +311,7 @@ def test_running_the_package_as_a_module_calls_main(monkeypatch, capsys):
 
 
 def test_every_supported_ats_is_registered():
-    assert set(ADAPTERS) == {"greenhouse", "ashbyhq", "lever"}
+    assert set(ADAPTERS) == {"greenhouse", "ashbyhq", "lever", "smartrecruiters"}
 
 
 @pytest.mark.parametrize(

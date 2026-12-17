@@ -105,6 +105,7 @@ class SearchService:
                     name=company.name,
                     slug=company.slug,
                     endpoint=ats.endpoint,
+                    detail_endpoint=ats.detail_endpoint,
                 )
 
     def _keep(self, job: Job) -> bool:
