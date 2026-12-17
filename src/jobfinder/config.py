@@ -26,6 +26,7 @@ class _StrictConfig(BaseModel):
 class _AtsConfig(_StrictConfig):
     name: str
     endpoint: str
+    detail_endpoint: str | None = None
 
 
 class SearchConfig(_StrictConfig):

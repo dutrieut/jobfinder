@@ -4,6 +4,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Self
 
+from jobfinder.errors import ConfigError
+
 
 @dataclass(frozen=True, slots=True)
 class Target:
@@ -13,10 +15,18 @@ class Target:
     name: str
     slug: str
     endpoint: str
+    detail_endpoint: str | None = None
 
     @property
     def url(self) -> str:
         return self.endpoint.format(slug=self.slug)
+
+    def detail_url(self, job_id: str) -> str:
+        if self.detail_endpoint is None:
+            raise ConfigError(
+                f"The ATS '{self.ats}' needs a `detail_endpoint` in config.yaml"
+            )
+        return self.detail_endpoint.format(slug=self.slug, job_id=job_id)
 
 
 @dataclass(frozen=True, slots=True)

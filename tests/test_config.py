@@ -367,7 +367,12 @@ def test_build_config_without_overrides_is_the_built_in_config():
 
     assert config.search is None
     assert config.llm.client.model == "test/model"
-    assert {ats.name for ats in config.ats} == {"greenhouse", "ashbyhq", "lever"}
+    assert {ats.name for ats in config.ats} == {
+        "greenhouse",
+        "ashbyhq",
+        "lever",
+        "smartrecruiters",
+    }
 
 
 def test_build_config_merges_the_overrides_key_by_key():
@@ -394,7 +399,12 @@ def test_the_defaults_and_the_search_make_a_valid_config(write_user_file, user_f
 
     config = load_config(user_files)
 
-    assert {ats.name for ats in config.ats} == {"greenhouse", "ashbyhq", "lever"}
+    assert {ats.name for ats in config.ats} == {
+        "greenhouse",
+        "ashbyhq",
+        "lever",
+        "smartrecruiters",
+    }
     assert config.storage.storage_type == "sqlite"
     assert config.search.locations == ["Paris"]
     assert config.search.exclude_keywords == []

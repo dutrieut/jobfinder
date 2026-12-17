@@ -18,3 +18,7 @@ ats:
   - name: Pigment
     slug: pigment
     tags: [ saas ]
+  smartrecruiters:
+  - name: Ubisoft
+    slug: Ubisoft2
+    tags: [ gaming ]
