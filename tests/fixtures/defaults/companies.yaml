@@ -30,3 +30,7 @@ ats:
   - name: GitGuardian
     slug: gitguardian
     tags: [ security, devtools ]
+  welcomekit:
+  - name: LightOn
+    slug: L4Kcfs
+    tags: [ ai, search ]

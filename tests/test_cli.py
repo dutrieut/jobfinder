@@ -317,6 +317,7 @@ def test_every_supported_ats_is_registered():
         "lever",
         "smartrecruiters",
         "teamtailor",
+        "welcomekit",
         "workable",
     }
 

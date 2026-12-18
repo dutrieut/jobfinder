@@ -370,6 +370,7 @@ def adapters():
         "lever",
         "smartrecruiters",
         "teamtailor",
+        "welcomekit",
         "workable",
     }
 
