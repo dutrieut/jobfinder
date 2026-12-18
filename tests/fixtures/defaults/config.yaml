@@ -35,3 +35,5 @@ ats:
   endpoint: https://apply.workable.com/api/v1/widget/accounts/{slug}
 - name: teamtailor
   endpoint: https://{slug}.teamtailor.com/jobs.json
+- name: welcomekit
+  endpoint: https://www.welcomekit.co/api/v1/embed?organization_reference={slug}
