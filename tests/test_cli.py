@@ -315,6 +315,7 @@ def test_every_supported_ats_is_registered():
         "greenhouse",
         "ashbyhq",
         "eightfold",
+        "homerun",
         "lever",
         "smartrecruiters",
         "teamtailor",
