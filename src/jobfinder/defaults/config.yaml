@@ -34,3 +34,6 @@ ats:
   endpoint: https://{slug}.teamtailor.com/jobs.json
 - name: welcomekit
   endpoint: https://www.welcomekit.co/api/v1/embed?organization_reference={slug}
+- name: eightfold
+  endpoint: https://{slug}.eightfold.ai/api/pcsx/search?domain={domain}
+  detail_endpoint: https://{slug}.eightfold.ai/api/pcsx/position_details?position_id={job_id}&domain={domain}

@@ -16,17 +16,20 @@ class Target:
     slug: str
     endpoint: str
     detail_endpoint: str | None = None
+    domain: str | None = None
 
     @property
     def url(self) -> str:
-        return self.endpoint.format(slug=self.slug)
+        return self.endpoint.format(slug=self.slug, domain=self.domain)
 
     def detail_url(self, job_id: str) -> str:
         if self.detail_endpoint is None:
             raise ConfigError(
                 f"The ATS '{self.ats}' needs a `detail_endpoint` in config.yaml"
             )
-        return self.detail_endpoint.format(slug=self.slug, job_id=job_id)
+        return self.detail_endpoint.format(
+            slug=self.slug, domain=self.domain, job_id=job_id
+        )
 
 
 @dataclass(frozen=True, slots=True)
