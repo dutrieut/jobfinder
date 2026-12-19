@@ -367,6 +367,7 @@ def adapters():
     return {
         "greenhouse",
         "ashbyhq",
+        "eightfold",
         "lever",
         "smartrecruiters",
         "teamtailor",

@@ -1,5 +1,6 @@
 from jobfinder.adapters.ashbyhq import AshbyAdapter
 from jobfinder.adapters.base import Adapter
+from jobfinder.adapters.eightfold import EightfoldAdapter
 from jobfinder.adapters.greenhouse import GreenhouseAdapter
 from jobfinder.adapters.lever import LeverAdapter
 from jobfinder.adapters.smartrecruiters import SmartRecruitersAdapter
@@ -9,6 +10,7 @@ from jobfinder.adapters.workable import WorkableAdapter
 
 ADAPTERS: dict[str, Adapter] = {
     "ashbyhq": AshbyAdapter(),
+    "eightfold": EightfoldAdapter(),
     "greenhouse": GreenhouseAdapter(),
     "lever": LeverAdapter(),
     "smartrecruiters": SmartRecruitersAdapter(),

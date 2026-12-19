@@ -124,6 +124,7 @@ class _CompanyConfig(_StrictConfig):
     name: str
     slug: str
     tags: list[str] = Field(default_factory=list)  # optional sectors, e.g. fintech
+    domain: str | None = None
 
 
 _AtsName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
