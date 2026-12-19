@@ -34,3 +34,8 @@ ats:
   - name: LightOn
     slug: L4Kcfs
     tags: [ ai, search ]
+  eightfold:
+  - name: Morgan Stanley
+    slug: morganstanley
+    domain: morganstanley.com
+    tags: [ finance, trading, banking ]
