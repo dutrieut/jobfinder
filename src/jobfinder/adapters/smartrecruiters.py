@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Collection, Mapping
 from functools import partial
 from html import escape
@@ -8,6 +9,7 @@ from jobfinder.adapters.helpers import describe, extra, md
 from jobfinder.models import Job, Target
 from jobfinder.utils import parse_date
 
+_CONCURRENCY = 10
 _CONSUMED = frozenset(
     {
         "id",
@@ -18,6 +20,19 @@ _CONSUMED = frozenset(
         "jobAd",
     }
 )
+_IGNORED = frozenset(
+    {
+        "uuid",
+        "jobAdId",
+        "defaultJobAd",
+        "refNumber",
+        "company",
+        "visibility",
+        "creator",
+        "applyUrl",
+        "referralUrl",
+    }
+)
 _SECTIONS = (
     "companyDescription",
     "jobDescription",
@@ -26,7 +41,7 @@ _SECTIONS = (
 )
 
 
-def _smartrecruiters_html_parts(job_ad: dict[str, Any]) -> list[str]:
+def _html_parts(job_ad: dict[str, Any]) -> list[str]:
     sections = job_ad.get("sections") or {}
     parts = []
     for key in _SECTIONS:
@@ -39,6 +54,23 @@ def _smartrecruiters_html_parts(job_ad: dict[str, Any]) -> list[str]:
     return parts
 
 
+def _light(payload: Any, target: Target) -> Job:
+    """The job without its description. The listing has no postingUrl,
+    the detail has."""
+    return Job(
+        ats=target.ats,
+        company=target.name,
+        company_slug=target.slug,
+        job_id=payload["id"],
+        title=payload["name"],
+        location=payload["location"]["fullLocation"],
+        url=payload.get("postingUrl")
+        or f"https://jobs.smartrecruiters.com/{target.slug}/{payload['id']}",
+        published_at=parse_date(payload["releasedDate"]),
+        extra=extra(payload, _CONSUMED, _IGNORED),
+    )
+
+
 class SmartRecruitersAdapter:
     params: ClassVar[Mapping[str, str] | None] = None
     page_size: ClassVar[int] = 100
@@ -47,41 +79,40 @@ class SmartRecruitersAdapter:
     def parse(
         payload: Any, target: Target, keep: Keep, known: Collection[str]
     ) -> Job | None:
-        light = Job(
-            ats=target.ats,
-            company=target.name,
-            company_slug=target.slug,
-            job_id=payload["id"],
-            title=payload["name"],
-            location=payload["location"]["fullLocation"],
-            url=payload["postingUrl"],
-            published_at=parse_date(payload["releasedDate"]),
-            extra=extra(payload, _CONSUMED),
-        )
-        html_parts = _smartrecruiters_html_parts(payload.get("jobAd") or {})
-        job = describe(
-            light,
+        html_parts = _html_parts(payload.get("jobAd") or {})
+        return describe(
+            _light(payload, target),
             keep,
             known,
             partial(md, "".join(part for part in html_parts if part)),
         )
-        return job
 
     async def fetch(self, ctx: FetchContext) -> list[Job]:
-        jobs = []
-        offset = 0
-        while True:
-            page = await get_json(
-                ctx,
-                ctx.target.url,
-                {"limit": str(self.page_size), "offset": str(offset)},
-            )
-            contents = page["content"]
-            for content in contents:
-                payload = await get_json(ctx, ctx.target.detail_url(content["id"]))
-                job = self.parse(payload, ctx.target, ctx.keep, ctx.known)
-                if job:
-                    jobs.append(job)
-            offset += len(contents)
-            if not contents or offset >= page["totalFound"]:
-                return jobs
+        semaphore = asyncio.Semaphore(_CONCURRENCY)
+
+        async def get(url: str, params: dict[str, str] | None = None) -> Any:
+            async with semaphore:
+                return await get_json(ctx, url, params)
+
+        async def build(content: Any) -> Job | None:
+            light = _light(content, ctx.target)
+            if not ctx.keep(light):
+                return None
+            if light.uid in ctx.known:
+                return light
+            detail = await get(ctx.target.detail_url(content["id"]))
+            return self.parse({**content, **detail}, ctx.target, ctx.keep, ctx.known)
+
+        def page_params(offset: int) -> dict[str, str]:
+            return {"limit": str(self.page_size), "offset": str(offset)}
+
+        first = await get(ctx.target.url, page_params(0))
+        size = len(first["content"])
+        offsets = range(size, first["totalFound"], size) if size else ()
+        rest = await asyncio.gather(
+            *(get(ctx.target.url, page_params(offset)) for offset in offsets)
+        )
+        contents = [c for page in (first, *rest) for c in page["content"]]
+
+        built = await asyncio.gather(*(build(c) for c in contents))
+        return list({job.uid: job for job in built if job}.values())
