@@ -648,7 +648,7 @@ def test_list_companies_gives_the_slugs_and_the_sectors(mcp_store, user_files):
             "payments",
         ],
     } in companies
-    assert len(companies) == 11
+    assert len(companies) == 12
 
 
 # ---------------------------------------------------------------------

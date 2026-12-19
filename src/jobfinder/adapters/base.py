@@ -25,21 +25,37 @@ class Adapter(Protocol):
     async def fetch(self, ctx: FetchContext) -> list[Job]: ...
 
 
+async def _send(
+    ctx: FetchContext,
+    method: str,
+    url: str,
+    params: Mapping[str, str] | None,
+    body: Any,
+) -> httpx.Response:
+    target = httpx.URL(url).copy_merge_params(params) if params else url
+    response = await ctx.session.request(
+        method, target, json=body, timeout=ctx.timeout_s
+    )
+    response.raise_for_status()
+    return response
+
+
 async def get_json(
     ctx: FetchContext, url: str, params: Mapping[str, str] | None = None
 ) -> Any:
-    target = httpx.URL(url).copy_merge_params(params) if params else url
-    response = await ctx.session.get(target, timeout=ctx.timeout_s)
-    response.raise_for_status()
-    return response.json()
+    return (await _send(ctx, "GET", url, params, None)).json()
+
+
+async def post_json(
+    ctx: FetchContext, url: str, body: Any, params: Mapping[str, str] | None = None
+) -> Any:
+    return (await _send(ctx, "POST", url, params, body)).json()
 
 
 async def get_xml(
     ctx: FetchContext, url: str, params: Mapping[str, str] | None = None
 ) -> ET.Element:
-    target = httpx.URL(url).copy_merge_params(params) if params else url
-    response = await ctx.session.get(target, timeout=ctx.timeout_s)
-    response.raise_for_status()
+    response = await _send(ctx, "GET", url, params, None)
     try:
         return ET.fromstring(response.content)
     except ET.ParseError as exc:

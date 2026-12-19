@@ -39,3 +39,6 @@ ats:
   detail_endpoint: https://{slug}.eightfold.ai/api/pcsx/position_details?position_id={job_id}&domain={domain}
 - name: homerun
   endpoint: https://feed.homerun.co/{slug}
+- name: workday
+  endpoint: https://{slug}.{dc}.myworkdayjobs.com/wday/cxs/{slug}/{site}/jobs
+  detail_endpoint: https://{slug}.{dc}.myworkdayjobs.com/wday/cxs/{slug}/{site}{job_id}
