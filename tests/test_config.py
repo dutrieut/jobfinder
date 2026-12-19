@@ -374,6 +374,7 @@ def adapters():
         "teamtailor",
         "welcomekit",
         "workable",
+        "workday",
     }
 
 

@@ -17,10 +17,14 @@ class Target:
     endpoint: str
     detail_endpoint: str | None = None
     domain: str | None = None
+    dc: str | None = None
+    site: str | None = None
 
     @property
     def url(self) -> str:
-        return self.endpoint.format(slug=self.slug, domain=self.domain)
+        return self.endpoint.format(
+            slug=self.slug, domain=self.domain, dc=self.dc, site=self.site
+        )
 
     def detail_url(self, job_id: str) -> str:
         if self.detail_endpoint is None:
@@ -28,7 +32,11 @@ class Target:
                 f"The ATS '{self.ats}' needs a `detail_endpoint` in config.yaml"
             )
         return self.detail_endpoint.format(
-            slug=self.slug, domain=self.domain, job_id=job_id
+            slug=self.slug,
+            domain=self.domain,
+            dc=self.dc,
+            site=self.site,
+            job_id=job_id,
         )
 
 

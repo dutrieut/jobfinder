@@ -107,6 +107,8 @@ class SearchService:
                     endpoint=ats.endpoint,
                     detail_endpoint=ats.detail_endpoint,
                     domain=company.domain,
+                    dc=company.dc,
+                    site=company.site,
                 )
 
     def _keep(self, job: Job) -> bool:

@@ -8,6 +8,7 @@ from jobfinder.adapters.smartrecruiters import SmartRecruitersAdapter
 from jobfinder.adapters.teamtailor import TeamtailorAdapter
 from jobfinder.adapters.welcomekit import WelcomekitAdapter
 from jobfinder.adapters.workable import WorkableAdapter
+from jobfinder.adapters.workday import WorkdayAdapter
 
 ADAPTERS: dict[str, Adapter] = {
     "ashbyhq": AshbyAdapter(),
@@ -19,6 +20,7 @@ ADAPTERS: dict[str, Adapter] = {
     "teamtailor": TeamtailorAdapter(),
     "welcomekit": WelcomekitAdapter(),
     "workable": WorkableAdapter(),
+    "workday": WorkdayAdapter(),
 }
 
 __all__ = ["ADAPTERS"]

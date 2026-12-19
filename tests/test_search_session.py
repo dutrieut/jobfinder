@@ -271,13 +271,13 @@ def test_the_session_retries_as_many_times_as_configured(http_config, fake_netwo
     assert calls == ["acme"] * 3  # the first attempt and 2 retries
 
 
-def test_the_session_only_retries_get_requests(http_config, fake_network):
+def test_the_session_only_retries_get_and_post_requests(http_config, fake_network):
     calls: list[str] = []
     fake_network(answering(503, calls))
 
     async def run() -> None:
         async with build_session(http_config) as session:
-            await session.post(LEVER + "acme")
+            await session.put(LEVER + "acme")
 
     asyncio.run(run())
 

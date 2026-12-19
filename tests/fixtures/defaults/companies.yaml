@@ -43,3 +43,9 @@ ats:
   - name: Gradium
     slug: gradium
     tags: [ ai, models, voice ]
+  workday:
+  - name: Red Hat
+    slug: redhat
+    dc: wd5
+    site: jobs
+    tags: [ opensource, cloud, devtools, infra ]
