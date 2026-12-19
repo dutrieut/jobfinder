@@ -368,6 +368,7 @@ def adapters():
         "greenhouse",
         "ashbyhq",
         "eightfold",
+        "homerun",
         "lever",
         "smartrecruiters",
         "teamtailor",
