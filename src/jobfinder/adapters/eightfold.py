@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Collection, Mapping
+from datetime import UTC, datetime
 from functools import partial
 from typing import Any, ClassVar
 from urllib.parse import urljoin
@@ -7,7 +8,6 @@ from urllib.parse import urljoin
 from jobfinder.adapters.base import FetchContext, Keep, get_json
 from jobfinder.adapters.helpers import describe, extra, md
 from jobfinder.models import Job, Target
-from jobfinder.utils import parse_date
 
 _CONCURRENCY = 5
 
@@ -19,7 +19,8 @@ _CONSUMED = frozenset(
         "postedTs",
         "creationTs",
         "publicUrl",
-        "job_description",
+        "positionUrl",
+        "jobDescription",
     }
 )
 _IGNORED = frozenset(
@@ -28,10 +29,8 @@ _IGNORED = frozenset(
         "standardizedLocations",
         "solrScore",
         "stars",
-        "creationTs",
         "isHot",
-        "atsJobid",
-        "positionUrl",
+        "atsJobId",
         "efcustomTextTextTimeType",
         "efcustomTextPcsPostingJobLevel",
         "jdHighlight",
@@ -40,8 +39,11 @@ _IGNORED = frozenset(
 )
 
 
-def _posted_date(payload: Any) -> int | None:
-    return payload.get("postedTs") or payload.get("creationTs")
+def _posted_date(payload: Any) -> datetime | None:
+    """`postedTs` is in seconds (`parse_date` reads integers as milliseconds), and
+    0.0 when the job has no publication date: the creation date is used then."""
+    seconds = payload.get("postedTs") or payload.get("creationTs")
+    return datetime.fromtimestamp(seconds, UTC) if seconds else None
 
 
 def _light(payload: Any, target: Target) -> Job:
@@ -54,7 +56,7 @@ def _light(payload: Any, target: Target) -> Job:
         title=payload["name"],
         location=", ".join(payload.get("locations") or []),
         url=payload.get("publicUrl") or urljoin(target.url, payload["positionUrl"]),
-        published_at=parse_date(_posted_date(payload)),
+        published_at=_posted_date(payload),
         extra=extra(payload, _CONSUMED, _IGNORED),
     )
 
@@ -70,7 +72,7 @@ class EightfoldAdapter:
             _light(payload, target),
             keep,
             known,
-            partial(md, payload.get("job_description") or ""),
+            partial(md, payload.get("jobDescription") or ""),
         )
 
     async def fetch(self, ctx: FetchContext) -> list[Job]:

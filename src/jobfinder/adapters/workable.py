@@ -21,13 +21,13 @@ _CONSUMED = frozenset(
 )
 _IGNORED = frozenset(
     {
-        "shortcode",
         "code",
         "shortlink",
         "application_url",
         "created_at",
     }
 )
+
 
 def _location(raw: dict[str, Any]) -> str | None:
     parts = [raw.get("city"), raw.get("state"), raw.get("country")]
