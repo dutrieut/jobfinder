@@ -2,64 +2,64 @@ ats:
   greenhouse:
   - name: A-TEK
     slug: atek
-    tags: [ consulting, defense ]
+    tags: [ defense, consulting ]
   - name: Adyen
     slug: adyen
     tags: [ fintech, payments ]
   - name: Affinidi
     slug: affinidi
-    tags: [ identity, security ]
+    tags: [ security, identity ]
   - name: Airbnb
     slug: airbnb
     tags: [ travel, marketplace ]
   - name: Aircall
     slug: aircallioinc
-    tags: [ saas, telecom ]
+    tags: [ telecom, voice, saas ]
   - name: Algolia
     slug: algolia
-    tags: [ saas, devtools, search ]
+    tags: [ search, devtools, saas ]
   - name: Anthropic
     slug: anthropic
     tags: [ ai ]
   - name: Artefact
     slug: artefact
-    tags: [ consulting, ai, data ]
+    tags: [ data, ai, consulting ]
   - name: Asana
     slug: asana
-    tags: [ saas ]
+    tags: [ productivity, saas ]
   - name: Atolls
     slug: atolls
     tags: [ ecommerce, adtech ]
   - name: AutoScout24
     slug: autoscout24
-    tags: [ marketplace, automotive ]
+    tags: [ automotive, marketplace ]
   - name: B-Stock
     slug: bstocksolutions
-    tags: [ marketplace, ecommerce ]
+    tags: [ ecommerce, marketplace ]
   - name: Bitpanda
     slug: bitpanda
-    tags: [ crypto, fintech ]
+    tags: [ fintech, crypto ]
   - name: Brex
     slug: brex
-    tags: [ fintech ]
+    tags: [ fintech, saas ]
   - name: Canonical
-    slug: Canonical
-    tags: [ opensource, devtools, cloud, infra ]
+    slug: canonical
+    tags: [ os, cloud, devtools, opensource ]
   - name: Celonis
     slug: celonis
-    tags: [ saas, data ]
+    tags: [ automation, data, saas ]
   - name: Chainguard
     slug: chainguard
     tags: [ security, devtools ]
   - name: Chime
     slug: chime
-    tags: [ fintech ]
+    tags: [ fintech, banking ]
   - name: CircleCI
     slug: circleci
-    tags: [ devtools ]
+    tags: [ devtools, saas ]
   - name: CLEAR
     slug: clear
-    tags: [ identity, security ]
+    tags: [ security, identity ]
   - name: Cloudflare
     slug: cloudflare
     tags: [ cloud, security, devtools ]
@@ -68,16 +68,16 @@ ats:
     tags: [ data, cloud, devtools ]
   - name: Coinbase
     slug: coinbase
-    tags: [ crypto, fintech ]
+    tags: [ fintech, crypto ]
   - name: Contentful
     slug: contentful
-    tags: [ saas, devtools ]
+    tags: [ devtools, saas ]
   - name: Cresta
     slug: cresta
-    tags: [ ai, saas ]
+    tags: [ support, ai, agents, saas ]
   - name: Customer.io
     slug: customerio
-    tags: [ saas ]
+    tags: [ marketing, saas ]
   - name: Da Vinci Trading
     slug: davinciderivatives
     tags: [ trading ]
@@ -86,61 +86,58 @@ ats:
     tags: [ security, saas ]
   - name: Databricks
     slug: databricks
-    tags: [ data, ai, cloud ]
+    tags: [ data, ai, cloud, saas ]
   - name: Datadog
     slug: datadog
-    tags: [ devtools, cloud, data ]
+    tags: [ devtools, cloud, data, saas ]
   - name: Dataiku
     slug: dataiku
     tags: [ data, ai, saas ]
   - name: Decathlon Technology
     slug: decathlontechnology
-    tags: [ ecommerce ]
+    tags: [ ecommerce, sport ]
   - name: Diligent
     slug: diligent
-    tags: [ saas ]
+    tags: [ compliance, saas ]
   - name: Discord
     slug: discord
     tags: [ social, gaming ]
   - name: Dropbox
     slug: dropbox
-    tags: [ saas, cloud ]
+    tags: [ productivity, cloud, saas ]
   - name: Elastic
     slug: elastic
-    tags: [ data, search, devtools ]
+    tags: [ search, data, devtools, opensource ]
   - name: EvolutionIQ
     slug: evolutioniq
-    tags: [ ai, insurance ]
+    tags: [ insurance, ai, saas ]
   - name: Figma
     slug: figma
-    tags: [ saas, design ]
+    tags: [ design, saas ]
   - name: Fireblocks
     slug: fireblocks
-    tags: [ crypto, security, fintech ]
+    tags: [ fintech, crypto, security, saas ]
   - name: Five Rings
     slug: fiveringsllc
     tags: [ trading ]
   - name: Flow Traders
     slug: flowtraders
     tags: [ trading ]
-  - name: GetYourGuide
-    slug: getyourguide
-    tags: [ travel, marketplace ]
   - name: GitLab
     slug: gitlab
-    tags: [ devtools ]
+    tags: [ devtools, opensource, saas ]
   - name: Gong
     slug: gongio
-    tags: [ saas, ai ]
+    tags: [ sales, ai, saas ]
   - name: Grafana Labs
     slug: grafanalabs
-    tags: [ devtools, data ]
+    tags: [ devtools, data, cloud, opensource, saas ]
   - name: Graphcore
     slug: graphcore
     tags: [ ai, hardware ]
   - name: Greenhouse
     slug: greenhouse
-    tags: [ saas, hr ]
+    tags: [ hr, saas ]
   - name: GuidePoint Security
     slug: guidepointsecurity
     tags: [ security, consulting ]
@@ -149,22 +146,25 @@ ats:
     tags: [ health, ai ]
   - name: Helsing AI
     slug: helsing
-    tags: [ ai, defense ]
+    tags: [ defense, ai ]
   - name: Hudson River Trading
     slug: wehrtyou
     tags: [ trading ]
   - name: IDnow
     slug: idnow
-    tags: [ identity, security ]
+    tags: [ security, identity, saas ]
   - name: IMC Trading
     slug: imc
     tags: [ trading ]
   - name: Intercom
     slug: intercom
-    tags: [ saas ]
+    tags: [ support, ai, agents, saas ]
   - name: Interstellar Lab
     slug: interstellarlab
-    tags: [ space, agritech ]
+    tags: [ aerospace, agritech ]
+  - name: Ivalua
+    slug: ivalua
+    tags: [ procurement, saas ]
   - name: Jane Street
     slug: janestreet
     tags: [ trading ]
@@ -176,40 +176,40 @@ ats:
     tags: [ trading ]
   - name: Kaizen Gaming
     slug: kaizengaming
-    tags: [ gaming, betting ]
+    tags: [ betting, sport ]
   - name: Maven Securities
     slug: mavensecuritiesholdingltd
     tags: [ trading ]
   - name: Mercury
     slug: mercury
-    tags: [ fintech ]
+    tags: [ fintech, banking ]
   - name: Mirakl
     slug: mirakl
-    tags: [ ecommerce, saas ]
+    tags: [ ecommerce, marketplace, saas ]
   - name: Mirakl Labs
     slug: mirakllabs
-    tags: [ ecommerce, saas ]
+    tags: [ ecommerce, marketplace, saas ]
   - name: Mixpanel
     slug: mixpanel
-    tags: [ saas, data ]
+    tags: [ data, saas ]
   - name: MongoDB
     slug: mongodb
-    tags: [ data, devtools, cloud ]
+    tags: [ data, cloud, devtools ]
   - name: Monzo
     slug: monzo
     tags: [ fintech, banking ]
   - name: Mozilla
     slug: mozilla
-    tags: [ web, devtools ]
+    tags: [ privacy, opensource ]
   - name: N26
     slug: n26
     tags: [ fintech, banking ]
   - name: Netlify
     slug: netlify
-    tags: [ devtools, cloud ]
+    tags: [ cloud, devtools ]
   - name: Okta
     slug: okta
-    tags: [ security, identity ]
+    tags: [ security, identity, saas ]
   - name: Optiver
     slug: optiver
     tags: [ trading ]
@@ -221,10 +221,10 @@ ats:
     tags: [ security, privacy ]
   - name: Proton.ai
     slug: protonai
-    tags: [ ai, saas ]
+    tags: [ sales, ai, saas ]
   - name: Pulumi
     slug: pulumicorporation
-    tags: [ devtools, cloud ]
+    tags: [ cloud, devtools, opensource ]
   - name: Qube RT
     slug: quberesearchandtechnologies
     tags: [ trading ]
@@ -233,31 +233,31 @@ ats:
     tags: [ social ]
   - name: Robinhood
     slug: robinhood
-    tags: [ fintech, trading ]
+    tags: [ fintech, trading, crypto ]
   - name: Samsara
     slug: samsara
-    tags: [ iot, saas ]
+    tags: [ iot, logistics, saas ]
   - name: Scale AI
     slug: scaleai
     tags: [ ai, data ]
   - name: Shift Technology
     slug: shifttechnology
-    tags: [ ai, insurance ]
+    tags: [ insurance, ai, saas ]
   - name: SoFi
     slug: sofi
     tags: [ fintech, banking ]
   - name: Sourcegraph
     slug: sourcegraph91
-    tags: [ devtools, ai ]
+    tags: [ devtools, ai, saas ]
+  - name: SpaceX
+    slug: spacex
+    tags: [ aerospace, telecom, ai ]
   - name: Speechify
     slug: speechify
-    tags: [ ai ]
-  - name: Speechmatics
-    slug: speechmatics
-    tags: [ ai ]
+    tags: [ ai, voice ]
   - name: Sprout Social
     slug: sproutsocial
-    tags: [ saas, social ]
+    tags: [ marketing, social, saas ]
   - name: Squarepoint Capital
     slug: squarepointcapital
     tags: [ trading ]
@@ -269,13 +269,13 @@ ats:
     tags: [ fintech, payments ]
   - name: Tailscale
     slug: tailscale
-    tags: [ security, devtools ]
+    tags: [ security, devtools, saas ]
   - name: Tanium
     slug: tanium
-    tags: [ security ]
+    tags: [ security, saas ]
   - name: Tenable
     slug: tenableinc
-    tags: [ security ]
+    tags: [ security, saas ]
   - name: TheFork
     slug: thefork
     tags: [ travel, marketplace ]
@@ -284,7 +284,7 @@ ats:
     tags: [ fintech, payments ]
   - name: Toast
     slug: toast
-    tags: [ fintech, saas ]
+    tags: [ fintech, payments, saas ]
   - name: Together AI
     slug: togetherai
     tags: [ ai, cloud ]
@@ -293,19 +293,22 @@ ats:
     tags: [ trading ]
   - name: Trade Republic
     slug: traderepublicbank
-    tags: [ fintech, trading ]
+    tags: [ fintech, trading, banking ]
   - name: Tripadvisor
     slug: tripadvisor
-    tags: [ travel ]
+    tags: [ travel, marketplace ]
   - name: Twilio
     slug: twilio
-    tags: [ telecom, devtools ]
+    tags: [ telecom, devtools, saas ]
+  - name: Upsun
+    slug: platformsh
+    tags: [ cloud, devtools ]
   - name: Vercel
     slug: vercel
-    tags: [ devtools, cloud ]
+    tags: [ cloud, devtools ]
   - name: Verifone
     slug: verifone
-    tags: [ payments, hardware ]
+    tags: [ fintech, payments, hardware ]
   - name: Virtu Financial
     slug: virtu
     tags: [ trading ]
@@ -314,45 +317,48 @@ ats:
     tags: [ fintech, payments ]
   - name: Wolt
     slug: wolt
-    tags: [ ecommerce, delivery ]
-  - name: SpaceX
-    slug: spacex
-    tags: [ ai, aerospace ]
+    tags: [ logistics, ecommerce, marketplace ]
   - name: Zeta Global
     slug: zetaglobal
-    tags: [ adtech, ai ]
+    tags: [ marketing, adtech, ai, saas ]
 
   ashbyhq:
   - name: Air Apps
     slug: airapps
-    tags: [ mobile ]
+    tags: [ productivity, mobile ]
   - name: Akur8
     slug: akur8
-    tags: [ insurance, saas ]
+    tags: [ insurance, ai, saas ]
   - name: Airbyte
     slug: airbyte
-    tags: [ data, devtools ]
+    tags: [ data, devtools, opensource, saas ]
   - name: Alan
     slug: alan
     tags: [ health, insurance ]
+  - name: Alassio
+    slug: alassio
+    tags: [ hr, saas ]
   - name: Alchemy
     slug: alchemy
     tags: [ crypto, devtools ]
+  - name: Alma
+    slug: alma
+    tags: [ fintech, payments ]
   - name: Amo
     slug: amo
     tags: [ social, mobile ]
   - name: Amplitude
     slug: amplitude
-    tags: [ saas, data ]
+    tags: [ data, saas ]
   - name: Ankorstore
     slug: ankorstore
-    tags: [ marketplace, ecommerce ]
+    tags: [ ecommerce, marketplace ]
   - name: Arago
     slug: arago
     tags: [ ai, hardware ]
   - name: Ashby
     slug: ashby
-    tags: [ saas, hr ]
+    tags: [ hr, saas ]
   - name: Back Market
     slug: backmarket
     tags: [ ecommerce, marketplace ]
@@ -364,31 +370,40 @@ ats:
     tags: [ crypto ]
   - name: ChainAnalysis
     slug: chainalysis-careers
-    tags: [ crypto, security ]
+    tags: [ crypto, security, data, saas ]
   - name: Checkout.com
     slug: checkout.com
     tags: [ fintech, payments ]
   - name: Clickhouse
     slug: clickhouse
-    tags: [ data, devtools ]
+    tags: [ data, cloud, devtools, opensource ]
+  - name: Cohere
+    slug: cohere
+    tags: [ ai ]
   - name: DeepL
     slug: deepl
-    tags: [ ai ]
+    tags: [ ai, saas ]
   - name: Docker
     slug: docker
-    tags: [ devtools, cloud ]
+    tags: [ cloud, devtools, opensource ]
   - name: Doctolib
     slug: doctolib
     tags: [ health, saas ]
   - name: Dust
     slug: dust
-    tags: [ ai, saas ]
+    tags: [ ai, agents, saas ]
+  - name: ElevenLabs
+    slug: elevenlabs
+    tags: [ ai, voice ]
   - name: Finary
     slug: finary
     tags: [ fintech ]
+  - name: GetYourGuide
+    slug: GetYourGuide
+    tags: [ travel, marketplace ]
   - name: H Company
     slug: hcompany
-    tags: [ ai ]
+    tags: [ ai, agents ]
   - name: Hexa
     slug: hexa
     tags: [ venture ]
@@ -397,34 +412,40 @@ ats:
     tags: [ fintech, ecommerce ]
   - name: Konvu
     slug: konvu
-    tags: [ security, devtools, ai ]
+    tags: [ security, devtools, ai, saas ]
   - name: Kraken
     slug: kraken.com
-    tags: [ crypto, fintech ]
+    tags: [ fintech, crypto ]
   - name: Ledger
     slug: ledger
     tags: [ crypto, security, hardware ]
   - name: Lemlist
     slug: lemlist
-    tags: [ saas ]
+    tags: [ sales, saas ]
   - name: Linear
     slug: linear
-    tags: [ saas, devtools ]
+    tags: [ productivity, devtools, saas ]
   - name: Miro
     slug: miro
-    tags: [ saas ]
+    tags: [ productivity, saas ]
   - name: Mistral AI
     slug: mistral.ai
     tags: [ ai ]
   - name: Mollie
     slug: mollie
     tags: [ fintech, payments ]
+  - name: Morpho
+    slug: morpho
+    tags: [ fintech, crypto ]
   - name: Nabla
     slug: nabla
-    tags: [ health, ai ]
+    tags: [ health, ai, saas ]
   - name: Notion
     slug: notion
-    tags: [ saas ]
+    tags: [ productivity, saas ]
+  - name: OpenAI
+    slug: openai
+    tags: [ ai ]
   - name: OpenSea
     slug: opensea
     tags: [ crypto, marketplace ]
@@ -433,13 +454,16 @@ ats:
     tags: [ health, ai ]
   - name: Parallel
     slug: parallel
-    tags: [ healthcare, health, agents, ai ]
+    tags: [ health, ai, agents ]
   - name: Pennylane
     slug: pennylane
     tags: [ fintech, saas ]
   - name: Photoroom
     slug: photoroom
-    tags: [ ai, mobile ]
+    tags: [ design, ai, mobile, saas ]
+  - name: Pivot
+    slug: pivot
+    tags: [ procurement, ai, saas ]
   - name: Plaid
     slug: plaid
     tags: [ fintech ]
@@ -448,55 +472,70 @@ ats:
     tags: [ ai, devtools ]
   - name: Posthog
     slug: posthog
-    tags: [ devtools, data ]
+    tags: [ data, devtools, opensource, saas ]
+  - name: Qdrant
+    slug: qdrant.tech
+    tags: [ search, ai, data, opensource ]
+  - name: Qonto
+    slug: qonto
+    tags: [ fintech, banking ]
   - name: Ramp
     slug: ramp
-    tags: [ fintech ]
+    tags: [ fintech, saas ]
   - name: Redis
     slug: redis
-    tags: [ data, devtools ]
+    tags: [ data, cloud, devtools, opensource ]
   - name: Render
     slug: render
     tags: [ cloud, devtools ]
   - name: Sentry
     slug: sentry
-    tags: [ devtools ]
+    tags: [ devtools, saas ]
   - name: Sierra
     slug: sierra
-    tags: [ ai, saas ]
+    tags: [ support, ai, agents, saas ]
   - name: Snowflake
     slug: snowflake
-    tags: [ data, cloud ]
+    tags: [ data, cloud, saas ]
   - name: Sonio
     slug: sonio
-    tags: [ health, ai ]
+    tags: [ health, ai, saas ]
   - name: Sorare
     slug: sorare
-    tags: [ gaming, crypto ]
+    tags: [ gaming, crypto, sport ]
+  - name: Speechmatics
+    slug: speechmatics
+    tags: [ ai, voice ]
   - name: Supabase
     slug: supabase
-    tags: [ data, devtools, cloud ]
+    tags: [ data, cloud, devtools, opensource ]
   - name: Swan
     slug: swan
     tags: [ fintech, banking ]
   - name: Temporal Technologies
     slug: temporal
-    tags: [ devtools ]
+    tags: [ cloud, devtools, opensource ]
   - name: The Flex
     slug: the-flex
     tags: [ proptech, travel ]
+  - name: Trainline
+    slug: trainline
+    tags: [ travel, marketplace, mobile ]
+  - name: UiPath
+    slug: uipath
+    tags: [ automation, ai, agents, saas ]
   - name: Vibe.co
     slug: vibe
-    tags: [ adtech, saas ]
+    tags: [ marketing, adtech, saas ]
   - name: Vizzia
     slug: vizzia
-    tags: [ ai, iot, govtech ]
+    tags: [ govtech, iot, ai ]
   - name: Vocca
     slug: vocca
-    tags: [ health, ai ]
+    tags: [ health, ai, agents, voice, saas ]
   - name: Voodoo
     slug: voodoo
-    tags: [ gaming, mobile, adtech ]
+    tags: [ gaming, adtech, mobile ]
   - name: Zefir
     slug: zefir
     tags: [ proptech ]
@@ -504,49 +543,52 @@ ats:
   lever:
   - name: 360Learning
     slug: 360learning
-    tags: [ saas, edtech ]
+    tags: [ edtech, saas ]
   - name: Alice & Bob
     slug: alice-bob
     tags: [ quantum, hardware ]
+  - name: Beamy
+    slug: Beamy
+    tags: [ data, ai, saas ]
   - name: BigBlue
     slug: bigblue
-    tags: [ ecommerce, logistics ]
+    tags: [ logistics, ecommerce ]
   - name: Blablacar
     slug: blablacar
     tags: [ travel, marketplace ]
   - name: Brevo
     slug: brevo
-    tags: [ saas, marketing ]
+    tags: [ marketing, saas ]
   - name: Contentsquare
     slug: contentsquare
-    tags: [ saas, data ]
+    tags: [ data, saas ]
   - name: Ekimetrics
     slug: ekimetrics
-    tags: [ consulting, data ]
+    tags: [ data, ai, consulting ]
+  - name: Equativ
+    slug: equativ
+    tags: [ adtech ]
   - name: Infinit
     slug: infinit
     tags: [ fintech, automotive, ai ]
   - name: Kpler
     slug: kpler
-    tags: [ data, energy ]
+    tags: [ energy, data, saas ]
   - name: Malt
     slug: malt
-    tags: [ marketplace, hr ]
+    tags: [ hr, marketplace ]
   - name: Meilisearch
     slug: meili
-    tags: [ search, devtools ]
+    tags: [ search, devtools, opensource ]
   - name: Outsight
     slug: outsight
-    tags: [ ai, iot ]
+    tags: [ iot, ai ]
   - name: Pigment
     slug: pigment
-    tags: [ saas, finance ]
-  - name: Qonto
-    slug: qonto
-    tags: [ fintech, banking ]
+    tags: [ finance, saas ]
   - name: Safran.AI
     slug: safran-ai
-    tags: [ ai, defense ]
+    tags: [ defense, ai ]
   - name: Scaleway
     slug: scaleway
     tags: [ cloud ]
@@ -555,10 +597,278 @@ ats:
     tags: [ media ]
   - name: Swile
     slug: swile
-    tags: [ fintech, hr ]
+    tags: [ fintech, hr, saas ]
+  - name: Theodo
+    slug: theodo
+    tags: [ consulting ]
   - name: Veepee
     slug: veepee
     tags: [ ecommerce ]
+  - name: Vestiaire Collective
+    slug: vestiairecollective
+    tags: [ ecommerce, marketplace ]
   - name: Winamax
     slug: winamax
     tags: [ betting, sport ]
+
+  smartrecruiters:
+  - name: Devoteam
+    slug: Devoteam
+    tags: [ cloud, consulting ]
+  - name: Free
+    slug: Iliad-Free
+    tags: [ telecom ]
+  - name: Nexton
+    slug: NEXTON
+    tags: [ consulting ]
+  - name: Sia
+    slug: Sia
+    tags: [ data, ai, consulting ]
+  - name: Ubisoft
+    slug: Ubisoft2
+    tags: [ gaming ]
+
+  workable:
+  - name: Exotec
+    slug: exotec
+    tags: [ robotics, logistics, hardware ]
+  - name: Hugging Face
+    slug: huggingface
+    tags: [ ai, devtools, opensource ]
+
+  teamtailor:
+  - name: Akeneo
+    slug: akeneo
+    tags: [ ecommerce, saas ]
+  - name: Aqemia
+    slug: aqemia
+    tags: [ health, ai ]
+  - name: D-EDGE
+    slug: dedge-1743088149
+    tags: [ travel, saas ]
+  - name: Deezer
+    slug: deezer
+    tags: [ media, mobile ]
+  - name: GitGuardian
+    slug: gitguardian
+    tags: [ security, devtools, saas ]
+  - name: MarketPay
+    slug: marketpay-1705050212
+    tags: [ fintech, payments ]
+  - name: Ornikar
+    slug: ornikar
+    tags: [ edtech, insurance ]
+  - name: padoa
+    slug: padoa
+    tags: [ health, saas ]
+  - name: Pasqal
+    slug: pasqal
+    tags: [ quantum, hardware ]
+  - name: PayFit
+    slug: payfit
+    tags: [ hr, saas ]
+  - name: Qevlar AI
+    slug: qevlar-1721317262
+    tags: [ security, ai, agents, saas ]
+  - name: Skello
+    slug: skello
+    tags: [ hr, saas ]
+  - name: Sunday
+    slug: sunday
+    tags: [ fintech, payments ]
+  - name: Yousign
+    slug: yousign
+    tags: [ legal, security, saas ]
+
+  welcomekit:
+  - name: EDF
+    slug: a8KoLro
+    tags: [ energy ]
+  - name: eXalt
+    slug: 1V9a04d
+    tags: [ consulting ]
+  - name: Galadrim
+    slug: 4JgaPa8
+    tags: [ consulting ]
+  - name: Hello Watt
+    slug: 1yXyzWw
+    tags: [ energy ]
+  - name: Hublo
+    slug: b5mYzqw
+    tags: [ health, hr, saas ]
+  - name: Implicity
+    slug: a54LKx7
+    tags: [ health, ai, saas ]
+  - name: Licorne Society
+    slug: OYKrB7
+    tags: [ recruiting ]
+  - name: LightOn
+    slug: L4Kcfs
+    tags: [ search, ai ]
+  - name: Maki People
+    slug: YDxw99m
+    tags: [ hr, ai, agents, saas ]
+  - name: Murex
+    slug: p3dO7zg
+    tags: [ finance, trading, saas ]
+  - name: Ogury
+    slug: 5KJLNQD
+    tags: [ adtech ]
+  - name: OVHcloud
+    slug: NPxYN4o
+    tags: [ cloud ]
+  - name: Partoo
+    slug: V97m7GW
+    tags: [ marketing, saas ]
+  - name: Qobra
+    slug: AM8PJGd
+    tags: [ sales, saas ]
+  - name: Riot
+    slug: EdMKWF
+    tags: [ security, saas ]
+  - name: ScorePlay
+    slug: YIO8WK
+    tags: [ sport, media, ai, saas ]
+  - name: Shadow
+    slug: KQXG2MJ
+    tags: [ cloud, gaming ]
+  - name: SNCF Connect & Tech
+    slug: EEqeNK
+    tags: [ travel ]
+  - name: Spendesk
+    slug: 8LGom7d
+    tags: [ fintech, saas ]
+  - name: Spinergie
+    slug: oje8LV
+    tags: [ energy, logistics, data, saas ]
+  - name: Tomorro
+    slug: AAY7WbR
+    tags: [ legal, ai, saas ]
+  - name: Wake It Up
+    slug: tsk0q6
+    tags: [ consulting ]
+  - name: Wiremind
+    slug: 38ZY3do
+    tags: [ travel, logistics, ai, saas ]
+
+  eightfold:
+  - name: Microsoft
+    slug: microsoft
+    domain: microsoft.com
+    tags: [ os, loud, ai, devtools, productivity, saas ]
+  - name: Morgan Stanley
+    slug: morganstanley
+    domain: morganstanley.com
+    tags: [ finance, banking, trading ]
+  - name: Nvidia
+    slug: nvidia
+    domain: nvidia.com
+    tags: [ ai, hardware ]
+
+  homerun:
+  - name: Fabriq
+    slug: fabriq
+    tags: [ manufacturing, saas ]
+  - name: Gradium
+    slug: gradium
+    tags: [ ai, voice ]
+  - name: Kyutai
+    slug: kyutai
+    tags: [ ai, voice, opensource ]
+
+  workday:
+  - name: Air Liquide
+    slug: airliquidehr
+    dc: wd3
+    site: AirLiquideExternalCareer
+    tags: [ energy, manufacturing ]
+  - name: Airbus
+    slug: ag
+    dc: wd3
+    site: Airbus
+    tags: [ aerospace, defense, manufacturing ]
+  - name: Amadeus
+    slug: amadeus
+    dc: wd502
+    site: jobs
+    tags: [ travel, saas ]
+  - name: Banque de France
+    slug: bdf
+    dc: wd103
+    site: recrutement-banque-de-france
+    tags: [ finance, banking ]
+  - name: Cisco
+    slug: cisco
+    dc: wd5
+    site: Cisco_Careers
+    tags: [ telecom, security, hardware ]
+  - name: Criteo
+    slug: criteo
+    dc: wd3
+    site: Criteo_Career_Site
+    tags: [ adtech, ecommerce, ai ]
+  - name: Deloitte
+    slug: fina
+    dc: wd103
+    site: DeloitteRecrute
+    tags: [ consulting ]
+  - name: Michelin
+    slug: michelinhr
+    dc: wd3
+    site: Michelin
+    tags: [ automotive, manufacturing ]
+  - name: onepoint
+    slug: onepoint
+    dc: wd3
+    site: WepointCA
+    tags: [ consulting ]
+  - name: Pernod Ricard
+    slug: pernodricard
+    dc: wd3
+    site: pernod-ricard
+    tags: [ consumer ]
+  - name: Red Hat
+    slug: redhat
+    dc: wd5
+    site: jobs
+    tags: [ os, cloud, devtools, opensource ]
+  - name: RELX
+    slug: relx
+    dc: wd3
+    site: relx
+    tags: [ data, saas ]
+  - name: Salesforce
+    slug: salesforce
+    dc: wd12
+    site: External_Career_Site
+    tags: [ sales, marketing, ai, agents, saas ]
+  - name: Sanofi
+    slug: sanofi
+    dc: wd3
+    site: SanofiCareers
+    tags: [ health ]
+  - name: Snap
+    slug: snapchat
+    dc: wd1
+    site: snap
+    tags: [ social, mobile, hardware ]
+  - name: Sonos
+    slug: sonos
+    dc: wd1
+    site: Sonos
+    tags: [ hardware, iot ]
+  - name: Thales
+    slug: thales
+    dc: wd3
+    site: Careers
+    tags: [ defense, aerospace, security ]
+  - name: Valeo
+    slug: valeo
+    dc: wd3
+    site: valeo_jobs
+    tags: [ automotive, hardware, manufacturing ]
+  - name: Zendesk
+    slug: zendesk
+    dc: wd1
+    site: zendesk
+    tags: [ support, ai, saas ]
