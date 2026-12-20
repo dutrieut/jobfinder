@@ -1,0 +1,58 @@
+{
+  "version": "https://jsonfeed.org/version/1",
+  "title": "Jobs at Acme",
+  "items": [
+    {
+      "id": "5001",
+      "title": "Backend Engineer",
+      "url": "https://acme.teamtailor.com/jobs/5001-backend-engineer",
+      "date_published": "2026-03-01T10:00:00+01:00",
+      "content_html": "&lt;p&gt;Build &lt;b&gt;APIs&lt;/b&gt;&lt;/p&gt;",
+      "_jobposting": {
+        "@context": "http://schema.org",
+        "@type": "JobPosting",
+        "title": "Backend Engineer",
+        "description": "Build APIs",
+        "identifier": {
+          "@type": "PropertyValue",
+          "value": "5001"
+        },
+        "datePosted": "2026-03-01",
+        "directApply": true,
+        "hiringOrganization": {
+          "name": "Acme"
+        },
+        "employmentType": "FULL_TIME",
+        "jobLocation": [
+          {
+            "address": {
+              "addressLocality": "Paris",
+              "addressRegion": "Île-de-France",
+              "addressCountry": "FR"
+            }
+          },
+          {
+            "address": {
+              "addressLocality": "Paris",
+              "addressRegion": "Île-de-France",
+              "addressCountry": "FR"
+            }
+          },
+          {
+            "address": {
+              "addressLocality": "Lyon",
+              "addressCountry": "FR"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "5002",
+      "title": "Designer",
+      "url": "https://acme.teamtailor.com/jobs/5002-designer",
+      "date_published": "2026-03-02T09:30:00+00:00",
+      "content_html": "&lt;p&gt;Design&lt;/p&gt;"
+    }
+  ]
+}

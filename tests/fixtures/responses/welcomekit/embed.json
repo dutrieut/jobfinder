@@ -1,0 +1,64 @@
+{
+  "jobs": [
+    {
+      "id": "wk-1",
+      "reference": "ACME_AbC123",
+      "slug": "backend-engineer",
+      "name": "Backend Engineer",
+      "published_at": "2026-01-02T03:04:05.000Z",
+      "created_at": "2025-12-01T00:00:00.000Z",
+      "description": "<p>Build <b>APIs</b></p>",
+      "profile": "<p>Python</p>",
+      "recruitment_process": "",
+      "websites_urls": [
+        {
+          "website_reference": "careers",
+          "url": "https://acme.example/jobs/wk-1"
+        },
+        {
+          "website_reference": "wttj_fr",
+          "url": "https://www.welcometothejungle.com/fr/companies/acme/jobs/backend-engineer"
+        }
+      ],
+      "offices": [
+        {
+          "city": "Paris",
+          "country": {
+            "en": "France",
+            "fr": "France"
+          }
+        },
+        {
+          "city": "Paris",
+          "country": {
+            "en": "France",
+            "fr": "France"
+          }
+        },
+        {
+          "city": "Berlin",
+          "country": {
+            "fr": "Allemagne"
+          }
+        }
+      ],
+      "contract_type": {
+        "en": "Full-Time"
+      },
+      "remote": "partial"
+    },
+    {
+      "id": "wk-2",
+      "name": "Designer",
+      "published_at": null,
+      "description": null,
+      "office": {
+        "city": "Lille",
+        "country": {
+          "en": "France"
+        }
+      },
+      "websites_urls": []
+    }
+  ]
+}

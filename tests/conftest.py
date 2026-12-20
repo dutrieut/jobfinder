@@ -142,6 +142,16 @@ def load_fixture() -> Callable[[str], Any]:
     return _load
 
 
+@pytest.fixture
+def load_fixture_text() -> Callable[[str], str]:
+    """Load a text API response (XML...) stored under tests/fixtures/responses/."""
+
+    def _load(relative_path: str) -> str:
+        return (FIXTURES_DIR / "responses" / relative_path).read_text(encoding="utf-8")
+
+    return _load
+
+
 # ---------------------------------------------------------------------
 # Domain fixtures
 # ---------------------------------------------------------------------

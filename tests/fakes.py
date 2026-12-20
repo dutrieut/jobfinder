@@ -1,7 +1,14 @@
 """Fakes shared by several test modules."""
 
+import asyncio
 import json
+from collections.abc import Callable, Collection
+from typing import Any
 
+import httpx
+
+from jobfinder.adapters.base import Adapter, FetchContext, Keep
+from jobfinder.models import Job, Target
 from jobfinder.scoring.providers.base import Response
 
 CRITERIA = [
@@ -130,3 +137,38 @@ class FakeClient:
         if self.error is not None:
             raise self.error
         return Response(model=self.used_model, text=self.text)
+
+
+class FakeAts:
+    """An ATS server for an adapter's `fetch`: `handler` gets each request and
+    returns the JSON to answer (or a whole `httpx.Response`); the requests are kept."""
+
+    def __init__(self, handler: Callable[[httpx.Request], Any]):
+        self.handler = handler
+        self.requests: list[httpx.Request] = []
+
+    def _answer(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        answer = self.handler(request)
+        if isinstance(answer, httpx.Response):
+            return answer
+        return httpx.Response(200, json=answer)
+
+    def fetch(
+        self,
+        adapter: Adapter,
+        target: Target,
+        keep: Keep = lambda job: True,
+        known: Collection[str] = (),
+    ) -> list[Job]:
+        async def run() -> list[Job]:
+            transport = httpx.MockTransport(self._answer)
+            async with httpx.AsyncClient(transport=transport) as session:
+                ctx = FetchContext(session, target, keep, known, timeout_s=5)
+                return await adapter.fetch(ctx)
+
+        return asyncio.run(run())
+
+    def urls(self, method: str | None = None) -> list[str]:
+        """The URLs requested, query included, in the order they arrived."""
+        return [str(r.url) for r in self.requests if method in (None, r.method)]
