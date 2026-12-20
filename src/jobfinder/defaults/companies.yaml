@@ -755,7 +755,7 @@ ats:
   - name: Microsoft
     slug: microsoft
     domain: microsoft.com
-    tags: [ os, loud, ai, devtools, productivity, saas ]
+    tags: [ os, cloud, ai, devtools, productivity, saas ]
   - name: Morgan Stanley
     slug: morganstanley
     domain: morganstanley.com
