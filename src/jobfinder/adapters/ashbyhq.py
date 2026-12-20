@@ -7,7 +7,7 @@ from jobfinder.adapters.helpers import describe, extra, md
 from jobfinder.models import Job, Target
 from jobfinder.utils import parse_date
 
-_ASHBYHQ_CONSUMED = frozenset(
+_CONSUMED = frozenset(
     {
         "id",
         "title",
@@ -18,7 +18,7 @@ _ASHBYHQ_CONSUMED = frozenset(
         "descriptionHtml",
     },
 )
-_ASHBYHQ_IGNORED = frozenset({"descriptionPlain"})
+_IGNORED = frozenset({"descriptionPlain"})
 
 
 class AshbyAdapter:
@@ -46,7 +46,7 @@ class AshbyAdapter:
                 location=location,
                 url=raw.get("jobUrl"),
                 published_at=parse_date(raw.get("publishedAt")),
-                extra=extra(raw, _ASHBYHQ_CONSUMED, _ASHBYHQ_IGNORED),
+                extra=extra(raw, _CONSUMED, _IGNORED),
             )
             job = describe(
                 light,

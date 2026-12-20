@@ -7,7 +7,7 @@ from jobfinder.adapters.helpers import describe, extra, md
 from jobfinder.models import Job, Target
 from jobfinder.utils import parse_date
 
-_GREENHOUSE_CONSUMED = frozenset(
+_CONSUMED = frozenset(
     {
         "id",
         "title",
@@ -38,7 +38,7 @@ class GreenhouseAdapter:
                 url=raw.get("absolute_url"),
                 published_at=parse_date(raw.get("first_published")),
                 updated_at=parse_date(raw.get("updated_at")),
-                extra=extra(raw, _GREENHOUSE_CONSUMED),
+                extra=extra(raw, _CONSUMED),
             )
             job = describe(
                 light, keep, known, partial(md, raw.get("content"), unescape=True)
