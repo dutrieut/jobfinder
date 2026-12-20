@@ -112,7 +112,10 @@ class SmartRecruitersAdapter:
         rest = await asyncio.gather(
             *(get(ctx.target.url, page_params(offset)) for offset in offsets)
         )
-        contents = [c for page in (first, *rest) for c in page["content"]]
+        # a job moves from a page to the next one when the listing changes: once only
+        contents = {
+            c["id"]: c for page in (first, *rest) for c in page["content"]
+        }.values()
 
         built = await asyncio.gather(*(build(c) for c in contents))
         return list({job.uid: job for job in built if job}.values())
