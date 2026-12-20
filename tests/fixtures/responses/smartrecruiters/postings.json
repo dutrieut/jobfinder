@@ -1,0 +1,45 @@
+{
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 2,
+  "content": [
+    {
+      "id": "743999",
+      "name": "Backend Engineer",
+      "uuid": "u-1",
+      "refNumber": "REF-1",
+      "releasedDate": "2026-01-02T03:04:05.000Z",
+      "company": {
+        "identifier": "Acme",
+        "name": "Acme"
+      },
+      "location": {
+        "city": "Paris",
+        "country": "fr",
+        "fullLocation": "Paris, France"
+      },
+      "department": {
+        "label": "Engineering"
+      },
+      "typeOfEmployment": {
+        "label": "Full-time"
+      }
+    },
+    {
+      "id": "744000",
+      "name": "Data Analyst",
+      "uuid": "u-2",
+      "refNumber": "REF-2",
+      "releasedDate": "2026-01-03T00:00:00.000Z",
+      "company": {
+        "identifier": "Acme",
+        "name": "Acme"
+      },
+      "location": {
+        "city": "Lyon",
+        "country": "fr",
+        "fullLocation": "Lyon, France"
+      }
+    }
+  ]
+}

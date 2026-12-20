@@ -1,0 +1,16 @@
+{
+  "jobPostingInfo": {
+    "id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "title": "Backend Engineer",
+    "jobDescription": "<p>Build <b>APIs</b></p>",
+    "location": "Paris, France",
+    "additionalLocations": [
+      "Lyon, France"
+    ],
+    "startDate": "2026-02-03",
+    "jobReqId": "R100",
+    "externalUrl": "https://acme.wd3.myworkdayjobs.com/en-US/Careers/job/Paris/Backend-Engineer_R100-1",
+    "timeType": "Full time",
+    "remoteType": "Hybrid"
+  }
+}

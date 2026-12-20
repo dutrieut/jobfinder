@@ -1,0 +1,32 @@
+{
+  "total": 3,
+  "jobPostings": [
+    {
+      "title": "Backend Engineer",
+      "externalPath": "/job/Paris/Backend-Engineer_R100-1",
+      "locationsText": "Paris, France",
+      "postedOn": "Posted Today",
+      "bulletFields": [
+        "R100"
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "externalPath": "/job/London/Data-Analyst_R200-1",
+      "locationsText": "London, United Kingdom",
+      "postedOn": "Posted 3 Days Ago",
+      "bulletFields": [
+        "R200"
+      ]
+    },
+    {
+      "title": "Product Manager",
+      "externalPath": "/job/Multiple/Product-Manager_R300-2",
+      "locationsText": "2 Locations",
+      "postedOn": "Posted 30+ Days Ago",
+      "bulletFields": [
+        "R300"
+      ]
+    }
+  ]
+}

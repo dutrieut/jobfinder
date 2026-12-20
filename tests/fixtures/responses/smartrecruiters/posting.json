@@ -1,0 +1,26 @@
+{
+  "id": "743999",
+  "name": "Backend Engineer",
+  "postingUrl": "https://jobs.smartrecruiters.com/Acme/743999-backend-engineer",
+  "applyUrl": "https://jobs.smartrecruiters.com/Acme/743999-backend-engineer?oga=true",
+  "jobAd": {
+    "sections": {
+      "companyDescription": {
+        "title": "Company Description",
+        "text": "<p>About Acme</p>"
+      },
+      "jobDescription": {
+        "title": "Job Description",
+        "text": "<p>Build <b>APIs</b></p>"
+      },
+      "qualifications": {
+        "title": "Qualifications",
+        "text": "<ul><li>Python</li></ul>"
+      },
+      "additionalInformation": {
+        "title": "Additional Information",
+        "text": ""
+      }
+    }
+  }
+}
