@@ -7,7 +7,7 @@
 
 **Collect the job postings of the companies you care about, then let your AI agent find the ones that fit you.**
 
-`jobfinder search` fetches the postings of the careers pages of about 180 companies (Greenhouse, Lever and Ashby job boards; you add yours), keeps the ones that match your locations and keywords, and stores them in a SQLite database on your machine. Then you browse that database:
+`jobfinder search` fetches the postings of the careers pages of about 270 companies (Greenhouse, Lever, Ashby, Workable, Teamtailor, Welcome to the Jungle, Homerun, SmartRecruiters, Eightfold and Workday job boards), keeps the ones that match your locations and keywords, and stores them in a SQLite database on your machine. Then you browse that database:
 
 - **with your AI agent** (Claude Desktop, any MCP client, Claude Code, one running a local model too), through the `jobfinder mcp` server: it finds the postings that fit you (*"read my profile and find the postings that fit it"*), and writes your CV for one of them, as a PDF, from your own CV and with nothing made up (*"write my CV for the Acme backend posting"*);
 - **in your terminal**, with the `jobfinder tui` dashboard (needs the `tui` extra).
@@ -287,13 +287,30 @@ Your companies are added to the built-in ones. To change the name or the sectors
 
 The supported ATS, with their key under `ats`:
 
-| ATS | Config key |
-|---|---|
-| Greenhouse | `greenhouse` |
-| Lever | `lever` |
-| Ashby | `ashbyhq` |
+| ATS | Config key | Slug, in the URL of the job board |
+|---|---|---|
+| Greenhouse | `greenhouse` | `boards.greenhouse.io/<slug>` |
+| Lever | `lever` | `jobs.lever.co/<slug>` |
+| Ashby | `ashbyhq` | `jobs.ashbyhq.com/<slug>` |
+| Workable | `workable` | `apply.workable.com/<slug>` |
+| Teamtailor | `teamtailor` | `<slug>.teamtailor.com` |
+| Welcome to the Jungle | `welcomekit` | the `organization_reference` of its embed (`welcomekit.co/api/v1/embed?organization_reference=<slug>`), a short code such as `a8KoLro` |
+| Homerun | `homerun` | `feed.homerun.co/<slug>` |
+| SmartRecruiters | `smartrecruiters` | `jobs.smartrecruiters.com/<slug>` (capitals matter) |
+| Eightfold | `eightfold` | `<slug>.eightfold.ai`, plus `domain`, the domain of the company (`microsoft.com`) |
+| Workday | `workday` | `<slug>.<dc>.myworkdayjobs.com/<site>`, plus `dc` (`wd3`) and `site` |
 
-To find the **slug** of a company, open its careers page: it is the identifier in the URL of the job board (for example `boards.greenhouse.io/<slug>`).
+To find the **slug** of a company, open its careers page: it is the identifier in the URL of the job board. Eightfold and Workday also need the extra keys of their row, on the company:
+
+```yaml
+  workday:
+  - name: Airbus
+    slug: ag
+    dc: wd3
+    site: Airbus
+```
+
+Workday only lists the 2000 newest postings of a company: older ones are not seen, and are deleted from your database as any posting that left its job board.
 
 ### Profile: `profile.md`
 
@@ -458,7 +475,7 @@ src/jobfinder/
 |-- dict_merge.py   # merge of the built-in config with the user's
 |-- file_io.py      # text and YAML reading whatever the file encoding, built-in files
 |-- models.py       # Job and Target models
-|-- adapters.py     # one parser per ATS
+|-- adapters/       # one module per ATS: fetches the board of a company, reads its postings
 |-- job_query.py    # filtering and sorting of the stored jobs, for the TUI and the MCP server
 |-- text_match.py   # whole-word matching, for the search filters and job_query
 |-- logo.py         # the header of the TUI
@@ -500,13 +517,13 @@ The network is never used in tests: the HTTP session is replaced by a fake that 
 **Adding a test case for an ATS:**
 
 1. Save an API response in `tests/fixtures/responses/<ats>/<scenario>.json`. Keep two or three postings and strip what is not needed. Name the file after the scenario (`secondary_locations.json`, `empty_board.json`), not after a company or a date.
-2. Add a line to the `parametrize` list of the matching parser test, with the expected `Job` objects.
+2. Add a line to the `parametrize` list of the matching parser test, with the expected `Job` objects (Greenhouse, Lever, Ashby), or a test that calls the adapter's `fetch` on `fakes.FakeAts` (the others: `tests/test_adapters_single_request.py`, `tests/test_adapters_detail.py`). `FakeAts` takes a function that gets each request and returns the JSON to answer, and keeps the requests so that the test can check which pages and details were asked.
 
 Storage backends share the same behaviour contract (`tests/test_store.py`): a new backend must pass the same tests as `SqliteStore`.
 
 ### Adding things
 
-- **A new ATS:** write a parser in `adapters.py` and register it under the name used in the YAML, add its endpoint to `defaults/config.yaml`, fixtures and tests.
+- **A new ATS:** write an adapter in `adapters/` (an `async fetch(ctx)`, see the other ones) and register it in `adapters/__init__.py` under the name used in the YAML, add its endpoint to `defaults/config.yaml`, fixtures and tests.
 - **A new storage backend:** implement the `StoreClient` interface (`storage/providers/base.py`), register it in `storage/factory.py` and in the `storage` config, and add it to the `backend` fixture of `tests/test_store.py`.
 - **A new LLM provider:** implement the `LLMClient` protocol (`scoring/providers/base.py`) and register it in `scoring/factory.py` and in the `llm.client.provider` config.
 
