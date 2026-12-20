@@ -45,7 +45,7 @@ def _location(raw: dict[str, Any]) -> str | None:
         name = ", ".join(part.strip() for part in parts if part)
         if name and name not in names:
             names.append(name)
-    return ", ".join(names) or None
+    return "; ".join(names) or None
 
 
 class TeamtailorAdapter:

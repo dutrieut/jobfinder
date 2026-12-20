@@ -143,7 +143,10 @@ class WorkdayAdapter:
         rest = await asyncio.gather(
             *(page(o) for o in range(_PAGE_SIZE, total, _PAGE_SIZE))
         )
-        items = [i for p in (first, *rest) for i in p["jobPostings"]]
+        # a job moves from a page to the next one when the listing changes: once only
+        items = {
+            i["externalPath"]: i for p in (first, *rest) for i in p["jobPostings"]
+        }.values()
 
         built = await asyncio.gather(*(build(i) for i in items))
         return list({job.uid: job for job in built if job}.values())

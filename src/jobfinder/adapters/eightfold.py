@@ -97,7 +97,10 @@ class EightfoldAdapter:
         rest = await asyncio.gather(
             *(get(ctx.target.url, {"start": str(start)}) for start in starts)
         )
-        positions = [p for page in (first, *rest) for p in page["positions"]]
+        # a job moves from a page to the next one when the listing changes: once only
+        positions = {
+            p["id"]: p for page in (first, *rest) for p in page["positions"]
+        }.values()
 
         built = await asyncio.gather(*(build(p) for p in positions))
         return list({job.uid: job for job in built if job}.values())
