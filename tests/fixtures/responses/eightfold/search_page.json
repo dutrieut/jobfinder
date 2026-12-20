@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "error": null,
+  "data": {
+    "count": 2,
+    "positions": [
+      {
+        "id": 100000000001,
+        "displayJobId": "ACME-1",
+        "name": "Backend Engineer",
+        "locations": [
+          "Paris, France",
+          "Remote - France"
+        ],
+        "standardizedLocations": [
+          "Paris, IDF, FR"
+        ],
+        "postedTs": 1767268800,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Engineering",
+        "creationTs": 1767182400,
+        "isHot": 0,
+        "workLocationOption": "hybrid",
+        "locationFlexibility": null,
+        "atsJobId": "ACME-1",
+        "positionUrl": "/careers/job/100000000001"
+      },
+      {
+        "id": 100000000002,
+        "displayJobId": "ACME-2",
+        "name": "Data Analyst",
+        "locations": [
+          "Lyon, France"
+        ],
+        "standardizedLocations": [
+          "Lyon, ARA, FR"
+        ],
+        "postedTs": 1767355200,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Data",
+        "creationTs": 1767268800,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": null,
+        "atsJobId": "ACME-2",
+        "positionUrl": "/careers/job/100000000002"
+      }
+    ]
+  }
+}

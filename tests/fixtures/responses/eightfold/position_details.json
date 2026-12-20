@@ -1,0 +1,58 @@
+{
+  "status": 200,
+  "error": null,
+  "data": {
+    "id": 100000000003,
+    "displayJobId": "ACME-3",
+    "name": "Platform Engineer",
+    "locations": [
+      "Berlin, Germany"
+    ],
+    "standardizedLocations": [
+      "Berlin, BE, DE"
+    ],
+    "postedTs": 1767441600,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1767355200,
+    "jobDescription": "<p>Build and run the platform of Acme.</p><p>You will write <b>Python</b> services.</p>",
+    "location": "Berlin, Germany",
+    "isHot": 0,
+    "workLocationOption": "remote",
+    "locationFlexibility": null,
+    "atsJobId": "ACME-3",
+    "positionUrl": "/careers/job/100000000003",
+    "publicUrl": "https://acme.eightfold.ai/careers/job/100000000003",
+    "efcustomTextTextTimeType": [
+      "Full time"
+    ],
+    "efcustomTextPcsPostingJobLevel": [
+      "Senior"
+    ],
+    "jdHighlight": [],
+    "positionExtraDetails": {
+      "videos": [],
+      "blogs": [],
+      "perks": [
+        "Remote budget"
+      ],
+      "pymww": {
+        "people": [],
+        "count": 0
+      },
+      "customContent": [
+        {
+          "body": "",
+          "title": ""
+        }
+      ]
+    },
+    "positionUserActions": {
+      "isSaved": false,
+      "applyAction": {
+        "status": "link_off",
+        "applyUrl": "https://acme.example/apply/ACME-3"
+      }
+    }
+  }
+}
