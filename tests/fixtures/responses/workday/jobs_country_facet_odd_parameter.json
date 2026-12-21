@@ -1,0 +1,54 @@
+{
+  "total": 0,
+  "jobPostings": [],
+  "facets": [
+    {
+      "facetParameter": "a",
+      "descriptor": "Country",
+      "values": [
+        {
+          "descriptor": "France",
+          "id": "id-fr",
+          "count": 2
+        },
+        {
+          "descriptor": "Belgium",
+          "id": "id-be",
+          "count": 1
+        },
+        {
+          "descriptor": "United States of America",
+          "id": "id-us",
+          "count": 1
+        },
+        {
+          "descriptor": "Türkiye",
+          "id": "id-tr",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "facetParameter": "b",
+      "descriptor": "Region/State/Province",
+      "values": [
+        {
+          "descriptor": "Texas",
+          "id": "id-tx",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "facetParameter": "jobFamilyGroup",
+      "descriptor": "Job Family Group",
+      "values": [
+        {
+          "descriptor": "Engineering",
+          "id": "id-eng",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}

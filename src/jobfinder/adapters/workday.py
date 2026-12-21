@@ -7,6 +7,7 @@ from typing import Any, ClassVar
 
 from jobfinder.adapters.base import FetchContext, Keep, get_json, post_json
 from jobfinder.adapters.helpers import describe, extra, md
+from jobfinder.countries import Country
 from jobfinder.models import Job, Target
 from jobfinder.utils import parse_date
 
@@ -83,6 +84,22 @@ def _light(payload: Any, target: Target) -> Job:
         published_at=parse_date(start) if start else None,
         extra=extra(payload, _CONSUMED, _IGNORED),
     )
+
+
+def _country_facet(facets: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The facet of the countries of a listing: the one whose descriptor says it
+    (`Country`, `Location Country`, `Countries`), whatever its parameter
+    (`locationCountry`, `Country`, `Location_Country`, `a`...) and wherever it is: at
+    the top level or inside the group `locationMainGroup`, whose values are facets
+    too. None when the tenant has none (Cisco, Deloitte, Snap): the descriptor of
+    `Locations` or `Site` names places, not countries."""
+    raise NotImplementedError
+
+
+def _facet_value_id(facet: dict[str, Any], country: Country) -> str | None:
+    """The id of the value of `facet` that is `country`: its descriptor, folded, is
+    one of `country.names`. None when the tenant has no job there."""
+    raise NotImplementedError
 
 
 class WorkdayAdapter:

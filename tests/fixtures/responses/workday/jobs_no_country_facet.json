@@ -1,0 +1,38 @@
+{
+  "total": 0,
+  "jobPostings": [],
+  "facets": [
+    {
+      "facetParameter": "locationMainGroup",
+      "values": [
+        {
+          "facetParameter": "locations",
+          "descriptor": "Locations",
+          "values": [
+            {
+              "descriptor": "Paris",
+              "id": "id-paris",
+              "count": 2
+            },
+            {
+              "descriptor": "Brussels",
+              "id": "id-brussels",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "facetParameter": "jobFamilyGroup",
+      "descriptor": "Job Family Group",
+      "values": [
+        {
+          "descriptor": "Engineering",
+          "id": "id-eng",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}
