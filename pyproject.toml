@@ -40,13 +40,14 @@ tui = [
 
 [dependency-groups]
 dev = [
-    "jobfinder[tui]",  # the tests and mypy cover the TUI
+    "jobfinder[tui]", # the tests and mypy cover the TUI
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.10",
     "mypy>=2.4.1",
     "types-pyyaml>=6.0.12.20261113",
     "pypdf>=7.2.0",
+    "poethepoet>=0.49.0",
 ]
 
 [build-system]
@@ -63,6 +64,19 @@ packages = ["src/jobfinder"]
 package = true
 # the version comes from git: rebuild the package when a commit or a tag changes it
 cache-keys = [{ file = "pyproject.toml" }, { git = { tags = true } }]
+
+[tool.poe.tasks.check]
+help = "Check typing, lint and run the test suite"
+sequence = [
+    { cmd = "mypy" },
+    { cmd = "ruff check" },
+    { cmd = "ruff format --check" },
+    { cmd = "pytest" },
+]
+
+[tool.poe.tasks.test-last]
+help = "Run the last failed tests and stop at first failure"
+cmd = "pytest --lf -x -vv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
