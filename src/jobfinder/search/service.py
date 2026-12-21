@@ -334,7 +334,7 @@ class SearchService:
         if on_progress is not None:
             on_progress(0, len(targets))
         async with build_session(self._config.http) as session:
-            known = await self._store.list_job_uids() if not self._dry_run else {}
+            known = await self._store.list_job_uids()
             results = await self._fetch_all(session, targets, known, on_progress)
 
         new_jobs = await self._store_new(results, known)

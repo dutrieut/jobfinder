@@ -819,13 +819,12 @@ def test_the_description_is_stored_as_markdown(boards, make_service, store):
     assert [j.description_md for j in jobs.values()] == ["One", "Two"]
 
 
-def test_a_dry_run_ignores_the_stored_jobs(boards, make_service):
+def test_a_dry_run_reports_only_the_new_jobs(boards, make_service):
     search(make_service(company_slug="acme"))
 
     report = asyncio.run(make_service(dry_run=True).search())
 
-    assert report.new_jobs
-    assert all(job.description_md for job in report.new_jobs)
+    assert report.new_jobs == []
 
 
 # ---------------------------------------------------------------------

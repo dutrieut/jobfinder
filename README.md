@@ -374,7 +374,7 @@ Details:
 - **When an ATS is down**, the log shows each failed attempt (`https://api.lever.co/v0/postings/acme?mode=json : attempt 2/6 got HTTP 504`), then once `api.lever.co : 3 companies failing, the host seems down: it is no longer queried`, then one line per skipped company. The other ATS are searched as usual and nothing is lost: run `search` again later, or `search --ats lever` to retry only that one.
 - The last log line sums the run up and tells the two cases apart: `Summary: 12 new offer(s), 1 target(s) failed, 3 target(s) skipped`.
 - `--ats` and `--company` restrict the search to one ATS or one company. Nothing is deleted in that case.
-- `--dry-run` writes nothing. It logs what would be new and what would be deleted.
+- `--dry-run` writes nothing. It logs what would be new (the jobs not stored yet, not the whole listing) and what would be deleted.
 
 ### `score`
 
