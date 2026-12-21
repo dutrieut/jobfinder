@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import logging
+import os
 import sys
 from importlib.metadata import PackageNotFoundError, version
 from logging.handlers import RotatingFileHandler
@@ -19,6 +20,13 @@ from jobfinder.user_files import UserFiles
 
 _LOG_FORMAT = "%(asctime)s %(levelname)s [%(name)s] %(message)s"
 _LOG_MAX_BYTES = 1_000_000
+
+_COLORS = {
+    logging.WARNING: "\033[33m",
+    logging.ERROR: "\033[31m",
+    logging.CRITICAL: "\033[31m",
+}
+_RESET = "\033[0m"
 
 
 def _version() -> str:
@@ -65,6 +73,15 @@ async def _run(
         await args.handler(Context(args, config, companies_config, store, user_files))
 
 
+class _ColorFormatter(logging.Formatter):
+    """The same lines as `logging.Formatter`, warnings in yellow, errors in red."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        text = super().format(record)
+        color = _COLORS.get(record.levelno)
+        return f"{color}{text}{_RESET}" if color else text
+
+
 def _configure_logging(args: argparse.Namespace, user_files: UserFiles) -> None:
     """The logs go to stderr, except for a command that draws on the whole terminal
     (the dashboard, which sets `log_to_file`): to the log file then, appended to,
@@ -81,6 +98,8 @@ def _configure_logging(args: argparse.Namespace, user_files: UserFiles) -> None:
         )
     else:
         handler = logging.StreamHandler()
+        if sys.stderr.isatty() and "NO_COLOR" not in os.environ:
+            handler.setFormatter(_ColorFormatter(_LOG_FORMAT))
     logging.basicConfig(level=logging.INFO, format=_LOG_FORMAT, handlers=[handler])
 
 
