@@ -3,13 +3,17 @@
 # and the ones you write here are ADDED to them.
 #
 # Companies are grouped by the job board (ATS) that hosts their postings:
-# greenhouse, lever or ashbyhq. For each one you give:
+# greenhouse, lever, ashbyhq, workable, teamtailor, welcomekit, homerun,
+# smartrecruiters, eightfold or workday. For each one you give:
 #   * name  what the dashboard shows;
 #   * slug  the identifier of the company on the job board. Open the careers
 #           page of the company and look at the URL of its board, for example
 #           boards.greenhouse.io/<slug>, jobs.lever.co/<slug> or
 #           jobs.ashbyhq.com/<slug>;
 #   * tags  optional sectors, listed in the "Sectors" filter of the dashboard.
+# Eightfold also needs `domain` (the domain of the company, e.g. microsoft.com)
+# and Workday `dc` (e.g. wd3) and `site`: a company without them fails at the
+# start of a search, before any request.
 #
 # Uncomment and edit what you want to add.
 
@@ -32,6 +36,11 @@
 #   lever:
 #   - name: Qux Labs
 #     slug: quxlabs
+#   workday:
+#   - name: Globex Corporation
+#     slug: globex
+#     dc: wd3
+#     site: Globex_Careers
 #
 # Good to know
 #   * a company with the same slug under the same ATS replaces the built-in
