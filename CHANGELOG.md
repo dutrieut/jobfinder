@@ -19,6 +19,7 @@ uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.5.0"
 - a company that lacks a key its ATS needs (`domain` for Eightfold, `dc` and `site` for Workday) now fails at the start of the search with a message naming it, instead of requesting a URL with `None` in it
 - ask each job once when a board changes while it is read
 - Workday only lists the 2000 newest postings of a company: it is logged when the cap is reached
+- Colour logs for warning, error and critical levels to improve readibility
 
 ## 0.4.2
 
