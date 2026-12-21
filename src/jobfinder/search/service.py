@@ -3,6 +3,7 @@ import logging
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from string import Formatter
 
 import httpx
 
@@ -62,6 +63,9 @@ class SearchReport:
         )
 
 
+_COMPANY_KEYS = frozenset({"domain", "dc", "site"})
+
+
 class SearchService:
     def __init__(
         self,
@@ -86,9 +90,35 @@ class SearchService:
                 "config.yaml (locations and title_keywords), which "
                 "`jobfinder edit config` opens"
             )
+        self._check_companies()
         self._location_pattern = terms_pattern(search.locations)
         self._title_pattern = terms_pattern(search.title_keywords)
         self._exclude_pattern = terms_pattern(search.exclude_keywords)
+
+    def _check_companies(self) -> None:
+        """Fail before any request if a company lacks a key its endpoint needs
+        (`domain`, `dc`, `site`): it would be requested as `None`."""
+        problems = []
+        for ats in self._config.ats:
+            endpoints = [e for e in (ats.endpoint, ats.detail_endpoint) if e]
+            needed = {
+                field
+                for endpoint in endpoints
+                for _, field, _, _ in Formatter().parse(endpoint)
+                if field in _COMPANY_KEYS
+            }
+            for company in self._companies.get(ats.name, []):
+                missing = sorted(k for k in needed if not getattr(company, k))
+                if missing:
+                    problems.append(
+                        f"{ats.name} company '{company.slug}': missing "
+                        + ", ".join(f"`{k}`" for k in missing)
+                    )
+        if problems:
+            raise ConfigError(
+                "a company lacks a key its ATS needs, add it in your "
+                "companies.yaml:\n  " + "\n  ".join(problems)
+            )
 
     def _targets(self) -> Iterator[Target]:
         for ats in self._config.ats:

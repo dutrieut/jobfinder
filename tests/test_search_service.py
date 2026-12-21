@@ -119,6 +119,57 @@ def test_without_a_search_section_the_search_says_what_to_write(
         make_service(config=config)
 
 
+@pytest.fixture
+def keyed_config(valid_config_data) -> Config:
+    """A config with the ATS whose endpoint needs a key of the company."""
+    valid_config_data["ats"] += [
+        {
+            "name": "workday",
+            "endpoint": "https://{slug}.{dc}.myworkdayjobs.com/wday/cxs/{slug}/{site}/jobs",
+        },
+        {
+            "name": "eightfold",
+            "endpoint": "https://{slug}.eightfold.ai/api/pcsx/search?domain={domain}",
+        },
+    ]
+    return Config.model_validate(valid_config_data)
+
+
+def test_a_company_lacking_a_key_of_its_endpoint_fails_before_any_request(
+    boards, make_service, keyed_config
+):
+    companies = CompaniesConfig.model_validate(
+        {
+            "ats": {
+                "workday": [{"name": "Airbus", "slug": "ag", "dc": "wd3"}],
+                "eightfold": [{"name": "Microsoft", "slug": "apply"}],
+            }
+        }
+    )
+
+    with pytest.raises(ConfigError) as error:
+        make_service(config=keyed_config, companies_config=companies)
+
+    assert "workday company 'ag': missing `site`" in str(error.value)
+    assert "eightfold company 'apply': missing `domain`" in str(error.value)
+    assert boards.requests == []
+
+
+def test_a_company_with_the_keys_of_its_endpoint_is_accepted(
+    make_service, keyed_config
+):
+    companies = CompaniesConfig.model_validate(
+        {
+            "ats": {
+                "workday": [{"name": "Airbus", "slug": "ag", "dc": "wd3", "site": "A"}],
+                "eightfold": [{"name": "Microsoft", "slug": "a", "domain": "m.com"}],
+            }
+        }
+    )
+
+    make_service(config=keyed_config, companies_config=companies)
+
+
 # ---------------------------------------------------------------------
 # Saving
 # ---------------------------------------------------------------------
