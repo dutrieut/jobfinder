@@ -5,6 +5,7 @@ from typing import Any, ClassVar, Protocol
 
 import httpx
 
+from jobfinder.countries import Country
 from jobfinder.models import Job, Target
 
 Keep = Callable[[Job], bool]
@@ -18,6 +19,7 @@ class FetchContext:
     prefilter_title: Keep  # the title alone, for the jobs whose place is not known yet
     known: Collection[str]
     timeout_s: float
+    countries: tuple[Country, ...] = ()  # none: no filter by country, one pass
 
 
 class Adapter(Protocol):

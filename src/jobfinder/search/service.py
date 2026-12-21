@@ -10,6 +10,7 @@ import httpx
 from jobfinder.adapters import ADAPTERS
 from jobfinder.adapters.base import FetchContext
 from jobfinder.config import CompaniesConfig, Config
+from jobfinder.countries import resolve_countries
 from jobfinder.errors import ConfigError
 from jobfinder.models import Job, Target
 from jobfinder.runner import ProgressCallback
@@ -91,6 +92,7 @@ class SearchService:
                 "`jobfinder edit config` opens"
             )
         self._check_companies()
+        self._countries = resolve_countries(search.countries)
         self._filter = SearchFilter(
             search.locations, search.title_keywords, search.exclude_keywords
         )
@@ -165,6 +167,7 @@ class SearchService:
                         keep=self._filter.keep,
                         prefilter_title=self._filter.prefilter_title,
                         known=known,
+                        countries=self._countries,
                     )
                     jobs = await adapter.fetch(ctx)
                 except AtsUnavailable:  # the session stopped querying this ATS

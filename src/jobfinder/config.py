@@ -33,6 +33,17 @@ class SearchConfig(_StrictConfig):
     locations: list[str] = Field(min_length=1)
     title_keywords: list[str] = Field(min_length=1)
     exclude_keywords: list[str] = Field(default_factory=list)
+    # English names of countries: the ATS that can filter by country (SmartRecruiters,
+    # Eightfold, Workday) are asked these only, one request per country. Empty: all.
+    countries: list[str] = Field(default_factory=list)
+
+    @field_validator("countries")
+    @classmethod
+    def _known_countries(cls, names: list[str]) -> list[str]:
+        from jobfinder.countries import resolve_countries  # pycountry is slow
+
+        resolve_countries(names)  # a ValueError names the unknown ones
+        return names
 
 
 class _RetryConfig(_StrictConfig):

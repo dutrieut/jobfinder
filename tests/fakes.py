@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from jobfinder.adapters.base import Adapter, FetchContext, Keep
+from jobfinder.countries import Country
 from jobfinder.models import Job, Target
 from jobfinder.scoring.providers.base import Response
 from jobfinder.search.filter import SearchFilter
@@ -162,15 +163,23 @@ class FakeAts:
         keep: Keep = lambda job: True,
         known: Collection[str] = (),
         search: SearchFilter | None = None,
+        countries: tuple[Country, ...] = (),
     ) -> list[Job]:
-        """`search` filters the titles, as the search does: none means no keyword."""
+        """`search` filters the titles, as the search does: none means no keyword.
+        `countries` are the ones to ask the ATS for: none means no filter."""
         prefilter_title = (search or SearchFilter()).prefilter_title
 
         async def run() -> list[Job]:
             transport = httpx.MockTransport(self._answer)
             async with httpx.AsyncClient(transport=transport) as session:
                 ctx = FetchContext(
-                    session, target, keep, prefilter_title, known, timeout_s=5
+                    session,
+                    target,
+                    keep,
+                    prefilter_title,
+                    known,
+                    timeout_s=5,
+                    countries=countries,
                 )
                 return await adapter.fetch(ctx)
 
