@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0
+
+Seven more job boards (ATS) and many more built-in companies.
+
+### Install
+
+```bash
+uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.5.0"
+```
+
+### What's new
+
+#### Search
+
+- read the boards of Workable, Teamtailor, Welcome to the Jungle, Homerun, SmartRecruiters, Eightfold and Workday, next to Greenhouse, Lever and Ashby
+- add many built-in companies, with better sector tags
+- a company that lacks a key its ATS needs (`domain` for Eightfold, `dc` and `site` for Workday) now fails at the start of the search with a message naming it, instead of requesting a URL with `None` in it
+- ask each job once when a board changes while it is read
+- Workday only lists the 2000 newest postings of a company: it is logged when the cap is reached
+
 ## 0.4.2
 
 The jobs view rounds the scores, and every tool of the MCP server now declares all four tool annotation hints, as some directories require.
