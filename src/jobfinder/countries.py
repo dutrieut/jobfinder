@@ -9,8 +9,11 @@ form of it (checked on the real endpoints, hence a `Country` that holds them all
 * Eightfold: the English name, `location=South Korea` (a free text it reads loosely:
   `UK`, `Korea` and `FR` work, but a name is the safest);
 * Workday: no parameter by name, the id of the value of the country facet whose
-  descriptor is the country, written as the tenant likes (`United States of
-  America`, `Türkiye`...): `Country.names` holds every spelling to compare it with.
+  descriptor is the country. The tenants write the ISO names of `pycountry`
+  (`Korea, Republic of`, `Russian Federation`, `Türkiye`, `Czechia`, `United States of
+  America`, seen on 14 tenants) or a common one (`Vietnam`, `Taiwan`): `Country.names`
+  holds the folded `name`, `common_name` and `official_name` of `pycountry`, and the
+  aliases of the house, to compare with the descriptor.
 
 `pycountry` is slow to load: it is imported by the functions that need it only.
 """
@@ -43,7 +46,10 @@ def fold(text: str) -> str:
 
 def resolve_country(text: str) -> Country:
     """The `Country` the user means by its English name, an alias (`Russia`) or a
-    code. Raises a ValueError telling how to write it when it is unknown."""
+    code. Raises a ValueError telling how to write it when it is unknown.
+
+    `_ALIASES` first (folded text), then `pycountry.countries.lookup`; `name` is the
+    `common_name` of pycountry when it has one, else its `name`."""
     raise NotImplementedError
 
 
