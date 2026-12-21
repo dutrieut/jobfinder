@@ -13,9 +13,9 @@ from jobfinder.config import CompaniesConfig, Config
 from jobfinder.errors import ConfigError
 from jobfinder.models import Job, Target
 from jobfinder.runner import ProgressCallback
+from jobfinder.search.filter import SearchFilter
 from jobfinder.search.session import AtsUnavailable, build_session
 from jobfinder.storage import StoreClient
-from jobfinder.text_match import terms_pattern
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +91,9 @@ class SearchService:
                 "`jobfinder edit config` opens"
             )
         self._check_companies()
-        self._location_pattern = terms_pattern(search.locations)
-        self._title_pattern = terms_pattern(search.title_keywords)
-        self._exclude_pattern = terms_pattern(search.exclude_keywords)
+        self._filter = SearchFilter(
+            search.locations, search.title_keywords, search.exclude_keywords
+        )
 
     def _check_companies(self) -> None:
         """Fail before any request if a company lacks a key its endpoint needs
@@ -141,15 +141,6 @@ class SearchService:
                     site=company.site,
                 )
 
-    def _keep(self, job: Job) -> bool:
-        if not (job.location and job.title):
-            return False
-        if self._location_pattern and not self._location_pattern.search(job.location):
-            return False
-        if self._title_pattern and not self._title_pattern.search(job.title):
-            return False
-        return not (self._exclude_pattern and self._exclude_pattern.search(job.title))
-
     async def _fetch_all(
         self,
         session: httpx.AsyncClient,
@@ -171,7 +162,8 @@ class SearchService:
                         session=session,
                         timeout_s=self._config.http.timeout_s,
                         target=target,
-                        keep=self._keep,
+                        keep=self._filter.keep,
+                        prefilter_title=self._filter.prefilter_title,
                         known=known,
                     )
                     jobs = await adapter.fetch(ctx)
