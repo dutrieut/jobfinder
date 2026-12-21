@@ -82,6 +82,8 @@ def test_the_companies_examples_are_valid_companies(write_user_file, user_files)
     assert greenhouse["acmerobotics"].tags == ["robotics", "hardware"]
     assert "netherlands" in greenhouse["adyen"].tags  # replaces the built-in one
     assert [c.slug for c in companies.ats["lever"]][-1] == "quxlabs"
+    globex = next(c for c in companies.ats["workday"] if c.slug == "globex")
+    assert (globex.dc, globex.site) == ("wd3", "Globex_Careers")
 
 
 def test_the_companies_template_adds_nothing_as_it_is(write_user_file, user_files):

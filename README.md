@@ -310,6 +310,8 @@ To find the **slug** of a company, open its careers page: it is the identifier i
     site: Airbus
 ```
 
+A company without the keys of its ATS makes the search stop before any request, with a message naming the company and the missing keys.
+
 Workday only lists the 2000 newest postings of a company: older ones are not seen, and are deleted from your database as any posting that left its job board.
 
 ### Profile: `profile.md`
