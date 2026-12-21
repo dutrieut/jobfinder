@@ -4,8 +4,10 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from jobfinder import CompaniesConfig, Config
+from jobfinder.adapters import ADAPTERS
 from jobfinder.errors import ConfigError
 from jobfinder.search import SearchService
 from jobfinder.search.session import AtsUnavailable
@@ -825,6 +827,57 @@ def test_a_dry_run_reports_only_the_new_jobs(boards, make_service):
     report = asyncio.run(make_service(dry_run=True).search())
 
     assert report.new_jobs == []
+
+
+# ---------------------------------------------------------------------
+# Countries
+# ---------------------------------------------------------------------
+
+
+class RecordingAdapter:
+    """Reads nothing; keeps the context of each fetch."""
+
+    params = None
+
+    def __init__(self):
+        self.contexts = []
+
+    async def fetch(self, ctx):
+        self.contexts.append(ctx)
+        return []
+
+
+@pytest.fixture
+def recording(monkeypatch, boards):
+    adapter = RecordingAdapter()
+    monkeypatch.setitem(ADAPTERS, "greenhouse", adapter)
+    return adapter
+
+
+def test_the_adapters_get_the_countries_of_the_config_once_each(
+    recording, valid_config_data, make_service
+):
+    config = config_with(valid_config_data, countries=["France", "FR", "South Korea"])
+
+    search(make_service(config=config))
+
+    (ctx,) = recording.contexts
+    assert [c.alpha_2 for c in ctx.countries] == ["FR", "KR"]
+
+
+def test_without_countries_the_adapters_get_none(recording, make_service):
+    search(make_service())
+
+    assert recording.contexts[0].countries == ()
+
+
+def test_an_unknown_country_stops_the_search_before_any_request(
+    boards, valid_config_data
+):
+    with pytest.raises(ValidationError, match="Narnia"):
+        config_with(valid_config_data, countries=["Narnia"])
+
+    assert boards.requests == []
 
 
 # ---------------------------------------------------------------------

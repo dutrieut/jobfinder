@@ -667,3 +667,38 @@ def test_loading_without_user_files_is_silent_and_gives_the_defaults(
     assert caplog.records == []
     assert config.search is None
     assert companies == build_companies_config()
+
+
+# ---------------------------------------------------------------------
+# search.countries
+# ---------------------------------------------------------------------
+
+
+def test_no_countries_is_the_default(write_user_file, user_files):
+    write_user_file("config.yaml", {"search": SEARCH})
+
+    assert load_config(user_files).search.countries == []
+
+
+def test_countries_are_kept_as_written(write_user_file, user_files):
+    write_user_file(
+        "config.yaml", {"search": {**SEARCH, "countries": ["France", "south korea"]}}
+    )
+
+    assert load_config(user_files).search.countries == ["France", "south korea"]
+
+
+def test_an_unknown_country_fails_at_startup_naming_the_key_and_the_country(
+    write_user_file, user_files
+):
+    write_user_file("config.yaml", {"search": {**SEARCH, "countries": ["Narnia"]}})
+
+    with pytest.raises(ConfigError, match=r"search\.countries.*Narnia"):
+        load_config(user_files)
+
+
+def test_countries_must_be_a_list(write_user_file, user_files):
+    write_user_file("config.yaml", {"search": {**SEARCH, "countries": "France"}})
+
+    with pytest.raises(ConfigError, match=r"search\.countries"):
+        load_config(user_files)
