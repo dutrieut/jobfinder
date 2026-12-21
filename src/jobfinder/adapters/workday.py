@@ -115,6 +115,8 @@ class WorkdayAdapter:
 
         async def build(item: Any) -> Job | None:
             light = _light(item, ctx.target)
+            if not ctx.prefilter_title(light):  # whatever the place, even unknown
+                return None
             location = item.get("locationsText", "")
             # "2 Locations" says nothing about where, and some tenants give no
             # location in the listing: only the detail can be filtered then

@@ -13,6 +13,7 @@ from jobfinder.adapters.eightfold import EightfoldAdapter
 from jobfinder.adapters.smartrecruiters import SmartRecruitersAdapter
 from jobfinder.adapters.workday import WorkdayAdapter
 from jobfinder.models import Target
+from jobfinder.search.filter import SearchFilter
 from jobfinder.utils import parse_date
 
 EIGHTFOLD = Target(
@@ -561,6 +562,53 @@ def test_workday_filters_again_on_the_location_of_the_detail():
     assert len(workday_details(ats)) == 1
 
 
+def test_workday_asks_no_detail_for_a_title_the_search_refuses_whatever_the_place():
+    # the title is in the listing: it settles the job even if the place is unknown
+    search = SearchFilter(exclude_keywords=["intern"])
+    postings = [
+        {**workday_posting(1, "2 Locations"), "title": "Software Intern"},
+        {**workday_posting(2, None), "title": "Intern, Data"},
+        {**workday_posting(3, "Paris, France"), "title": "Intern"},
+    ]
+    ats = FakeAts(WorkdayServer(postings))
+
+    assert ats.fetch(WorkdayAdapter(), WORKDAY, search=search) == []
+    assert workday_details(ats) == []
+
+
+def test_workday_asks_no_detail_for_a_title_without_the_keywords():
+    search = SearchFilter(title_keywords=["engineer"])
+    postings = [{**workday_posting(1, "2 Locations"), "title": "Consultant"}]
+    ats = FakeAts(WorkdayServer(postings))
+
+    assert ats.fetch(WorkdayAdapter(), WORKDAY, search=search) == []
+    assert workday_details(ats) == []
+
+
+def test_workday_asks_the_detail_of_an_accepted_title_when_the_place_is_unknown():
+    search = SearchFilter(title_keywords=["engineer"], exclude_keywords=["intern"])
+    postings = [{**workday_posting(1, "2 Locations"), "title": "Data Engineer"}]
+    ats = FakeAts(WorkdayServer(postings))
+
+    jobs = ats.fetch(WorkdayAdapter(), WORKDAY, keep=paris_only, search=search)
+
+    assert [job.job_id for job in jobs] == ["R1-1"]
+    assert len(workday_details(ats)) == 1
+
+
+def test_workday_does_not_return_a_stored_job_whose_title_is_now_refused():
+    # not returned means gone: the store deletes it
+    search = SearchFilter(exclude_keywords=["intern"])
+    postings = [{**workday_posting(1, "2 Locations"), "title": "Intern"}]
+    ats = FakeAts(WorkdayServer(postings))
+
+    jobs = ats.fetch(
+        WorkdayAdapter(), WORKDAY, known={"workday:acme:R1-1"}, search=search
+    )
+
+    assert jobs == []
+
+
 def test_workday_asks_no_detail_for_a_job_already_stored():
     postings = [workday_posting(1), workday_posting(2)]
     ats = FakeAts(WorkdayServer(postings))
@@ -578,12 +626,15 @@ def test_workday_asks_no_detail_for_a_job_already_stored():
 
 
 def test_workday_job_without_a_title_has_none():
+    # the search drops such a job before the parse: the parse alone must not fail
     posting = workday_posting(1)
     del posting["title"]
-    ats = FakeAts(WorkdayServer([posting]))
 
-    [job] = ats.fetch(WorkdayAdapter(), WORKDAY, known={"workday:acme:R1-1"})
+    job = WorkdayAdapter.parse(
+        posting, WORKDAY, lambda job: True, known={"workday:acme:R1-1"}
+    )
 
+    assert job is not None
     assert job.title is None
 
 
