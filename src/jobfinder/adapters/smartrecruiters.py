@@ -15,7 +15,6 @@ _CONSUMED = frozenset(
         "id",
         "name",
         "postingUrl",
-        "first_published",
         "releasedDate",
         "jobAd",
     }
@@ -62,11 +61,11 @@ def _light(payload: Any, target: Target) -> Job:
         company=target.name,
         company_slug=target.slug,
         job_id=payload["id"],
-        title=payload["name"],
-        location=payload["location"]["fullLocation"],
+        title=payload.get("name"),
+        location=(payload.get("location") or {}).get("fullLocation"),
         url=payload.get("postingUrl")
         or f"https://jobs.smartrecruiters.com/{target.slug}/{payload['id']}",
-        published_at=parse_date(payload["releasedDate"]),
+        published_at=parse_date(payload.get("releasedDate")),
         extra=extra(payload, _CONSUMED, _IGNORED),
     )
 

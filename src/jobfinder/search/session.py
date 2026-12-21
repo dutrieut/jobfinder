@@ -96,6 +96,7 @@ def build_session(config: HttpConfig) -> httpx.AsyncClient:
         backoff_factor=config.retry.backoff_factor,
         respect_retry_after_header=config.retry.respect_retry_after_header,
         status_forcelist=config.retry.status_forcelist,
+        # POST too: the searches an ATS takes by POST (Workday) only read
         allowed_methods={"GET", "POST"},
     )
     logging_transport = _LoggingTransport(
