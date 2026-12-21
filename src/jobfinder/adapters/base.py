@@ -15,6 +15,7 @@ class FetchContext:
     session: httpx.AsyncClient
     target: Target
     keep: Keep
+    prefilter_title: Keep  # the title alone, for the jobs whose place is not known yet
     known: Collection[str]
     timeout_s: float
 
