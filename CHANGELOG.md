@@ -21,6 +21,10 @@ uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.5.0"
 - Workday only lists the 2000 newest postings of a company: it is logged when the cap is reached
 - Colour logs for warning, error and critical levels to improve readibility
 
+#### Fix
+
+- `search --dry-run` now lists only the new offers, not every offer of the boards
+
 ## 0.4.2
 
 The jobs view rounds the scores, and every tool of the MCP server now declares all four tool annotation hints, as some directories require.
