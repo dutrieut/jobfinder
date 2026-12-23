@@ -19,11 +19,14 @@ dependencies = [
     "fpdf2>=2.9.0",
     "httpx>=0.28.1",
     "httpx-retries>=0.6.0",
+    "jinja2>=3.1.6",
     "markdownify>=1.2.4",
     "mcp>=2.3.0",
     "openai>=3.29.0",
     "platformdirs>=4.14.5",
+    "playwright>=1.66.1",
     "pydantic>=2.14.0",
+    "pypdf>=7.2.0",
     "pyyaml>=6.0.3",
 ]
 
@@ -40,13 +43,12 @@ tui = [
 
 [dependency-groups]
 dev = [
-    "jobfinder[tui]",  # the tests and mypy cover the TUI
+    "jobfinder[tui]", # the tests and mypy cover the TUI
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.10",
     "mypy>=2.4.1",
     "types-pyyaml>=6.0.12.20261113",
-    "pypdf>=7.2.0",
 ]
 
 [build-system]
