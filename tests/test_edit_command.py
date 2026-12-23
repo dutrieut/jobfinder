@@ -32,7 +32,7 @@ def run_edit(name: str) -> None:
     ("name", "file"),
     [
         ("profile", "profile.md"),
-        ("cv", "cv.md"),
+        ("cv", "cv.yaml"),
         ("config", "config.yaml"),
         ("companies", "companies.yaml"),
         ("matching", "matching.yaml"),
@@ -101,7 +101,9 @@ def test_the_path_is_printed(monkeypatch, opened, cv_file, capsys):
 
 
 def test_a_missing_file_says_to_run_init(opened, user_config_dir):
-    with pytest.raises(JobfinderError, match=r"cv\.md does not exist.*jobfinder init"):
+    with pytest.raises(
+        JobfinderError, match=r"cv\.yaml does not exist.*jobfinder init"
+    ):
         run_edit("cv")
 
     assert opened == []

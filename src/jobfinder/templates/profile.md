@@ -13,7 +13,7 @@ Do NOT include your name, phone, email or address: free LLM endpoints may log
 prompts. The scorer does not need them.
 Target length: 1000 to 2000 tokens, since this file is sent with every call.
 Who you are in short and what you look for: the details of your career go in
-cv.md, which the scoring never reads.
+cv.yaml, which the scoring never reads.
 -->
 
 ## Target

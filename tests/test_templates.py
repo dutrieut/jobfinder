@@ -3,8 +3,10 @@ from importlib.resources import files
 from pathlib import Path
 
 import pytest
+import yaml
 
 from jobfinder import load_companies_config, load_config
+from jobfinder.cv.source import build_cv_source
 from jobfinder.scoring.rubric import load_rubric
 
 # a commented line that is YAML (`# key:`, `# - item`, `# 1: text`), not prose
@@ -102,3 +104,10 @@ def test_the_matching_examples_are_a_valid_override(write_user_file, user_files)
     assert rubric.output_language == "English"
     assert rubric.weights["compensation"] == 0.5
     assert rubric.criteria["seniority_fit"].scale[1].startswith("Noticeably off, a gap")
+
+
+def test_the_cv_template_is_a_valid_cv():
+    cv = build_cv_source(yaml.safe_load(template("cv.yaml")))
+
+    assert cv.header.name == "Sam Moreau"
+    assert [job.id for job in cv.experience][0] == "tailspin-health"

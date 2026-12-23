@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from importlib.resources import files
 
 import pytest
-from fakes import CRITERIA, FakeClient, answer, cv_document
+from fakes import CRITERIA, FakeClient, answer, cv_document, cv_source
 from mcp import Client
 from mcp.client import advertise
 from mcp.server.apps import APP_MIME_TYPE, EXTENSION_ID
@@ -14,6 +14,7 @@ from jobfinder import LLMServiceConfig
 from jobfinder.cli import build_parser
 from jobfinder.commands import mcp as mcp_command
 from jobfinder.config import build_companies_config, build_config
+from jobfinder.cv.source import build_cv_source
 from jobfinder.mcp import build_server
 from jobfinder.scoring import ScoreService
 from jobfinder.scoring.message_builder import rubric_text
@@ -616,17 +617,26 @@ def test_get_cv_gives_the_cv_and_the_format_to_write(mcp_store, user_files, cv_f
     cv_config = build_config({"cv": {"max_pages": 1, "language": "fr"}}).cv
 
     assert result(mcp_store, user_files, "get_cv", cv_config=cv_config) == {
-        "cv": cv_file.read_text(encoding="utf-8"),
+        "cv": build_cv_source(cv_source()).model_dump(mode="json"),
         "allowed_sections": cv_config.sections,
         "max_pages": 1,
         "language": "fr",
     }
 
 
-def test_get_cv_reads_the_file_at_each_call(mcp_store, user_files, cv_file):
-    cv_file.write_text("# Changed", encoding="utf-8")
+def test_get_cv_gives_the_ids_to_pick_the_entries_by(mcp_store, user_files, cv_file):
+    cv = result(mcp_store, user_files, "get_cv")["cv"]
 
-    assert result(mcp_store, user_files, "get_cv")["cv"] == "# Changed"
+    assert [job["id"] for job in cv["experience"]] == ["tailspin", "northwind"]
+    assert [e["id"] for e in cv["education"]] == ["prep", "engineer"]
+
+
+def test_get_cv_reads_the_file_at_each_call(
+    mcp_store, user_files, cv_file, write_user_file
+):
+    write_user_file("cv.yaml", cv_source() | {"title": "Changed"})
+
+    assert result(mcp_store, user_files, "get_cv")["cv"]["title"] == "Changed"
 
 
 def test_a_missing_cv_is_an_error_saying_how_to_fix_it(mcp_store, user_files):
@@ -634,6 +644,14 @@ def test_a_missing_cv_is_an_error_saying_how_to_fix_it(mcp_store, user_files):
 
     assert "CV not found" in message
     assert "jobfinder init" in message
+
+
+def test_an_invalid_cv_is_an_error_naming_the_file(
+    mcp_store, user_files, write_user_file
+):
+    path = write_user_file("cv.yaml", cv_source() | {"photo": "me.jpg"})
+
+    assert str(path) in error(mcp_store, user_files, "get_cv")
 
 
 def test_list_companies_gives_the_slugs_and_the_sectors(mcp_store, user_files):

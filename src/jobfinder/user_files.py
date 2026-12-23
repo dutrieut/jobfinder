@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Self
 
+import yaml
 from platformdirs import user_config_path, user_data_path
 
 from jobfinder.errors import ConfigError, readable_errors
@@ -25,7 +26,8 @@ CONFIG_FILE = "config.yaml"
 COMPANIES_FILE = "companies.yaml"
 RUBRIC_FILE = "matching.yaml"
 PROFILE_FILE = "profile.md"
-CV_FILE = "cv.md"
+CV_FILE = "cv.yaml"
+LEGACY_CV_FILE = "cv.md"  # until 0.5.0: the CV was Markdown
 DB_FILE = "jobfinder.db"
 LOG_FILE = "jobfinder.log"
 
@@ -123,15 +125,45 @@ class UserFiles:
             todo="fill in your profile before scoring",
         )
 
-    def read_cv(self) -> str:
-        """The user's CV, from which the agent writes one for a job. It has no
-        default: missing or empty, it is a ConfigError."""
-        return _read_markdown(
-            self.cv_path,
-            "CV",
-            empty="write your experience in it",
-            todo="fill in your CV before the agent writes one",
+    def read_cv(self) -> dict[str, Any]:
+        """The user's CV, the facts from which the agent writes one for a job. It
+        has no default: missing or empty, it is a ConfigError."""
+        path = self.cv_path
+        with readable_errors(path):
+            try:
+                text = read_text(path)
+            except FileNotFoundError:
+                raise ConfigError(self._missing_cv()) from None
+            if not text.strip():
+                raise ConfigError(
+                    f"CV {path} is empty: write your experience in it"
+                    " (see the template written by `jobfinder init`)"
+                )
+            if "TODO" in text:
+                logger.warning(
+                    "%s still has TODO placeholders: fill in your CV before the "
+                    "agent writes one",
+                    path,
+                )
+            data = yaml.safe_load(text)
+        if not isinstance(data, dict):
+            raise ConfigError(
+                f"{path}: expected 'key: value' pairs at the top level,"
+                f" got a {type(data).__name__}"
+            )
+        return data
+
+    def _missing_cv(self) -> str:
+        message = (
+            f"CV not found: {self.cv_path}"
+            " (run `jobfinder init` to write the templates)"
         )
+        if (self.config_dir / LEGACY_CV_FILE).is_file():
+            message += (
+                f"; {LEGACY_CV_FILE} is no longer read: move your CV into "
+                f"{CV_FILE}, your agent can do it from {LEGACY_CV_FILE}"
+            )
+        return message
 
 
 def _read_markdown(path: Path, what: str, *, empty: str, todo: str) -> str:

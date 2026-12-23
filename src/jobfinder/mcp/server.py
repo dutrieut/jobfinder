@@ -16,6 +16,7 @@ from pydantic import Field
 from jobfinder.config import CompaniesConfig, CvConfig
 from jobfinder.cv.document import CvDocument, extra_sections
 from jobfinder.cv.output import file_name, output_dir
+from jobfinder.cv.source import load_cv_source
 from jobfinder.errors import JobfinderError
 from jobfinder.job_query import (
     JobFilter,
@@ -27,8 +28,8 @@ from jobfinder.job_query import (
 )
 from jobfinder.mcp.models import (
     Company,
+    CvBrief,
     CvFile,
-    CvSource,
     JobDetail,
     JobPage,
     JobSummary,
@@ -339,12 +340,13 @@ def build_server(
         return rubric_text(load_rubric(user_files).for_prompt())
 
     @tool(_READ_ONLY)
-    async def get_cv() -> CvSource:
-        """The user's CV (Markdown) and the format of the CVs write_cv makes. To
-        write a CV for a job, read the job (get_job) and this, then pick and word
-        what fits the job, stating nothing that the CV does not."""
-        return CvSource(
-            cv=user_files.read_cv(),
+    async def get_cv() -> CvBrief:
+        """The user's CV (its entries have an id) and the format of the CVs
+        write_cv makes. To write a CV for a job, read the job (get_job) and this,
+        then pick and word what fits the job, stating nothing that the CV does
+        not."""
+        return CvBrief(
+            cv=load_cv_source(user_files),
             allowed_sections=cv_config.sections,
             max_pages=cv_config.max_pages,
             language=cv_config.language,

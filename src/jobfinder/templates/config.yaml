@@ -66,7 +66,7 @@
 # ---------------------------------------------------------------------------
 # The CVs your agent writes
 # ---------------------------------------------------------------------------
-# Your agent writes a CV for a posting from your cv.md, and jobfinder turns it
+# Your agent writes a CV for a posting from your cv.yaml, and jobfinder turns it
 # into a PDF: these keys set its format. A CV longer than `max_pages` is
 # refused, and the agent shortens it. `sections` are the ones to write, in
 # their order, among summary, experience, projects, skills, education,

@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 import yaml
+from fakes import cv_source
 
 from jobfinder.models import Job
 from jobfinder.storage.providers import SqliteStore
@@ -238,11 +239,6 @@ def profile_path(user_config_dir) -> Path:
 
 
 @pytest.fixture
-def cv_file(user_config_dir) -> Path:
-    """The user's cv.md."""
-    path = user_config_dir / "cv.md"
-    path.write_text(
-        "# Alex Martin\n\n## Experience\n\n- 2021-2024: backend engineer at Acme",
-        encoding="utf-8",
-    )
-    return path
+def cv_file(write_user_file) -> Path:
+    """The user's cv.yaml."""
+    return write_user_file("cv.yaml", cv_source())

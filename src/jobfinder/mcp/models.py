@@ -7,6 +7,7 @@ from typing import Any, Self
 from pydantic import BaseModel, Field
 
 from jobfinder.config import CvSection
+from jobfinder.cv.source import CvSource
 from jobfinder.job_query import score_value
 from jobfinder.storage import StoredJob
 
@@ -150,12 +151,12 @@ class JobDetail(BaseModel):
         )
 
 
-class CvSource(BaseModel):
+class CvBrief(BaseModel):
     """The user's CV, and the format of the ones `write_cv` makes."""
 
-    cv: str = Field(
-        description="the user's cv.md (Markdown): the facts a CV may state, and "
-        "nothing else"
+    cv: CvSource = Field(
+        description="the user's CV: the facts a CV may state, and nothing else; "
+        "its entries have an id"
     )
     allowed_sections: list[CvSection] = Field(
         description="the sections a CV may have, in their order; write one only if "

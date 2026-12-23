@@ -7,7 +7,7 @@ import pytest
 from jobfinder import cli, load_companies_config, load_config
 from jobfinder.user_files import CONFIG_PATH_ENV, DATA_PATH_ENV, UserFiles
 
-TEMPLATES = ["companies.yaml", "config.yaml", "cv.md", "matching.yaml", "profile.md"]
+TEMPLATES = ["companies.yaml", "config.yaml", "cv.yaml", "matching.yaml", "profile.md"]
 
 
 def run_init(*init_args: str, options: Sequence[str] = ()) -> None:
@@ -59,7 +59,7 @@ def test_init_names_the_files_to_fill_in_and_how_to_open_them(fresh_dirs, capsys
 
     next_step = capsys.readouterr().out.split("Next, fill in")[1]
     assert str(config / "profile.md") in next_step
-    assert str(config / "cv.md") in next_step
+    assert str(config / "cv.yaml") in next_step
     assert "jobfinder edit profile" in next_step
     assert "jobfinder edit cv" in next_step
 

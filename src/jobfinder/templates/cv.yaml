@@ -1,0 +1,142 @@
+# TODO: replace this example, the CV of a fictional Sam Moreau, with your own.
+#
+# Only your agent reads this file: when you ask it for a CV for a posting, it
+# picks from here what fits the posting and words it for the posting, and
+# jobfinder lays it out as a PDF (its format is the `cv` section of
+# config.yaml). The scoring never reads this file, and the agent does not read
+# profile.md to write a CV.
+#
+# Write everything, the agent chooses: every job and mission with its dates,
+# what you did and its results, your projects, your skills. Facts only: the
+# agent writes nothing that is not here, so a result left out never appears in
+# a CV, and a skill you write here may. The dates, the employers and the
+# degrees of a CV are copied from here, never from what the agent writes.
+#
+# Dates are YYYY-MM; an `end` left out means "ongoing". Every job, mission,
+# project, degree and certification has an `id`, unique in this file: the agent
+# picks the entries by it. A section you have nothing for can be left out.
+
+header:
+  name: Sam Moreau
+  email: sam.moreau@example.com
+  phone: +33 6 01 02 03 04
+  location: 69003 Lyon
+  links:
+    - sammoreau.example
+
+# What the agent may use to write the title and the summary of a CV.
+title: Frontend engineer
+summary: >-
+  Frontend engineer with 6 years of experience building accessible web
+  applications with React and TypeScript, from design systems to performance
+  work, in product teams.
+
+experience:
+  - id: tailspin-health
+    organization: Tailspin Health
+    location: Lyon
+    title: Senior frontend engineer
+    start: 2023-03
+    context: the patient app of a telemedicine start-up, a product team of 8.
+    bullets:
+      - Led the move of the web app from JavaScript to TypeScript, with no feature freeze.
+      - Built the design system (40 components) shared by the web app and the back office.
+      - Brought the app to WCAG 2.1 AA, checked in the CI with axe.
+      - Cut the load time of the booking page from 4.1 s to 1.6 s.
+    stack: [TypeScript, React, Next.js, Storybook, Playwright, GitHub Actions]
+
+  # A consultant's job has its missions, one per client; its own title is then
+  # optional.
+  - id: freelance
+    organization: Freelance
+    location: Lyon
+    title: Frontend developer
+    start: 2020-09
+    end: 2023-02
+    missions:
+      - id: wingtip-toys
+        organization: Wingtip Toys
+        location: remote
+        title: Frontend developer
+        start: 2021-06
+        end: 2023-02
+        context: the online shop of a toy retailer.
+        bullets:
+          - Rewrote the checkout in React, raising the conversion rate by 12 %.
+        stack: [React, Redux, Jest, Cypress]
+      - id: adventure-works-museum
+        organization: Adventure Works Museum
+        location: Lyon
+        title: Frontend developer
+        start: 2020-09
+        end: 2021-05
+        context: the ticketing site of a museum.
+        bullets:
+          - Built the booking flow and its back office.
+        stack: [Vue.js, JavaScript, Sass]
+
+  - id: litware-media
+    organization: Litware Media
+    location: Bordeaux
+    title: Junior web developer
+    start: 2018-07
+    end: 2020-08
+    context: the news site of a regional newspaper.
+    bullets:
+      - Maintained the article templates and the paywall.
+    stack: [JavaScript, PHP, WordPress]
+
+projects:
+  - id: contrast-check
+    name: contrast-check
+    url: sammoreau.example/contrast-check
+    start: 2022-01
+    context: a browser extension that checks the color contrast of a page.
+    bullets:
+      - 2,000 weekly users on the Chrome Web Store.
+    stack: [TypeScript, WebExtensions]
+
+skills:
+  - category: Languages
+    items: [TypeScript, JavaScript, HTML, CSS, PHP]
+  - category: Frontend
+    items: [React, Next.js, Vue.js, Redux, Storybook, design systems]
+  - category: Accessibility
+    items: [WCAG 2.1, ARIA, axe, screen reader testing]
+  - category: Testing
+    items: [Jest, Testing Library, Playwright, Cypress]
+  - category: Tooling and CI
+    items: [Git, GitHub Actions, Vite, webpack]
+  - category: Practices
+    items: [code reviews, web performance, pair programming]
+
+education:
+  - id: master-hci
+    degree: Master's degree in human-computer interaction
+    school: Example University
+    location: Bordeaux
+    date: 2018-06
+  - id: bachelor-cs
+    degree: Bachelor's degree in computer science
+    school: Example University
+    location: Bordeaux
+    date: 2016-06
+
+certifications:
+  - id: iaap-was
+    name: Web Accessibility Specialist
+    issuer: IAAP
+    date: 2022-06
+
+languages:
+  - language: French
+    level: native
+  - language: English
+    level: professional
+    detail: C1
+  - language: Spanish
+    level: intermediate
+
+interests:
+  - Film photography
+  - Cycling

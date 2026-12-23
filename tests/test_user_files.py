@@ -2,6 +2,7 @@ import logging
 from pathlib import Path
 
 import pytest
+from fakes import cv_source
 
 from jobfinder import user_files as user_files_module
 from jobfinder.errors import ConfigError
@@ -70,7 +71,7 @@ def test_the_files_are_in_their_directories(tmp_path):
     assert files.companies_path == tmp_path / "cfg" / "companies.yaml"
     assert files.rubric_path == tmp_path / "cfg" / "matching.yaml"
     assert files.profile_path == tmp_path / "cfg" / "profile.md"
-    assert files.cv_path == tmp_path / "cfg" / "cv.md"
+    assert files.cv_path == tmp_path / "cfg" / "cv.yaml"
     assert files.db_path == tmp_path / "data" / "jobfinder.db"
 
 
@@ -183,7 +184,30 @@ def test_a_filled_profile_gives_no_warning(user_files, profile_path, caplog):
 
 
 def test_the_cv_is_read(user_files, cv_file):
-    assert user_files.read_cv() == cv_file.read_text(encoding="utf-8")
+    assert user_files.read_cv() == cv_source()
+
+
+def test_a_cv_that_is_not_a_mapping_is_a_config_error(user_files, cv_file):
+    cv_file.write_text("- a\n- b\n", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="expected 'key: value' pairs.*got a list"):
+        user_files.read_cv()
+
+
+def test_a_cv_that_is_not_yaml_is_a_config_error_naming_the_file(user_files, cv_file):
+    cv_file.write_text("header: [", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match=r"cv\.yaml is not valid YAML"):
+        user_files.read_cv()
+
+
+def test_the_old_markdown_cv_is_no_longer_read_and_the_error_says_so(
+    user_files, user_config_dir
+):
+    (user_config_dir / "cv.md").write_text("# My CV", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match=r"cv\.md is no longer read.*cv\.yaml"):
+        user_files.read_cv()
 
 
 def test_a_missing_cv_says_how_to_get_one(user_files):
@@ -199,7 +223,7 @@ def test_an_empty_cv_is_a_config_error(user_files, cv_file):
 
 
 def test_a_cv_with_todo_placeholders_is_reported(user_files, cv_file, caplog):
-    cv_file.write_text("## Experience\n\nTODO", encoding="utf-8")
+    cv_file.write_text("# TODO: replace\nheader: {name: Sam}\n", encoding="utf-8")
 
     with caplog.at_level(logging.WARNING):
         user_files.read_cv()
