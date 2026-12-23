@@ -21,6 +21,17 @@ uv tool install "jobfinder @ git+https://github.com/dutrieut/jobfinder@v0.5.0"
 - Workday only lists the 2000 newest postings of a company: it is logged when the cap is reached
 - Colour logs for warning, error and critical levels to improve readibility
 
+#### CV
+
+- **Breaking:** your CV moves from `cv.md` to a structured `cv.yaml`. Run `jobfinder init` for the template, and ask your agent to convert your `cv.md` with it; `cv.md` is no longer read
+- the dates, employers, schools and degrees of a CV come from `cv.yaml`, never from the text of the agent: `write_cv` takes the entries by `id` and only the words (summary, bullets, context, technologies picked among yours), and refuses an unknown entry or a technology or skill you did not list
+- `get_cv` gives your CV as data, with the ids of its entries
+- the CV is laid out by a Jinja2 template (`cv/layouts/classic`: its `cv.html` and `style.css`, chosen by the new `cv.layout` key) and printed by Chromium, so the PDF matches the page in a browser. Chromium is not part of the package: run `playwright install chromium` once. Characters outside Western European languages are now written
+- **Breaking:** a CV is one page, and `cv.max_pages` is removed from `config.yaml`: delete it if you set it. The classic layout is redesigned for it: name, role and contact at the top with the two latest degrees, dense type, compact skills, languages and interests. The agent writes shorter (at most 5 bullets of 220 characters per entry, a summary of 400)
+- the technologies of an entry are easier to read: dark text with a coloured `STACK` label and dots between them, and the agent picks the 5 to 8 that matter most for the posting (it was up to 12, in light grey)
+- `write_cv` now answers with how full the page is (`page_fill`), what your CV has and this one leaves out (`left_out`), and advice when the page has room; a CV over the page is refused with the share to cut, instead of a bare refusal. The agent no longer has to guess, and cuts the bullets of the older jobs before the education, languages and interests
+- a CV that does not fit its page is tightened by the layout in two steps before it is refused, so the agent no longer has to cut it down to almost nothing
+
 #### Fix
 
 - `search --dry-run` now lists only the new offers, not every offer of the boards

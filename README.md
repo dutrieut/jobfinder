@@ -35,7 +35,7 @@ jobfinder init             # writes your editable files, and tells you where the
 jobfinder edit config      # opens one in your editor: config, profile, cv...
 ```
 
-Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md` (`jobfinder edit profile`): who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). And `cv.md` (`jobfinder edit cv`), your full CV, if you want your agent to write your CV for a posting. You never need to look for these files: [`jobfinder edit`](#edit) opens them where they are. There is no search by default: until `config.yaml` says what to look for, `jobfinder search` stops and tells you to write it. Everything else has built-in defaults.
+Edit `config.yaml`: your locations and the keywords of the titles you want; the search keeps only the postings that match them. Then `profile.md` (`jobfinder edit profile`): who you are and what you look for, which your agent reads to judge the postings (and so does the scoring). And `cv.yaml` (`jobfinder edit cv`), your full CV, if you want your agent to write your CV for a posting. You never need to look for these files: [`jobfinder edit`](#edit) opens them where they are. There is no search by default: until `config.yaml` says what to look for, `jobfinder search` stops and tells you to write it. Everything else has built-in defaults.
 
 **2. Fill your database.**
 
@@ -59,7 +59,9 @@ It installs the latest state of `main`, with the new companies of the built-in l
 
 **On Windows, stop the MCP server first.** Windows cannot replace `jobfinder.exe` while your agent runs it, and the update fails with *"failed to remove file `...\jobfinder.exe`: The process cannot access the file because it is being used by another process (os error 32)"*. Close your client (Claude Desktop, Claude Code...) or disconnect the server (`/mcp` in Claude Code), update, then start it again.
 
-**Then run `jobfinder init`.** It writes the files that a new version adds (`cv.md` came with 0.2.0) and leaves the ones you have alone.
+**Then run `jobfinder init`.** It writes the files that a new version adds (`cv.yaml` came with 0.5.0) and leaves the ones you have alone.
+
+**From 0.4 to 0.5, your CV moves from `cv.md` to `cv.yaml`.** The dates, employers and degrees of a CV now come from a structured file, so that your agent can no longer change them. `jobfinder init` writes the `cv.yaml` template; ask your agent to fill it from your `cv.md` (*"convert my cv.md to my cv.yaml, following the template"*), then run `jobfinder edit cv` to read it over. `cv.md` is no longer read. The `cv.max_pages` key of `config.yaml` is gone too, a CV being one page: delete that line if you wrote it, or the file is reported as invalid. The PDFs are now printed by Chromium: run `playwright install chromium` once (see [A CV for a posting](#a-cv-for-a-posting)).
 
 ## The AI agent (MCP)
 
@@ -109,7 +111,7 @@ Then talk to your agent as usual, for instance:
 | `set_liked` | Likes a posting (`liked: true`) or removes the like (`false`), and returns the posting |
 | `set_applied` | Marks a posting as applied to (`applied: true`) or removes the mark (`false`), and returns the posting |
 | `score_job` | Stores the agent's answer to your rubric for a posting (a level and a justification per criterion, yes or no per knockout), computes its 0-100 score from the weights and returns the posting; replaces its previous score |
-| `get_cv` | Your `cv.md`, and the format of the CVs to write: the sections allowed, in their order (`allowed_sections`), the maximum of pages, the language |
+| `get_cv` | Your `cv.yaml`, its entries with their `id`, and the format of the CVs to write: the sections allowed, in their order (`allowed_sections`), the maximum of pages, the language |
 | `write_cv` | Lays out as a PDF the CV the agent wrote for a posting, and returns the path of the file; refuses a CV longer than the maximum of pages, or with a section out of the format (a section of the format that your CV has nothing for is left out); replaces the CV written before for the posting. It takes the `uid` of a stored posting, or the company and the title of one you gave your agent in the chat |
 
 **The jobs view.** In a client that supports [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp), such as Claude Desktop, ask for it (*"show me my liked postings"*) and `show_jobs` opens a page in the conversation (the page comes from [jobfinder-ui](https://github.com/dutrieut/jobfinder-ui)): your postings with their score, a search in the title and the company, a filter (liked, applied, not scored) and a sort; then, for the posting you pick, its description, the justification of its score, and buttons to like it, mark it as applied and open the offer. The job you pick is also told to the agent, so you can ask about *this posting* in the chat. It uses the tools above, so it shows and changes the same data as the agent and the dashboard.
@@ -120,14 +122,15 @@ Your files are read at each call, so a change of the profile, the rubric or the 
 
 ### A CV for a posting
 
-Your agent writes your CV for a posting from your `cv.md` only: it picks what fits the posting, words it for it, and never states anything that `cv.md` does not (your `profile.md` is not read for this). jobfinder lays it out, so every CV has the same clean format whatever the agent: one column, standard titles, the dates on the right, text that the software of the recruiters can read.
+Your agent writes your CV for a posting from your `cv.yaml` only: it picks the entries that fit the posting by their `id`, words them for it, and never states anything that `cv.yaml` does not (your `profile.md` is not read for this). The dates, employers, schools and degrees are copied from `cv.yaml`, never from what the agent writes: a CV that names an entry you do not have, or a technology or skill you did not list, is refused. jobfinder lays it out, so every CV has the same clean format whatever the agent: one column, standard titles, the dates on the right, text that the software of the recruiters can read (it is real text in the PDF, nothing only in an image).
 
-- The format is the `cv` section of [`config.yaml`](#cv-cvmd-and-the-cv-section-of-configyaml): the sections and their order, 2 pages at most, English or French.
+- A CV is **one page**, always: it is laid out to be dense and readable, with your name, role, contact and latest degrees at the top. The other settings are the `cv` section of [`config.yaml`](#cv-cvyaml-and-the-cv-section-of-configyaml): the sections and their order, English or French, and the layout.
 - The posting can be one that jobfinder does not store (it is outside your search, or you found it elsewhere): paste it in the chat, and the agent writes the CV from what you gave it. The file is then named after the company and the title.
-- A CV longer than the maximum is refused, and the agent shortens it by itself.
-- Your email and your links can be clicked. A link shows as you wrote it in `cv.md`, `github.com/you` for instance, and leads to `https://github.com/you`.
+- A CV that does not fit the page is first tightened by the layout (a slightly smaller type and tighter spacing, in two steps), and only then refused: the agent shortens it by itself. The agent is told to pick what matters most for the posting, in short sentences.
+- Your email and your links can be clicked. A link shows as you wrote it in `cv.yaml`, `github.com/you` for instance, and leads to `https://github.com/you`.
+- The agent is told how full the page is and what it left out of your CV, so it can fill the page (not leave a third of it empty) and keep your education, languages and interests, which take a line each. A CV that does not fit is refused with how much to cut.
 - The PDF goes to your Downloads folder, named after the company and the posting (`cv-acme-4012.pdf`); writing the CV of the same posting again replaces it. The agent tells you where it is.
-- The fonts of the PDF write the Western European languages (accents, `œ`, `€` and typographic quotes included); a CV with other characters, `Ł` for instance, is refused with a message naming them.
+- **The PDF is printed by Chromium** (through [Playwright](https://playwright.dev/python/)), which is not part of jobfinder: install it once, in the environment where jobfinder is installed, with `playwright install chromium` (`uv run playwright install chromium` from a clone; about 150 MB). Without it, the agent gets an error saying so. Any character your fonts have is written.
 
 ## The dashboard
 
@@ -222,7 +225,7 @@ The application ships with defaults for everything but what only you can say: wh
 | `companies.yaml` | no | Your companies, **added** to the built-in ones. A company with the same `slug` (under the same ATS) replaces the built-in one. |
 | `matching.yaml` | no | Your changes to the built-in rubric, merged like `config.yaml`: mappings key by key, texts and lists replaced. See [Rubric](#rubric-matchingyaml). |
 | `profile.md` | to score | Your profile, sent with every scoring call. There is no built-in one. |
-| `cv.md` | to write a CV | Your full CV, from which your agent writes one for a posting. There is no built-in one. |
+| `cv.yaml` | to write a CV | Your full CV, the facts from which your agent writes one for a posting. There is no built-in one. |
 
 Every file is validated when the program starts: an unknown key (a typo) or an invalid value stops it with a message that names the key and the directory, before any request is made.
 
@@ -318,23 +321,27 @@ Workday only lists the 2000 newest postings of a company: older ones are not see
 
 Your target roles, skills, experience, work conditions and deal-breakers. It is sent with every call, so keep it compact and leave out personal details (name, phone, email): free LLM endpoints may log prompts. The template is the profile of a fictional person, to show the expected detail: replace it with yours and remove its `TODO` line, since scoring warns while one remains. `jobfinder edit profile` opens it in your editor.
 
-### CV: `cv.md` and the `cv` section of `config.yaml`
+### CV: `cv.yaml` and the `cv` section of `config.yaml`
 
-`cv.md` is your CV in Markdown, the only source of the CVs your agent writes: every job and mission with its dates, what you did and its results, your projects, education, skills, languages. Write everything, the agent chooses for each posting; a result you leave out never appears in a CV. The template follows the usual structure, with the CV of the fictional person of the `profile.md` template, to replace. Only the agent reads it, never the scoring.
+`cv.yaml` is your CV, the only source of the CVs your agent writes: every job and mission with its dates, what you did and its results, your projects, education, skills, languages. Write everything, the agent chooses for each posting; a result you leave out never appears in a CV. Every job, mission, project, degree and certification has an `id`, unique in the file, by which the agent picks it; dates are `YYYY-MM`, and an `end` left out means *ongoing*. The template, with the CV of a fictional person, explains each key: replace its content with yours. An invalid file is reported with the key at fault when the agent reads it. Only the agent reads it, never the scoring.
 
-To change it, run `jobfinder edit cv`: it opens `cv.md` in your editor, wherever your config directory is. The agent reads it again at each call, so the next CV it writes takes your change into account, with no restart.
+To change it, run `jobfinder edit cv`: it opens `cv.yaml` in your editor, wherever your config directory is. The agent reads it again at each call, so the next CV it writes takes your change into account, with no restart.
 
 The format of the CVs, in `config.yaml`:
 
 ```yaml
 cv:
-  max_pages: 2              # a longer CV is refused, and the agent shortens it
   sections: [ summary, experience, projects, skills, education, languages, interests ]
-  language: en              # en or fr: the titles, the dates and the text
+  language: en              # en or fr: the titles and the dates
+  layout: classic           # the look of the PDF: a folder of jobfinder/cv/layouts/
   output_dir: ~/Documents/CV   # not set: your Downloads folder
 ```
 
-`sections` is the list of the sections to write, in the order of the PDF, among `summary`, `experience`, `projects`, `skills`, `education`, `certifications`, `languages` and `interests`. A section your `cv.md` has nothing for, projects for instance, is simply left out; the summary right under your title has no title of its own. The jobs and the missions are put latest first, whatever order the agent gives. The `cv` section is read when `jobfinder mcp` starts: restart the server after changing it.
+`sections` is the list of the sections to write, in the order of the PDF, among `summary`, `experience`, `projects`, `skills`, `education`, `certifications`, `languages` and `interests`. A section your `cv.yaml` has nothing for, projects for instance, is simply left out; the summary right under your title has no title of its own. The jobs and the missions are put latest first, whatever order the agent gives. The `cv` section is read when `jobfinder mcp` starts: restart the server after changing it.
+
+A CV is always one page; there is no setting for it. The layout tightens itself in two steps (the `density-1` and `density-2` looks of its style) before a CV is refused, and the top of the page shows the two latest degrees of the `education` section, which then only lists the older ones.
+
+A layout is a template and its style, `cv.html` and `style.css` in a folder of `src/jobfinder/cv/layouts/`: to try another look, copy `classic`, change it and name it in `layout`.
 
 ## Commands
 
@@ -346,7 +353,7 @@ Global options go **before** the subcommand: `jobfinder --config <dir> --data <d
 jobfinder init [--force]
 ```
 
-Creates the configuration and data directories and writes the five template files (`config.yaml`, `companies.yaml`, `matching.yaml`, `profile.md`, `cv.md`) into the first one. Files that exist are left alone; `--force` overwrites them. It ends with the paths of `profile.md` and `cv.md`, the two files to fill in.
+Creates the configuration and data directories and writes the five template files (`config.yaml`, `companies.yaml`, `matching.yaml`, `profile.md`, `cv.yaml`) into the first one. Files that exist are left alone; `--force` overwrites them. It ends with the paths of `profile.md` and `cv.yaml`, the two files to fill in.
 
 ### `edit`
 
@@ -492,7 +499,7 @@ src/jobfinder/
 |   '-- providers/  # LLM clients (OpenAI-compatible: OpenRouter, Ollama)
 |-- storage/        # StoreClient interface, SQLite backend, factory
 |-- tui/            # the Textual dashboard
-|-- cv/             # the CV an agent writes (CvDocument), laid out as a PDF
+|-- cv/             # the CV an agent writes: cv.yaml (source), CvDocument, resolve, layouts/ (Jinja2), PDF by Chromium
 '-- mcp/            # the MCP server: its tools and what they return
 tests/
 |-- fixtures/
