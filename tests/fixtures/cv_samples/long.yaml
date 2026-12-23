@@ -1,0 +1,1495 @@
+# A fictional CV for the tests of the layouts:
+# `source` is a cv.yaml, `document` what an agent would send for it.
+# long: every field at its limit, long words and addresses: too long for a page.
+
+source:
+  header:
+    name: Marie-Hélène de la Tour-Dupont-Leclercq
+    email: marie-helene.de-la-tour-dupont-leclercq@a-long-domain.example.org
+    phone: +33 6 01 02 03 04
+    location: Saint-Rémy-lès-Chevreuse, France
+    links:
+    - https://example.com/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/
+    - github.com/marie
+    - linkedin.com/in/marie
+    - x.example
+  experience:
+  - id: job-1
+    organization: A company with a rather long name number 1 & Sons <Ltd>
+    location: Saint-Rémy-lès-Chevreuse, France
+    start: 2013-01
+    end: 2013-12
+    context: Built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed.
+    bullets:
+    - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed.
+    - Scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested shipped migrated monitored deployed scaled simplified built automated
+      documented measured.
+    - Tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled.
+    - Secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested.
+    - Simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured.
+    stack:
+    - Tech1-0
+    - Tech1-1
+    - Tech1-2
+    - Tech1-3
+    - Tech1-4
+    - Tech1-5
+    - Tech1-6
+    - Tech1-7
+    - Tech1-8
+    - Tech1-9
+    - Tech1-10
+    - Tech1-11
+    title: Principal software engineer and architect of the platform
+  - id: job-2
+    organization: A company with a rather long name number 2 & Sons <Ltd>
+    location: Saint-Rémy-lès-Chevreuse, France
+    start: 2014-01
+    end: 2014-12
+    context: Migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built.
+    bullets:
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    - Documented measured secured designed reduced refactored reviewed tested shipped migrated
+      monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored.
+    - Deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented.
+    stack:
+    - Tech2-0
+    - Tech2-1
+    - Tech2-2
+    - Tech2-3
+    - Tech2-4
+    - Tech2-5
+    - Tech2-6
+    - Tech2-7
+    - Tech2-8
+    - Tech2-9
+    - Tech2-10
+    - Tech2-11
+    title: Principal software engineer and architect of the platform
+  - id: job-3
+    organization: A company with a rather long name number 3 & Sons <Ltd>
+    location: Saint-Rémy-lès-Chevreuse, France
+    start: 2015-01
+    end: 2015-12
+    context: Reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated.
+    bullets:
+    - Simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured.
+    - Shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified.
+    - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped.
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    stack:
+    - Tech3-0
+    - Tech3-1
+    - Tech3-2
+    - Tech3-3
+    - Tech3-4
+    - Tech3-5
+    - Tech3-6
+    - Tech3-7
+    - Tech3-8
+    - Tech3-9
+    - Tech3-10
+    - Tech3-11
+    title: Principal software engineer and architect of the platform
+  - id: job-4
+    organization: A company with a rather long name number 4 & Sons <Ltd>
+    location: Saint-Rémy-lès-Chevreuse, France
+    start: 2016-01
+    end: 2016-12
+    context: Automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced.
+    bullets:
+    - Deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented.
+    - Reviewed tested shipped migrated monitored deployed scaled simplified built automated
+      documented measured secured designed reduced refactored reviewed tested shipped migrated
+      monitored deployed.
+    - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed.
+    - Scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested shipped migrated monitored deployed scaled simplified built automated
+      documented measured.
+    - Tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled.
+    stack:
+    - Tech4-0
+    - Tech4-1
+    - Tech4-2
+    - Tech4-3
+    - Tech4-4
+    - Tech4-5
+    - Tech4-6
+    - Tech4-7
+    - Tech4-8
+    - Tech4-9
+    - Tech4-10
+    - Tech4-11
+    title: Principal software engineer and architect of the platform
+  - id: job-5
+    organization: A company with a rather long name number 5 & Sons <Ltd>
+    location: Saint-Rémy-lès-Chevreuse, France
+    start: 2017-01
+    end: 2017-12
+    context: Monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated.
+    bullets:
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    stack:
+    - Tech5-0
+    - Tech5-1
+    - Tech5-2
+    - Tech5-3
+    - Tech5-4
+    - Tech5-5
+    - Tech5-6
+    - Tech5-7
+    - Tech5-8
+    - Tech5-9
+    - Tech5-10
+    - Tech5-11
+    title: Principal software engineer and architect of the platform
+  - id: job-6
+    organization: A company with a rather long name number 6 & Sons <Ltd>
+    location: Saint-Rémy-lès-Chevreuse, France
+    start: 2018-01
+    end: null
+    context: Refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored.
+    bullets:
+    - Tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled.
+    - Secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested.
+    - Simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured.
+    - Shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified.
+    - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped.
+    stack:
+    - Tech6-0
+    - Tech6-1
+    - Tech6-2
+    - Tech6-3
+    - Tech6-4
+    - Tech6-5
+    - Tech6-6
+    - Tech6-7
+    - Tech6-8
+    - Tech6-9
+    - Tech6-10
+    - Tech6-11
+    missions:
+    - id: mission-0
+      organization: Client 0
+      location: Paris
+      title: Senior developer and technical lead of the platform team
+      start: 2018-01
+      end: 2018-06
+      context: Designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built automated documented measured.
+      bullets:
+      - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+        simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped.
+      - Built automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed.
+      - Migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built.
+      - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+        built automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated.
+      - Automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced.
+      stack:
+      - Tech0-0
+      - Tech0-1
+      - Tech0-2
+      - Tech0-3
+      - Tech0-4
+      - Tech0-5
+      - Tech0-6
+      - Tech0-7
+      - Tech0-8
+      - Tech0-9
+    - id: mission-1
+      organization: Client 1
+      location: Paris
+      title: Senior developer and technical lead of the platform team
+      start: 2019-01
+      end: 2019-06
+      context: Built automated documented measured secured designed reduced refactored reviewed
+        tested shipped migrated monitored deployed scaled.
+      bullets:
+      - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed.
+      - Scaled simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured.
+      - Tested shipped migrated monitored deployed scaled simplified built automated documented
+        measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled.
+      - Secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built automated documented measured secured designed reduced refactored
+        reviewed tested.
+      - Simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured secured.
+      stack:
+      - Tech1-0
+      - Tech1-1
+      - Tech1-2
+      - Tech1-3
+      - Tech1-4
+      - Tech1-5
+      - Tech1-6
+      - Tech1-7
+      - Tech1-8
+      - Tech1-9
+    - id: mission-2
+      organization: Client 2
+      location: Paris
+      title: Senior developer and technical lead of the platform team
+      start: 2020-01
+      end: 2020-06
+      context: Migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed.
+      bullets:
+      - Automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced.
+      - Monitored deployed scaled simplified built automated documented measured secured designed
+        reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+        built automated.
+      - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+        automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored.
+      - Documented measured secured designed reduced refactored reviewed tested shipped migrated
+        monitored deployed scaled simplified built automated documented measured secured designed
+        reduced refactored.
+      - Deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+        automated documented.
+      stack:
+      - Tech2-0
+      - Tech2-1
+      - Tech2-2
+      - Tech2-3
+      - Tech2-4
+      - Tech2-5
+      - Tech2-6
+      - Tech2-7
+      - Tech2-8
+      - Tech2-9
+    - id: mission-3
+      organization: Client 3
+      location: Paris
+      title: Senior developer and technical lead of the platform team
+      start: 2021-01
+      end: 2021-06
+      context: Reduced refactored reviewed tested shipped migrated monitored deployed scaled
+        simplified built automated documented measured secured.
+      bullets:
+      - Simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured secured.
+      - Shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified.
+      - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+        simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped.
+      - Built automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed.
+      - Migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built.
+      stack:
+      - Tech3-0
+      - Tech3-1
+      - Tech3-2
+      - Tech3-3
+      - Tech3-4
+      - Tech3-5
+      - Tech3-6
+      - Tech3-7
+      - Tech3-8
+      - Tech3-9
+    - id: mission-4
+      organization: Client 4
+      location: Paris
+      title: Senior developer and technical lead of the platform team
+      start: 2022-01
+      end: 2022-06
+      context: Automated documented measured secured designed reduced refactored reviewed
+        tested shipped migrated monitored deployed scaled simplified.
+      bullets:
+      - Deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+        automated documented.
+      - Reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured secured designed reduced refactored reviewed tested shipped migrated
+        monitored deployed.
+      - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed.
+      - Scaled simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured.
+      - Tested shipped migrated monitored deployed scaled simplified built automated documented
+        measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled.
+      stack:
+      - Tech4-0
+      - Tech4-1
+      - Tech4-2
+      - Tech4-3
+      - Tech4-4
+      - Tech4-5
+      - Tech4-6
+      - Tech4-7
+      - Tech4-8
+      - Tech4-9
+  projects:
+  - id: project-0
+    name: project-with-a-long-name-0
+    url: https://example.com/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/
+    start: 2020-01
+    context: Designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested shipped.
+    bullets:
+    - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped.
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    stack:
+    - Tech0-0
+    - Tech0-1
+    - Tech0-2
+    - Tech0-3
+    - Tech0-4
+    - Tech0-5
+    - Tech0-6
+    - Tech0-7
+    - Tech0-8
+    - Tech0-9
+  - id: project-1
+    name: project-with-a-long-name-1
+    url: https://example.com/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/
+    start: 2021-01
+    context: Built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed.
+    bullets:
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    stack:
+    - Tech1-0
+    - Tech1-1
+    - Tech1-2
+    - Tech1-3
+    - Tech1-4
+    - Tech1-5
+    - Tech1-6
+    - Tech1-7
+    - Tech1-8
+    - Tech1-9
+  - id: project-2
+    name: project-with-a-long-name-2
+    url: https://example.com/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/
+    start: 2022-01
+    context: Migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built.
+    bullets:
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    stack:
+    - Tech2-0
+    - Tech2-1
+    - Tech2-2
+    - Tech2-3
+    - Tech2-4
+    - Tech2-5
+    - Tech2-6
+    - Tech2-7
+    - Tech2-8
+    - Tech2-9
+  - id: project-3
+    name: project-with-a-long-name-3
+    url: https://example.com/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/a-very-long-path-without-a-break/
+    start: 2023-01
+    context: Reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated.
+    bullets:
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    - Documented measured secured designed reduced refactored reviewed tested shipped migrated
+      monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored.
+    stack:
+    - Tech3-0
+    - Tech3-1
+    - Tech3-2
+    - Tech3-3
+    - Tech3-4
+    - Tech3-5
+    - Tech3-6
+    - Tech3-7
+    - Tech3-8
+    - Tech3-9
+  skills:
+  - category: Category number 0
+    items:
+    - Skill 0-0
+    - Skill 0-1
+    - Skill 0-2
+    - Skill 0-3
+    - Skill 0-4
+    - Skill 0-5
+    - Skill 0-6
+    - Skill 0-7
+    - Skill 0-8
+    - Skill 0-9
+    - Skill 0-10
+    - Skill 0-11
+    - Skill 0-12
+    - Skill 0-13
+    - Skill 0-14
+    - Skill 0-15
+    - Skill 0-16
+    - Skill 0-17
+    - Skill 0-18
+    - Skill 0-19
+    - Skill 0-20
+    - Skill 0-21
+    - Skill 0-22
+    - Skill 0-23
+    - Skill 0-24
+  - category: Category number 1
+    items:
+    - Skill 1-0
+    - Skill 1-1
+    - Skill 1-2
+    - Skill 1-3
+    - Skill 1-4
+    - Skill 1-5
+    - Skill 1-6
+    - Skill 1-7
+    - Skill 1-8
+    - Skill 1-9
+    - Skill 1-10
+    - Skill 1-11
+    - Skill 1-12
+    - Skill 1-13
+    - Skill 1-14
+    - Skill 1-15
+    - Skill 1-16
+    - Skill 1-17
+    - Skill 1-18
+    - Skill 1-19
+    - Skill 1-20
+    - Skill 1-21
+    - Skill 1-22
+    - Skill 1-23
+    - Skill 1-24
+  - category: Category number 2
+    items:
+    - Skill 2-0
+    - Skill 2-1
+    - Skill 2-2
+    - Skill 2-3
+    - Skill 2-4
+    - Skill 2-5
+    - Skill 2-6
+    - Skill 2-7
+    - Skill 2-8
+    - Skill 2-9
+    - Skill 2-10
+    - Skill 2-11
+    - Skill 2-12
+    - Skill 2-13
+    - Skill 2-14
+    - Skill 2-15
+    - Skill 2-16
+    - Skill 2-17
+    - Skill 2-18
+    - Skill 2-19
+    - Skill 2-20
+    - Skill 2-21
+    - Skill 2-22
+    - Skill 2-23
+    - Skill 2-24
+  - category: Category number 3
+    items:
+    - Skill 3-0
+    - Skill 3-1
+    - Skill 3-2
+    - Skill 3-3
+    - Skill 3-4
+    - Skill 3-5
+    - Skill 3-6
+    - Skill 3-7
+    - Skill 3-8
+    - Skill 3-9
+    - Skill 3-10
+    - Skill 3-11
+    - Skill 3-12
+    - Skill 3-13
+    - Skill 3-14
+    - Skill 3-15
+    - Skill 3-16
+    - Skill 3-17
+    - Skill 3-18
+    - Skill 3-19
+    - Skill 3-20
+    - Skill 3-21
+    - Skill 3-22
+    - Skill 3-23
+    - Skill 3-24
+  - category: Category number 4
+    items:
+    - Skill 4-0
+    - Skill 4-1
+    - Skill 4-2
+    - Skill 4-3
+    - Skill 4-4
+    - Skill 4-5
+    - Skill 4-6
+    - Skill 4-7
+    - Skill 4-8
+    - Skill 4-9
+    - Skill 4-10
+    - Skill 4-11
+    - Skill 4-12
+    - Skill 4-13
+    - Skill 4-14
+    - Skill 4-15
+    - Skill 4-16
+    - Skill 4-17
+    - Skill 4-18
+    - Skill 4-19
+    - Skill 4-20
+    - Skill 4-21
+    - Skill 4-22
+    - Skill 4-23
+    - Skill 4-24
+  - category: Category number 5
+    items:
+    - Skill 5-0
+    - Skill 5-1
+    - Skill 5-2
+    - Skill 5-3
+    - Skill 5-4
+    - Skill 5-5
+    - Skill 5-6
+    - Skill 5-7
+    - Skill 5-8
+    - Skill 5-9
+    - Skill 5-10
+    - Skill 5-11
+    - Skill 5-12
+    - Skill 5-13
+    - Skill 5-14
+    - Skill 5-15
+    - Skill 5-16
+    - Skill 5-17
+    - Skill 5-18
+    - Skill 5-19
+    - Skill 5-20
+    - Skill 5-21
+    - Skill 5-22
+    - Skill 5-23
+    - Skill 5-24
+  - category: Category number 6
+    items:
+    - Skill 6-0
+    - Skill 6-1
+    - Skill 6-2
+    - Skill 6-3
+    - Skill 6-4
+    - Skill 6-5
+    - Skill 6-6
+    - Skill 6-7
+    - Skill 6-8
+    - Skill 6-9
+    - Skill 6-10
+    - Skill 6-11
+    - Skill 6-12
+    - Skill 6-13
+    - Skill 6-14
+    - Skill 6-15
+    - Skill 6-16
+    - Skill 6-17
+    - Skill 6-18
+    - Skill 6-19
+    - Skill 6-20
+    - Skill 6-21
+    - Skill 6-22
+    - Skill 6-23
+    - Skill 6-24
+  - category: Category number 7
+    items:
+    - Skill 7-0
+    - Skill 7-1
+    - Skill 7-2
+    - Skill 7-3
+    - Skill 7-4
+    - Skill 7-5
+    - Skill 7-6
+    - Skill 7-7
+    - Skill 7-8
+    - Skill 7-9
+    - Skill 7-10
+    - Skill 7-11
+    - Skill 7-12
+    - Skill 7-13
+    - Skill 7-14
+    - Skill 7-15
+    - Skill 7-16
+    - Skill 7-17
+    - Skill 7-18
+    - Skill 7-19
+    - Skill 7-20
+    - Skill 7-21
+    - Skill 7-22
+    - Skill 7-23
+    - Skill 7-24
+  - category: Category number 8
+    items:
+    - Skill 8-0
+    - Skill 8-1
+    - Skill 8-2
+    - Skill 8-3
+    - Skill 8-4
+    - Skill 8-5
+    - Skill 8-6
+    - Skill 8-7
+    - Skill 8-8
+    - Skill 8-9
+    - Skill 8-10
+    - Skill 8-11
+    - Skill 8-12
+    - Skill 8-13
+    - Skill 8-14
+    - Skill 8-15
+    - Skill 8-16
+    - Skill 8-17
+    - Skill 8-18
+    - Skill 8-19
+    - Skill 8-20
+    - Skill 8-21
+    - Skill 8-22
+    - Skill 8-23
+    - Skill 8-24
+  - category: Category number 9
+    items:
+    - Skill 9-0
+    - Skill 9-1
+    - Skill 9-2
+    - Skill 9-3
+    - Skill 9-4
+    - Skill 9-5
+    - Skill 9-6
+    - Skill 9-7
+    - Skill 9-8
+    - Skill 9-9
+    - Skill 9-10
+    - Skill 9-11
+    - Skill 9-12
+    - Skill 9-13
+    - Skill 9-14
+    - Skill 9-15
+    - Skill 9-16
+    - Skill 9-17
+    - Skill 9-18
+    - Skill 9-19
+    - Skill 9-20
+    - Skill 9-21
+    - Skill 9-22
+    - Skill 9-23
+    - Skill 9-24
+  education:
+  - id: degree-0
+    degree: Master's degree in a field with a quite long name, Master's degree in a field
+      with a quite long name, 0
+    school: A university with a long name and a long department name
+    location: Grenoble
+    date: 2000-09
+    details:
+    - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped.
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+  - id: degree-1
+    degree: Master's degree in a field with a quite long name, Master's degree in a field
+      with a quite long name, 1
+    school: A university with a long name and a long department name
+    location: Grenoble
+    date: 2001-09
+    details:
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+  - id: degree-2
+    degree: Master's degree in a field with a quite long name, Master's degree in a field
+      with a quite long name, 2
+    school: A university with a long name and a long department name
+    location: Grenoble
+    date: 2002-09
+    details:
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+  - id: degree-3
+    degree: Master's degree in a field with a quite long name, Master's degree in a field
+      with a quite long name, 3
+    school: A university with a long name and a long department name
+    location: Grenoble
+    date: 2003-09
+    details:
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+  certifications:
+  - id: cert-0
+    name: A certification with a long name number 0
+    issuer: An issuer
+    date: 2015-05
+  - id: cert-1
+    name: A certification with a long name number 1
+    issuer: An issuer
+    date: 2016-05
+  - id: cert-2
+    name: A certification with a long name number 2
+    issuer: An issuer
+    date: 2017-05
+  - id: cert-3
+    name: A certification with a long name number 3
+    issuer: An issuer
+    date: 2018-05
+  - id: cert-4
+    name: A certification with a long name number 4
+    issuer: An issuer
+    date: 2019-05
+  languages:
+  - language: Language 0
+    level: fluent
+    detail: 'a long detail a long detail a long detail '
+  - language: Language 1
+    level: fluent
+    detail: 'a long detail a long detail a long detail '
+  - language: Language 2
+    level: fluent
+    detail: 'a long detail a long detail a long detail '
+  - language: Language 3
+    level: fluent
+    detail: 'a long detail a long detail a long detail '
+  interests: &id001
+  - Interest number 0
+  - Interest number 1
+  - Interest number 2
+  - Interest number 3
+  - Interest number 4
+  - Interest number 5
+  - Interest number 6
+  - Interest number 7
+document:
+  title: Principal software engineer and architect of distributed platforms
+  summary: Built automated documented measured secured designed reduced refactored reviewed
+    tested shipped migrated monitored deployed scaled simplified built automated documented
+    measured secured designed reduced refactored reviewed tested shipped migrated monitored
+    deployed scaled simplified built automated documented measured secured designed reduced
+    refactored reviewed tested shipped.
+  experience:
+  - id: job-1
+    context: Built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed.
+    bullets:
+    - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed.
+    - Scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested shipped migrated monitored deployed scaled simplified built automated
+      documented measured.
+    - Tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled.
+    - Secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested.
+    - Simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured.
+    stack:
+    - Tech1-0
+    - Tech1-1
+    - Tech1-2
+    - Tech1-3
+    - Tech1-4
+    - Tech1-5
+    - Tech1-6
+    - Tech1-7
+  - id: job-2
+    context: Migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built.
+    bullets:
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    - Documented measured secured designed reduced refactored reviewed tested shipped migrated
+      monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored.
+    - Deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented.
+    stack:
+    - Tech2-0
+    - Tech2-1
+    - Tech2-2
+    - Tech2-3
+    - Tech2-4
+    - Tech2-5
+    - Tech2-6
+    - Tech2-7
+  - id: job-3
+    context: Reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated.
+    bullets:
+    - Simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured.
+    - Shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified.
+    - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped.
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    stack:
+    - Tech3-0
+    - Tech3-1
+    - Tech3-2
+    - Tech3-3
+    - Tech3-4
+    - Tech3-5
+    - Tech3-6
+    - Tech3-7
+  - id: job-4
+    context: Automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced.
+    bullets:
+    - Deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented.
+    - Reviewed tested shipped migrated monitored deployed scaled simplified built automated
+      documented measured secured designed reduced refactored reviewed tested shipped migrated
+      monitored deployed.
+    - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled simplified built automated documented measured secured designed reduced
+      refactored reviewed.
+    - Scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested shipped migrated monitored deployed scaled simplified built automated
+      documented measured.
+    - Tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled.
+    stack:
+    - Tech4-0
+    - Tech4-1
+    - Tech4-2
+    - Tech4-3
+    - Tech4-4
+    - Tech4-5
+    - Tech4-6
+    - Tech4-7
+  - id: job-5
+    context: Monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated.
+    bullets:
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    stack:
+    - Tech5-0
+    - Tech5-1
+    - Tech5-2
+    - Tech5-3
+    - Tech5-4
+    - Tech5-5
+    - Tech5-6
+    - Tech5-7
+  - id: job-6
+    context: Refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored.
+    bullets:
+    - Tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed reduced refactored reviewed tested shipped migrated monitored
+      deployed scaled.
+    - Secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested.
+    - Simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured.
+    - Shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified.
+    - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped.
+    stack:
+    - Tech6-0
+    - Tech6-1
+    - Tech6-2
+    - Tech6-3
+    - Tech6-4
+    - Tech6-5
+    - Tech6-6
+    - Tech6-7
+    missions:
+    - id: mission-0
+      context: Designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built automated documented measured.
+      bullets:
+      - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+        simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped.
+      - Built automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed.
+      - Migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built.
+      - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+        built automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated.
+      - Automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced.
+      stack:
+      - Tech0-0
+      - Tech0-1
+      - Tech0-2
+      - Tech0-3
+      - Tech0-4
+      - Tech0-5
+      - Tech0-6
+      - Tech0-7
+    - id: mission-1
+      context: Built automated documented measured secured designed reduced refactored reviewed
+        tested shipped migrated monitored deployed scaled.
+      bullets:
+      - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed.
+      - Scaled simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured.
+      - Tested shipped migrated monitored deployed scaled simplified built automated documented
+        measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled.
+      - Secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built automated documented measured secured designed reduced refactored
+        reviewed tested.
+      - Simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured secured.
+      stack:
+      - Tech1-0
+      - Tech1-1
+      - Tech1-2
+      - Tech1-3
+      - Tech1-4
+      - Tech1-5
+      - Tech1-6
+      - Tech1-7
+    - id: mission-2
+      context: Migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed.
+      bullets:
+      - Automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced.
+      - Monitored deployed scaled simplified built automated documented measured secured designed
+        reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+        built automated.
+      - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+        automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored.
+      - Documented measured secured designed reduced refactored reviewed tested shipped migrated
+        monitored deployed scaled simplified built automated documented measured secured designed
+        reduced refactored.
+      - Deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+        automated documented.
+      stack:
+      - Tech2-0
+      - Tech2-1
+      - Tech2-2
+      - Tech2-3
+      - Tech2-4
+      - Tech2-5
+      - Tech2-6
+      - Tech2-7
+    - id: mission-3
+      context: Reduced refactored reviewed tested shipped migrated monitored deployed scaled
+        simplified built automated documented measured secured.
+      bullets:
+      - Simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured secured.
+      - Shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified.
+      - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+        simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped.
+      - Built automated documented measured secured designed reduced refactored reviewed tested
+        shipped migrated monitored deployed scaled simplified built automated documented measured
+        secured designed.
+      - Migrated monitored deployed scaled simplified built automated documented measured
+        secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+        scaled simplified built.
+      stack:
+      - Tech3-0
+      - Tech3-1
+      - Tech3-2
+      - Tech3-3
+      - Tech3-4
+      - Tech3-5
+      - Tech3-6
+      - Tech3-7
+    - id: mission-4
+      context: Automated documented measured secured designed reduced refactored reviewed
+        tested shipped migrated monitored deployed scaled simplified.
+      bullets:
+      - Deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+        automated documented.
+      - Reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured secured designed reduced refactored reviewed tested shipped migrated
+        monitored deployed.
+      - Measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled simplified built automated documented measured secured designed reduced
+        refactored reviewed.
+      - Scaled simplified built automated documented measured secured designed reduced refactored
+        reviewed tested shipped migrated monitored deployed scaled simplified built automated
+        documented measured.
+      - Tested shipped migrated monitored deployed scaled simplified built automated documented
+        measured secured designed reduced refactored reviewed tested shipped migrated monitored
+        deployed scaled.
+      stack:
+      - Tech4-0
+      - Tech4-1
+      - Tech4-2
+      - Tech4-3
+      - Tech4-4
+      - Tech4-5
+      - Tech4-6
+      - Tech4-7
+  projects:
+  - id: project-0
+    context: Designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built automated documented measured secured designed reduced refactored
+      reviewed tested shipped.
+    bullets:
+    - Designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped.
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    stack:
+    - Tech0-0
+    - Tech0-1
+    - Tech0-2
+    - Tech0-3
+    - Tech0-4
+    - Tech0-5
+    - Tech0-6
+    - Tech0-7
+  - id: project-1
+    context: Built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated monitored deployed scaled simplified built automated documented
+      measured secured designed.
+    bullets:
+    - Built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated monitored deployed scaled simplified built automated documented measured
+      secured designed.
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    stack:
+    - Tech1-0
+    - Tech1-1
+    - Tech1-2
+    - Tech1-3
+    - Tech1-4
+    - Tech1-5
+    - Tech1-6
+    - Tech1-7
+  - id: project-2
+    context: Migrated monitored deployed scaled simplified built automated documented measured
+      secured designed reduced refactored reviewed tested shipped migrated monitored deployed
+      scaled simplified built.
+    bullets:
+    - Migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built.
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    stack:
+    - Tech2-0
+    - Tech2-1
+    - Tech2-2
+    - Tech2-3
+    - Tech2-4
+    - Tech2-5
+    - Tech2-6
+    - Tech2-7
+  - id: project-3
+    context: Reduced refactored reviewed tested shipped migrated monitored deployed scaled
+      simplified built automated documented measured secured designed reduced refactored reviewed
+      tested shipped migrated.
+    bullets:
+    - Reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated documented measured secured designed reduced refactored reviewed tested
+      shipped migrated.
+    - Automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored deployed scaled simplified built automated documented measured secured
+      designed reduced.
+    - Monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored reviewed tested shipped migrated monitored deployed scaled simplified
+      built automated.
+    - Refactored reviewed tested shipped migrated monitored deployed scaled simplified built
+      automated documented measured secured designed reduced refactored reviewed tested shipped
+      migrated monitored.
+    - Documented measured secured designed reduced refactored reviewed tested shipped migrated
+      monitored deployed scaled simplified built automated documented measured secured designed
+      reduced refactored.
+    stack:
+    - Tech3-0
+    - Tech3-1
+    - Tech3-2
+    - Tech3-3
+    - Tech3-4
+    - Tech3-5
+    - Tech3-6
+    - Tech3-7
+  skills:
+  - category: Category number 0
+    items:
+    - Skill 0-0
+    - Skill 0-1
+    - Skill 0-2
+    - Skill 0-3
+    - Skill 0-4
+    - Skill 0-5
+    - Skill 0-6
+    - Skill 0-7
+    - Skill 0-8
+    - Skill 0-9
+    - Skill 0-10
+    - Skill 0-11
+    - Skill 0-12
+    - Skill 0-13
+    - Skill 0-14
+  - category: Category number 1
+    items:
+    - Skill 1-0
+    - Skill 1-1
+    - Skill 1-2
+    - Skill 1-3
+    - Skill 1-4
+    - Skill 1-5
+    - Skill 1-6
+    - Skill 1-7
+    - Skill 1-8
+    - Skill 1-9
+    - Skill 1-10
+    - Skill 1-11
+    - Skill 1-12
+    - Skill 1-13
+    - Skill 1-14
+  - category: Category number 2
+    items:
+    - Skill 2-0
+    - Skill 2-1
+    - Skill 2-2
+    - Skill 2-3
+    - Skill 2-4
+    - Skill 2-5
+    - Skill 2-6
+    - Skill 2-7
+    - Skill 2-8
+    - Skill 2-9
+    - Skill 2-10
+    - Skill 2-11
+    - Skill 2-12
+    - Skill 2-13
+    - Skill 2-14
+  - category: Category number 3
+    items:
+    - Skill 3-0
+    - Skill 3-1
+    - Skill 3-2
+    - Skill 3-3
+    - Skill 3-4
+    - Skill 3-5
+    - Skill 3-6
+    - Skill 3-7
+    - Skill 3-8
+    - Skill 3-9
+    - Skill 3-10
+    - Skill 3-11
+    - Skill 3-12
+    - Skill 3-13
+    - Skill 3-14
+  - category: Category number 4
+    items:
+    - Skill 4-0
+    - Skill 4-1
+    - Skill 4-2
+    - Skill 4-3
+    - Skill 4-4
+    - Skill 4-5
+    - Skill 4-6
+    - Skill 4-7
+    - Skill 4-8
+    - Skill 4-9
+    - Skill 4-10
+    - Skill 4-11
+    - Skill 4-12
+    - Skill 4-13
+    - Skill 4-14
+  - category: Category number 5
+    items:
+    - Skill 5-0
+    - Skill 5-1
+    - Skill 5-2
+    - Skill 5-3
+    - Skill 5-4
+    - Skill 5-5
+    - Skill 5-6
+    - Skill 5-7
+    - Skill 5-8
+    - Skill 5-9
+    - Skill 5-10
+    - Skill 5-11
+    - Skill 5-12
+    - Skill 5-13
+    - Skill 5-14
+  education:
+  - degree-0
+  - degree-1
+  - degree-2
+  - degree-3
+  certifications:
+  - cert-0
+  - cert-1
+  - cert-2
+  - cert-3
+  - cert-4
+  languages:
+  - Language 0
+  - Language 1
+  - Language 2
+  - Language 3
+  interests: *id001

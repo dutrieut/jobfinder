@@ -1,0 +1,16 @@
+# A fictional CV for the tests of the layouts:
+# `source` is a cv.yaml, `document` what an agent would send for it.
+# minimal: only a name, a title and one job, with no location, summary or bullets.
+
+source:
+  header:
+    name: Robin Lefèvre
+  experience:
+  - id: first-job
+    organization: Initech
+    title: Developer
+    start: 2024-09
+document:
+  title: Developer
+  experience:
+  - id: first-job

@@ -1,0 +1,234 @@
+# A fictional CV for the tests of the layouts:
+# `source` is a cv.yaml, `document` what an agent would send for it.
+# normal: a CV of about one page.
+
+source:
+  header:
+    name: Sam Moreau
+    email: sam.moreau@example.com
+    phone: +33 6 01 02 03 04
+    location: 69003 Lyon
+    links:
+    - sammoreau.example
+  title: Frontend engineer
+  summary: Frontend engineer with 6 years of experience building accessible web applications
+    with React and TypeScript, from design systems to performance work, in product teams.
+  experience:
+  - id: tailspin-health
+    organization: Tailspin Health
+    location: Lyon
+    title: Senior frontend engineer
+    start: 2023-03
+    context: the patient app of a telemedicine start-up, a product team of 8.
+    bullets:
+    - Led the move of the web app from JavaScript to TypeScript, with no feature freeze.
+    - Built the design system (40 components) shared by the web app and the back office.
+    - Brought the app to WCAG 2.1 AA, checked in the CI with axe.
+    - Cut the load time of the booking page from 4.1 s to 1.6 s.
+    stack:
+    - TypeScript
+    - React
+    - Next.js
+    - Storybook
+    - Playwright
+    - GitHub Actions
+  - id: freelance
+    organization: Freelance
+    location: Lyon
+    title: Frontend developer
+    start: 2020-09
+    end: 2023-02
+    missions:
+    - id: wingtip-toys
+      organization: Wingtip Toys
+      location: remote
+      title: Frontend developer
+      start: 2021-06
+      end: 2023-02
+      context: the online shop of a toy retailer.
+      bullets:
+      - Rewrote the checkout in React, raising the conversion rate by 12 %.
+      stack:
+      - React
+      - Redux
+      - Jest
+      - Cypress
+    - id: adventure-works-museum
+      organization: Adventure Works Museum
+      location: Lyon
+      title: Frontend developer
+      start: 2020-09
+      end: 2021-05
+      context: the ticketing site of a museum.
+      bullets:
+      - Built the booking flow and its back office.
+      stack:
+      - Vue.js
+      - JavaScript
+      - Sass
+  - id: litware-media
+    organization: Litware Media
+    location: Bordeaux
+    title: Junior web developer
+    start: 2018-07
+    end: 2020-08
+    context: the news site of a regional newspaper.
+    bullets:
+    - Maintained the article templates and the paywall.
+    stack:
+    - JavaScript
+    - PHP
+    - WordPress
+  projects:
+  - id: contrast-check
+    name: contrast-check
+    url: sammoreau.example/contrast-check
+    start: 2022-01
+    context: a browser extension that checks the color contrast of a page.
+    bullets:
+    - 2,000 weekly users on the Chrome Web Store.
+    stack:
+    - TypeScript
+    - WebExtensions
+  skills:
+  - category: Languages
+    items:
+    - TypeScript
+    - JavaScript
+    - HTML
+    - CSS
+    - PHP
+  - category: Frontend
+    items:
+    - React
+    - Next.js
+    - Vue.js
+    - Redux
+    - Storybook
+    - design systems
+  - category: Accessibility
+    items:
+    - WCAG 2.1
+    - ARIA
+    - axe
+    - screen reader testing
+  - category: Testing
+    items:
+    - Jest
+    - Testing Library
+    - Playwright
+    - Cypress
+  - category: Tooling and CI
+    items:
+    - Git
+    - GitHub Actions
+    - Vite
+    - webpack
+  - category: Practices
+    items:
+    - code reviews
+    - web performance
+    - pair programming
+  education:
+  - id: master-hci
+    degree: Master's degree in human-computer interaction
+    school: Example University
+    location: Bordeaux
+    date: 2018-06
+  - id: bachelor-cs
+    degree: Bachelor's degree in computer science
+    school: Example University
+    location: Bordeaux
+    date: 2016-06
+  certifications:
+  - id: iaap-was
+    name: Web Accessibility Specialist
+    issuer: IAAP
+    date: 2022-06
+  languages:
+  - language: French
+    level: native
+  - language: English
+    level: professional
+    detail: C1
+  - language: Spanish
+    level: intermediate
+  interests:
+  - Film photography
+  - Cycling
+document:
+  title: Senior frontend engineer
+  summary: Frontend engineer with 6 years of experience building accessible web applications
+    with React and TypeScript, from design systems to performance work, in product teams.
+  experience:
+  - id: tailspin-health
+    context: The patient app of a telemedicine start-up, a team of 8.
+    bullets:
+    - Led the move of the web app to TypeScript with no feature freeze.
+    - Built the design system (40 components) shared by two apps.
+    - Brought the app to WCAG 2.1 AA, checked in the CI with axe.
+    - Cut the load time of the booking page from 4.1 s to 1.6 s.
+    stack:
+    - TypeScript
+    - React
+    - Next.js
+    - Storybook
+  - id: freelance
+    missions:
+    - id: wingtip-toys
+      context: The online shop of a toy retailer.
+      bullets:
+      - Rewrote the checkout in React, raising the conversion rate by 12 %.
+      stack:
+      - React
+      - Redux
+      - Jest
+    - id: adventure-works-museum
+      context: The ticketing site of a museum.
+      bullets:
+      - Built the booking flow and its back office.
+      stack:
+      - Vue.js
+      - Sass
+  - id: litware-media
+    bullets:
+    - Maintained the article templates and the paywall.
+    stack:
+    - JavaScript
+    - PHP
+  projects:
+  - id: contrast-check
+    context: A browser extension that checks the color contrast of a page.
+    bullets:
+    - 2,000 weekly users on the Chrome Web Store.
+    stack:
+    - TypeScript
+    - WebExtensions
+  skills:
+  - category: Languages
+    items:
+    - TypeScript
+    - JavaScript
+    - HTML
+    - CSS
+  - category: Frontend
+    items:
+    - React
+    - Next.js
+    - Storybook
+  - category: Accessibility
+    items:
+    - WCAG 2.1
+    - ARIA
+    - axe
+  education:
+  - master-hci
+  - bachelor-cs
+  certifications:
+  - iaap-was
+  languages:
+  - French
+  - English
+  interests:
+  - Film photography
+  - Cycling
