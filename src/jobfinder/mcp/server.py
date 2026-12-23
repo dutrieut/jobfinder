@@ -13,10 +13,10 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from jobfinder.config import CompaniesConfig, CvConfig
+from jobfinder.config import CompaniesConfig, CvConfig, CvSection
 from jobfinder.cv.document import MAX_PAGES, CvDocument
 from jobfinder.cv.output import file_name, output_dir
-from jobfinder.cv.resolve import CvDocumentError, extra_sections, resolve
+from jobfinder.cv.resolve import CvDocumentError, extra_sections, left_out, resolve
 from jobfinder.cv.source import load_cv_source
 from jobfinder.errors import JobfinderError
 from jobfinder.job_query import (
@@ -433,9 +433,13 @@ def build_server(
         uid of a stored job, or, for a posting the user gave (not stored: it may
         not match the search), its company and title. Write only the sections
         get_cv lists, in its language, and leave out a section the user's CV has
-        nothing for. A CV is one page: one that does not fit is refused, shorten
-        it and call again. Replaces the PDF written before for the same job, and
-        gives its path, to tell the user."""
+        nothing for. A CV is one page, and the aim is a full one: the answer
+        gives page_fill (in percent, 90 to 100 is right) and left_out (what the
+        user's CV has and this one does not tell): if the page has room, add back
+        what fits and call again. One that does not fit is refused with how much
+        to cut: cut the bullets of the older jobs first, and keep the education,
+        the languages and the interests, which take a line each. Replaces the PDF
+        written before for the same job, and gives its path, to tell the user."""
         if uid is not None:
             if company is not None or title is not None:
                 raise ToolError("give the uid of a stored job, or a company and title")
@@ -446,7 +450,8 @@ def build_server(
         else:
             raise ToolError("give the uid of a stored job, or a company and title")
         try:
-            resolved = resolve(load_cv_source(user_files), cv)
+            source = load_cv_source(user_files)
+            resolved = resolve(source, cv)
         except CvDocumentError as exc:
             raise ToolError(str(exc)) from exc
         if extra := extra_sections(resolved, cv_config.sections):
@@ -471,9 +476,11 @@ def build_server(
         rendered = await render_pdf(pages, MAX_PAGES)
         if rendered.pages > MAX_PAGES:
             raise ToolError(
-                f"the CV takes {rendered.pages} pages even at the tightest layout, "
-                f"for {MAX_PAGES} at most: shorten it (fewer bullets, shorter "
-                "sentences, fewer entries) and call again"
+                f"the CV takes {rendered.fill:.0%} of the page even at the tightest "
+                f"layout ({rendered.pages} pages, for {MAX_PAGES} at most): cut "
+                f"about {1 - 1 / rendered.fill:.0%} of it and call again, the "
+                "bullets of the older jobs first, and keep the education, the "
+                "languages and the interests, which take a line each"
             )
         path = output_dir(cv_config.output_dir) / name
         try:
@@ -481,6 +488,32 @@ def build_server(
             path.write_bytes(rendered.data)
         except OSError as exc:
             raise ToolError(f"cannot write {path}: {exc.strerror or exc}") from exc
-        return CvFile(path=str(path), pages=rendered.pages)
+        left = {
+            section: names
+            for section, names in left_out(source, resolved).items()
+            if section in cv_config.sections
+        }
+        return CvFile(
+            path=str(path),
+            pages=rendered.pages,
+            page_fill=round(rendered.fill * 100),
+            left_out=left,
+            advice=_fill_advice(rendered.fill, left),
+        )
 
     return server
+
+
+_ROOMY = 0.85  # below it, a CV has room for more
+
+
+def _fill_advice(fill: float, left: dict[CvSection, list[str]]) -> str | None:
+    """What to tell the agent about a CV that leaves room on its page."""
+    if fill >= _ROOMY or not left:
+        return None
+    return (
+        f"the page is only {fill:.0%} full and the user's CV has more: add back "
+        "(see left_out) the education, the languages and the interests first, "
+        "they take a line each, then more bullets for the recent jobs, and call "
+        "again"
+    )

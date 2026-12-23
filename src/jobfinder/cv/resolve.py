@@ -221,6 +221,45 @@ def resolve(source: CvSource, document: CvDocument) -> ResolvedCv:
     )
 
 
+def left_out(source: CvSource, cv: ResolvedCv) -> dict[CvSection, list[str]]:
+    """What the user's CV has and `cv` leaves out, by section: the ids of the
+    jobs, missions, projects, degrees and certifications, the categories of the
+    skills, the languages and the interests. The sections with nothing left out
+    are not in the result."""
+    jobs = {job.id: job for job in cv.experience}
+    experience = []
+    for job in source.experience:
+        if job.id not in jobs:
+            experience.append(job.id)
+            continue
+        shown = {m.id for m in jobs[job.id].missions}
+        experience += [m.id for m in job.missions if m.id not in shown]
+    left: dict[CvSection, list[str]] = {
+        "experience": experience,
+        "projects": [p.id for p in source.projects if p.id not in _ids(cv.projects)],
+        "skills": [
+            g.category
+            for g in source.skills
+            if g.category not in {s.category for s in cv.skills}
+        ],
+        "education": [e.id for e in source.education if e.id not in _ids(cv.education)],
+        "certifications": [
+            c.id for c in source.certifications if c.id not in _ids(cv.certifications)
+        ],
+        "languages": [
+            lang.language
+            for lang in source.languages
+            if lang.language not in {x.language for x in cv.languages}
+        ],
+        "interests": [i for i in source.interests if i not in cv.interests],
+    }
+    return {section: names for section, names in left.items() if names}
+
+
+def _ids(entries: Iterable[Job | Project | Education | Certification]) -> set[str]:
+    return {entry.id for entry in entries}
+
+
 def in_order(cv: ResolvedCv) -> ResolvedCv:
     """`cv` with its dated entries latest first: the experience and the missions
     by their recency, the education and the certifications by their date. The

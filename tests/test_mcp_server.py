@@ -710,8 +710,63 @@ def test_write_cv_writes_the_pdf_in_the_downloads(
     assert not answer.is_error, answer.content
     path = downloads_dir / "cv-atek-1.pdf"
     pages = len(PdfReader(path).pages)
-    assert answer.structured_content == {"path": str(path), "pages": pages}
+    content = answer.structured_content
+    assert (content["path"], content["pages"]) == (str(path), pages)
     assert "Alex Martin" in PdfReader(path).pages[0].extract_text()
+
+
+@chromium
+def test_write_cv_says_how_full_the_page_is_and_what_it_left_out(
+    mcp_store, user_files, cv_file
+):
+    answer = write_cv(mcp_store, user_files, cv_format())
+
+    content = answer.structured_content
+    assert 0 < content["page_fill"] <= 100
+    assert content["left_out"] == {"interests": ["Cycling"]}
+
+
+@chromium
+def test_write_cv_advises_on_a_page_with_room_and_more_to_tell(
+    mcp_store, user_files, cv_file
+):
+    cv = {"title": "Backend engineer", "experience": [{"id": "tailspin"}]}
+
+    content = write_cv(mcp_store, user_files, cv_format(), cv).structured_content
+
+    assert content["page_fill"] < 85
+    assert "the page is only" in content["advice"]
+    assert "education, the languages and the interests" in content["advice"]
+    assert "education" in content["left_out"]
+
+
+@chromium
+def test_write_cv_has_no_advice_for_a_cv_that_tells_all_it_can(
+    mcp_store, user_files, write_user_file
+):
+    source = cv_source()
+    source["interests"] = ["Climbing"]
+    write_user_file("cv.yaml", source)
+
+    content = write_cv(mcp_store, user_files, cv_format()).structured_content
+
+    assert content["left_out"] == {}
+    assert content["advice"] is None
+
+
+@chromium
+def test_write_cv_ignores_what_is_left_out_of_sections_out_of_the_format(
+    mcp_store, user_files, cv_file
+):
+    sections = ["summary", "experience", "skills"]
+    cv = cv_document() | {"projects": [], "education": []}
+    cv = {k: v for k, v in cv.items() if k in (*sections, "title")}
+
+    content = write_cv(
+        mcp_store, user_files, cv_format(sections=sections), cv
+    ).structured_content
+
+    assert set(content["left_out"]) <= set(sections)
 
 
 @chromium
@@ -781,10 +836,11 @@ def test_a_cv_longer_than_the_format_is_refused(
     )
 
     assert re.search(
-        r"the CV takes \d+ pages even at the tightest layout, for 1 at most: "
-        "shorten it",
+        r"the CV takes \d+% of the page even at the tightest layout \(\d+ pages, "
+        r"for 1 at most\): cut about \d+% of it",
         message,
     )
+    assert "keep the education, the languages and the interests" in message
     assert not downloads_dir.exists()
 
 

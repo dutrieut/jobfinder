@@ -225,6 +225,26 @@ def _long_document():
 
 
 @chromium
+def test_the_fill_says_how_much_of_the_page_the_cv_takes():
+    minimal = pdf_of(cv_document() | {"experience": [], "projects": []})
+    full = pdf_of()
+
+    assert 0.05 < minimal.fill < full.fill < 1
+
+
+@chromium
+def test_a_cv_over_the_page_has_a_fill_over_one():
+    long = asyncio.run(
+        render_pdf(
+            html_of(source=_long_source(), document=_long_document(), sections=SECTIONS)
+        )
+    )
+
+    assert long.fill > 1
+    assert long.pages == -(-long.fill // 1)  # the pages are the fill, rounded up
+
+
+@chromium
 @pytest.mark.parametrize("density", range(3))
 def test_the_space_under_every_section_heading_is_the_same(density):
     from playwright.async_api import async_playwright

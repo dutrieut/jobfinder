@@ -171,6 +171,17 @@ class CvBrief(BaseModel):
 class CvFile(BaseModel):
     path: str = Field(description="where the PDF is: tell it to the user")
     pages: int
+    page_fill: int = Field(
+        description="how much of the page the CV takes, in percent: aim for 90 to "
+        "100, and add back what the user's CV has (left_out) if it is lower"
+    )
+    left_out: dict[CvSection, list[str]] = Field(
+        description="what the user's CV has and this one leaves out, by section: "
+        "ids of entries, categories of skills, languages, interests"
+    )
+    advice: str | None = Field(
+        description="what to do to improve the CV, when there is something"
+    )
 
 
 class Company(BaseModel):

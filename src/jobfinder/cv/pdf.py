@@ -17,6 +17,7 @@ from jobfinder.cv.document import MAX_PAGES
 from jobfinder.errors import JobfinderError
 
 INSTALL = "uv run playwright install chromium"
+A4_HEIGHT_PX = 297 / 25.4 * 96  # what a page holds, at the 96 dpi of a browser
 
 
 class BrowserError(JobfinderError):
@@ -28,6 +29,7 @@ class RenderedCv:
     data: bytes  # the PDF
     pages: int
     variant: int = 0  # which of the pages given was printed
+    fill: float = 0.0  # the height of the CV over the one of a page: 1 is full
 
 
 async def render_pdf(
@@ -62,6 +64,9 @@ async def _print(browser: Browser, html: str, variant: int) -> RenderedCv:
     page = await browser.new_page()
     try:
         await page.set_content(html, wait_until="load")
+        await page.emulate_media(media="print")
+        # a layout keeps the margins of the page in the padding of its body
+        height = await page.evaluate("document.body.getBoundingClientRect().height")
         data = await page.pdf(
             format="A4",
             print_background=True,
@@ -71,5 +76,8 @@ async def _print(browser: Browser, html: str, variant: int) -> RenderedCv:
     finally:
         await page.close()
     return RenderedCv(
-        data=data, pages=len(PdfReader(io.BytesIO(data)).pages), variant=variant
+        data=data,
+        pages=len(PdfReader(io.BytesIO(data)).pages),
+        variant=variant,
+        fill=height / A4_HEIGHT_PX,
     )

@@ -2,7 +2,7 @@ import pytest
 from fakes import cv_document, cv_source
 
 from jobfinder.cv.document import CvDocument
-from jobfinder.cv.resolve import CvDocumentError, extra_sections, resolve
+from jobfinder.cv.resolve import CvDocumentError, extra_sections, left_out, resolve
 from jobfinder.cv.source import build_cv_source
 
 ALL_SECTIONS = [
@@ -278,3 +278,43 @@ def test_the_sections_out_of_the_format_are_named():
         "interests",
         "languages",
     ]
+
+
+# ---------------------------------------------------------------------
+# what the CV leaves out
+# ---------------------------------------------------------------------
+
+
+def left_out_of(document=None, source=None):
+    source = build_cv_source(source or cv_source())
+    cv = resolve(source, CvDocument.model_validate(document or cv_document()))
+    return left_out(source, cv)
+
+
+def test_what_the_user_has_and_the_cv_does_not_tell_is_listed():
+    document = cv_document()
+    document["experience"] = [document["experience"][1]]  # not Tailspin Toys
+    document["experience"][0]["missions"] = [{"id": "contoso"}]  # not Fabrikam
+    document["skills"] = document["skills"][:1]
+    document["education"] = ["engineer"]
+    document["languages"] = ["French"]
+    document["interests"] = []
+    document["projects"] = []
+    document["certifications"] = []
+
+    assert left_out_of(document) == {
+        "experience": ["tailspin", "fabrikam"],
+        "projects": ["taskrunner"],
+        "skills": ["Cloud and DevOps"],
+        "education": ["prep"],
+        "certifications": ["ckad"],
+        "languages": ["English"],
+        "interests": ["Climbing", "Cycling"],
+    }
+
+
+def test_a_section_with_nothing_left_out_is_not_listed():
+    left = left_out_of()
+
+    assert "experience" not in left and "education" not in left
+    assert left == {"interests": ["Cycling"]}  # the fake CV tells one of two
