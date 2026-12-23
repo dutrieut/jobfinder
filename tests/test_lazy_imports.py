@@ -4,7 +4,7 @@ import sys
 import pytest
 
 # slow to load, so imported by the commands that use them only
-HEAVY = ["openai", "mcp", "textual", "fpdf"]
+HEAVY = ["openai", "mcp", "textual", "jinja2", "playwright", "pypdf"]
 
 
 def loaded(module: str) -> list[str]:

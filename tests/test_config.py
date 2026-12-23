@@ -277,7 +277,7 @@ def test_storage_options_must_match_the_storage_type(valid_config_data, storage)
 def test_the_cv_format_is_read(valid_config_data):
     cv = Config.model_validate(valid_config_data).cv
 
-    assert (cv.max_pages, cv.language) == (2, "en")
+    assert cv.language == "en"
     assert cv.sections == ["summary", "experience", "skills"]
 
 
@@ -294,7 +294,6 @@ def test_the_cv_goes_to_the_downloads_unless_a_directory_is_named(valid_config_d
 @pytest.mark.parametrize(
     ("key", "value"),
     [
-        ("max_pages", 0),
         ("sections", []),
         ("sections", ["summary", "hobbies"]),  # not a section of a CV
         ("language", "de"),

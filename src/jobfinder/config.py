@@ -86,9 +86,9 @@ CvSection = Literal[
 class CvConfig(_StrictConfig):
     """The format of the CVs the agent writes (`write_cv` of the MCP server)."""
 
-    max_pages: int = Field(gt=0)
     sections: list[CvSection] = Field(min_length=1)  # in the order of the PDF
     language: Literal["en", "fr"]  # of the titles and the dates
+    layout: str  # the folder of `cv/layouts/` that lays the CV out
     output_dir: Path | None = None  # where the PDF goes; None: the Downloads
 
     @field_validator("sections")

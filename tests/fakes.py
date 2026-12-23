@@ -133,43 +133,26 @@ def cv_source() -> dict:
 
 
 def cv_document() -> dict:
-    """What an agent sends to write a CV: every section filled, the dated
-    entries out of order."""
+    """What an agent sends to write a CV from `cv_source()`: every section
+    filled, the dated entries out of order, the words its own."""
     return {
-        "header": {
-            "name": "Alex Martin",
-            "title": "Backend engineer",
-            "email": "alex.martin@example.com",
-            "location": "75011 Paris",
-            "links": ["github.com/alexmartin"],
-        },
+        "title": "Backend engineer",
         "summary": "Backend engineer with 5 years of experience.",
         "experience": [
             {
-                "organization": "Tailspin Toys",
-                "location": "Lyon",
-                "start": "2020-04",
-                "end": "2020-09",
-                "title": "Software engineering intern",
+                "id": "tailspin",
                 "bullets": ["Wrote the stock service."],
                 "stack": ["Python", "FastAPI"],
             },
             {
-                "organization": "Northwind Consulting",
-                "location": "Paris",
-                "start": "2020-10",
+                "id": "northwind",
                 "missions": [
                     {
-                        "organization": "Fabrikam Insurance",
-                        "start": "2020-10",
-                        "end": "2022-02",
-                        "title": "Data engineer",
+                        "id": "fabrikam",
                         "bullets": ["Built the daily pricing pipeline."],
                     },
                     {
-                        "organization": "Contoso Bank",
-                        "start": "2022-03",
-                        "title": "Backend engineer",
+                        "id": "contoso",
                         "context": "The payment platform, a team of 6.",
                         "bullets": ["Split the monolith into 4 Go services."],
                         "stack": ["Go", "Kubernetes"],
@@ -179,9 +162,7 @@ def cv_document() -> dict:
         ],
         "projects": [
             {
-                "name": "taskrunner",
-                "url": "github.com/alexmartin/taskrunner",
-                "start": "2024-01",
+                "id": "taskrunner",
                 "context": "Runs the tasks of a project in parallel.",
                 "stack": ["Go"],
             }
@@ -190,25 +171,9 @@ def cv_document() -> dict:
             {"category": "Languages", "items": ["Python", "Go"]},
             {"category": "Cloud and DevOps", "items": ["Kubernetes", "Docker"]},
         ],
-        "education": [
-            {
-                "degree": "Preparatory classes",
-                "school": "Example High School",
-                "date": "2017-06",
-            },
-            {
-                "degree": "Engineering degree",
-                "school": "Example School",
-                "location": "Lyon",
-                "date": "2020-09",
-                "details": ["Major in distributed systems."],
-            },
-        ],
-        "certifications": [{"name": "CKAD", "issuer": "CNCF", "date": "2023-05"}],
-        "languages": [
-            {"language": "French", "level": "Native"},
-            {"language": "English", "level": "Fluent", "detail": "TOEIC 950/990"},
-        ],
+        "education": ["prep", "engineer"],
+        "certifications": ["ckad"],
+        "languages": ["French", "English"],
         "interests": ["Climbing"],
     }
 

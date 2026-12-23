@@ -14,8 +14,9 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from jobfinder.config import CompaniesConfig, CvConfig
-from jobfinder.cv.document import CvDocument, extra_sections
+from jobfinder.cv.document import MAX_PAGES, CvDocument
 from jobfinder.cv.output import file_name, output_dir
+from jobfinder.cv.resolve import CvDocumentError, extra_sections, resolve
 from jobfinder.cv.source import load_cv_source
 from jobfinder.errors import JobfinderError
 from jobfinder.job_query import (
@@ -343,12 +344,12 @@ def build_server(
     async def get_cv() -> CvBrief:
         """The user's CV (its entries have an id) and the format of the CVs
         write_cv makes. To write a CV for a job, read the job (get_job) and this,
-        then pick and word what fits the job, stating nothing that the CV does
-        not."""
+        then pick the entries that fit the job by their id and word them, stating
+        nothing that the CV does not."""
         return CvBrief(
             cv=load_cv_source(user_files),
             allowed_sections=cv_config.sections,
-            max_pages=cv_config.max_pages,
+            max_pages=MAX_PAGES,
             language=cv_config.language,
         )
 
@@ -426,14 +427,15 @@ def build_server(
         ] = None,
     ) -> CvFile:
         """Write the user's CV for a job as a PDF: pick from the user's CV
-        (get_cv) what fits the job (get_job) and word it for the job, stating
-        nothing that the CV does not. Give the uid of a stored job, or, for a
-        posting the user gave (not stored: it may not match the search), its
-        company and title. Write only the sections get_cv lists, in its
-        language, and leave out a section the user's CV has nothing for. A CV
-        longer than its max_pages is refused: shorten it and call again. Replaces
-        the PDF written before for the same job, and gives its path, to tell the
-        user."""
+        (get_cv) the entries that fit the job (get_job), by their id, and word
+        them for the job, stating nothing that the CV does not; the dates,
+        employers and degrees are the user's, jobfinder puts them in. Give the
+        uid of a stored job, or, for a posting the user gave (not stored: it may
+        not match the search), its company and title. Write only the sections
+        get_cv lists, in its language, and leave out a section the user's CV has
+        nothing for. A CV is one page: one that does not fit is refused, shorten
+        it and call again. Replaces the PDF written before for the same job, and
+        gives its path, to tell the user."""
         if uid is not None:
             if company is not None or title is not None:
                 raise ToolError("give the uid of a stored job, or a company and title")
@@ -443,21 +445,35 @@ def build_server(
             name = file_name(company, title)
         else:
             raise ToolError("give the uid of a stored job, or a company and title")
-        if extra := extra_sections(cv, cv_config.sections):
+        try:
+            resolved = resolve(load_cv_source(user_files), cv)
+        except CvDocumentError as exc:
+            raise ToolError(str(exc)) from exc
+        if extra := extra_sections(resolved, cv_config.sections):
             raise ToolError(
                 f"sections not in the format, leave them out: {', '.join(extra)}"
             )
-        # imported here: the PDF library is slow to load
-        from jobfinder.cv.pdf import UnsupportedText, render
+        # imported here: Jinja2 and Playwright are slow to load
+        from jobfinder.cv.layout import DENSITIES, render_html
+        from jobfinder.cv.pdf import render_pdf
 
-        try:
-            rendered = render(cv, cv_config.sections, cv_config.language)
-        except UnsupportedText as exc:
-            raise ToolError(str(exc)) from exc
-        if rendered.pages > cv_config.max_pages:
+        # the layout tightens itself before the CV is refused
+        pages = [
+            render_html(
+                resolved,
+                cv_config.sections,
+                cv_config.language,
+                cv_config.layout,
+                density=density,
+            )
+            for density in range(DENSITIES)
+        ]
+        rendered = await render_pdf(pages, MAX_PAGES)
+        if rendered.pages > MAX_PAGES:
             raise ToolError(
-                f"the CV takes {rendered.pages} pages, for {cv_config.max_pages} at "
-                "most: shorten it (fewer bullets, shorter sentences) and call again"
+                f"the CV takes {rendered.pages} pages even at the tightest layout, "
+                f"for {MAX_PAGES} at most: shorten it (fewer bullets, shorter "
+                "sentences, fewer entries) and call again"
             )
         path = output_dir(cv_config.output_dir) / name
         try:

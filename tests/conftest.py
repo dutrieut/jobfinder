@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,26 @@ def builtin_files(request, monkeypatch) -> None:
     check the files shipped with the application instead."""
     if request.node.get_closest_marker("real_defaults") is None:
         monkeypatch.setattr("jobfinder.file_io.DEFAULTS", DEFAULTS_DIR)
+
+
+def _chromium_installed() -> bool:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        return Path(playwright.chromium.executable_path).exists()
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """The tests marked `chromium` need Chromium: skipped when it is missing on
+    a machine, a failure in the CI, which installs it."""
+    chromium = [item for item in items if item.get_closest_marker("chromium")]
+    if not chromium or os.environ.get("CI") or _chromium_installed():
+        return
+    skip = pytest.mark.skip(
+        reason="Chromium is not installed: playwright install chromium"
+    )
+    for item in chromium:
+        item.add_marker(skip)
 
 
 # ---------------------------------------------------------------------
@@ -59,9 +80,9 @@ def valid_config_data():
             "service": {"max_async_requests": 5},
         },
         "cv": {
-            "max_pages": 2,
             "sections": ["summary", "experience", "skills"],
             "language": "en",
+            "layout": "classic",
         },
     }
 

@@ -1,0 +1,140 @@
+{#- One column, in the reading order, with real text only: what an ATS reads. -#}
+{% macro body(entry) %}
+{% if entry.context %}
+<p class="context">{{ entry.context }}</p>
+{% endif %}
+{% if entry.bullets %}
+<ul class="bullets">
+  {% for bullet in entry.bullets %}
+  <li>{{ bullet }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if entry.stack %}
+<p class="stack"><strong>{{ labels.stack }}:</strong> {{ entry.stack|join(" &middot; "|safe) }}</p>
+{% endif %}
+{% endmacro %}
+{% macro head(organization, location, role, dates) %}
+<div class="entry-head">
+  <h3><span class="org">{{ organization }}{% if location %}, {{ location }}{% endif %}</span>{% if role %} <span class="role">&ndash; {{ role }}</span>{% endif %}</h3>
+  {% if dates %}
+  <span class="dates">{{ dates }}</span>
+  {% endif %}
+</div>
+{% endmacro %}
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="{{ cv.header.name }}">
+<title>{{ cv.header.name }} - CV</title>
+<style>
+{{ style }}
+</style>
+</head>
+<body class="density-{{ density }}">
+<header class="identity">
+  <div class="who">
+    <h1>{{ cv.header.name }}</h1>
+    <p class="role">{{ cv.title }}</p>
+  </div>
+  <p class="contact">
+    {% if cv.header.email %}
+    <a href="mailto:{{ cv.header.email }}">{{ cv.header.email }}</a>
+    {% endif %}
+    {% if cv.header.phone %}
+    <span>{{ cv.header.phone }}</span>
+    {% endif %}
+    {% if cv.header.location %}
+    <span>{{ cv.header.location }}</span>
+    {% endif %}
+    {% for link in cv.header.links %}
+    <a href="{{ link|web_target }}">{{ link }}</a>
+    {% endfor %}
+  </p>
+</header>
+{#- The latest degrees, up in the header: the education section keeps the others. -#}
+{% set shown = cv.education[:2] if "education" in sections else [] %}
+{% if shown %}
+<p class="degrees">
+  {% for e in shown %}
+  <span><strong>{{ e.school }}</strong> &middot; {{ e.degree }} &middot; {{ e.date|year }}</span>
+  {% endfor %}
+</p>
+{% endif %}
+<main>
+{% for section in sections if not (section == "education" and not cv.education[2:]) %}
+<section class="{{ section }}">
+  {% if not (loop.first and section == "summary") %}
+  <h2>{{ labels.sections[section] }}</h2>
+  {% endif %}
+  {% if section == "summary" %}
+  <p class="summary">{{ cv.summary }}</p>
+  {% elif section == "experience" %}
+  {% for job in cv.experience %}
+  <article class="entry">
+    {{ head(job.organization, job.location, job.title, job|period) }}
+    {{ body(job) }}
+    {% for mission in job.missions %}
+    <article class="entry mission">
+      {{ head(mission.organization, mission.location, mission.title, mission|period) }}
+      {{ body(mission) }}
+    </article>
+    {% endfor %}
+  </article>
+  {% endfor %}
+  {% elif section == "projects" %}
+  {% for project in cv.projects %}
+  <article class="entry">
+    <div class="entry-head">
+      <h3><span class="org">{{ project.name }}</span>{% if project.url %} <span class="role">&ndash; <a href="{{ project.url|web_target }}">{{ project.url }}</a></span>{% endif %}</h3>
+      {% if project|period %}
+      <span class="dates">{{ project|period }}</span>
+      {% endif %}
+    </div>
+    {{ body(project) }}
+  </article>
+  {% endfor %}
+  {% elif section == "skills" %}
+  <ul class="plain">
+    {% for group in cv.skills %}
+    <li><strong>{{ group.category }}:</strong> {{ group.items|join(", ") }}</li>
+    {% endfor %}
+  </ul>
+  {% elif section == "education" %}
+  {% for entry in cv.education[2:] %}
+  <article class="entry">
+    <div class="entry-head">
+      <h3><span class="org">{{ entry.school }}{% if entry.location %}, {{ entry.location }}{% endif %}</span> <span class="role">&ndash; {{ entry.degree }}</span></h3>
+      <span class="dates">{{ entry.date|month }}</span>
+    </div>
+    {% for detail in entry.details %}
+    <p>{{ detail }}</p>
+    {% endfor %}
+  </article>
+  {% endfor %}
+  {% elif section == "certifications" %}
+  <ul class="bullets">
+    {% for c in cv.certifications %}
+    <li>{{ c.name }}{% if c.issuer %}, {{ c.issuer }}{% endif %}{% if c.date %}, {{ c.date|month }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% elif section == "languages" %}
+  <ul class="plain inline">
+    {% for entry in cv.languages %}
+    <li><strong>{{ entry.language }}:</strong> {{ entry.level }}{% if entry.detail %} ({{ entry.detail }}){% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% elif section == "interests" %}
+  <ul class="plain inline">
+    {% for interest in cv.interests %}
+    <li>{{ interest }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endfor %}
+</main>
+</body>
+</html>

@@ -67,17 +67,17 @@
 # The CVs your agent writes
 # ---------------------------------------------------------------------------
 # Your agent writes a CV for a posting from your cv.yaml, and jobfinder turns it
-# into a PDF: these keys set its format. A CV longer than `max_pages` is
-# refused, and the agent shortens it. `sections` are the ones to write, in
-# their order, among summary, experience, projects, skills, education,
-# certifications, languages and interests. `language` (en or fr) is the one of
-# the titles, the dates and the text. The PDF goes to your Downloads folder,
+# into a PDF of one page, always: these keys set its format. `sections` are the
+# ones to write, in their order, among summary, experience, projects, skills,
+# education, certifications, languages and interests. `language` (en or fr) is
+# the one of the titles, the dates and the text. `layout` is the look of the PDF: a folder
+# of jobfinder/cv/layouts/ (classic). The PDF goes to your Downloads folder,
 # unless `output_dir` names another one.
 #
 # cv:
-#   max_pages: 1
 #   sections: [ summary, experience, skills, education, languages ]
 #   language: fr
+#   layout: classic
 #   output_dir: ~/Documents/CV
 
 # ---------------------------------------------------------------------------

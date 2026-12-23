@@ -53,7 +53,7 @@ jobs:
       matrix:
         os: [ ubuntu-latest, windows-latest ]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@v7
       with:
@@ -66,6 +66,11 @@ jobs:
 
     - name: Install
       run: uv sync --locked
+
+    # The CV tests print PDFs with Chromium: the tests marked `chromium` fail in
+    # the CI if it is missing, instead of being skipped as they are locally.
+    - name: Chromium
+      run: uv run playwright install --with-deps chromium
 
     - name: Tests
       run: uv run pytest

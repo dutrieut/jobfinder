@@ -1,0 +1,272 @@
+/* The classic layout: one page, one column, dense and quiet. Only what a printed
+   page shows, and real text for everything, so that an ATS reads it in order.
+
+   The `density-N` classes of the body are tighter looks for a CV that does not
+   fit its page: the application tries them in turn before it refuses the CV. */
+
+:root {
+  --accent: #1f3a5f;
+  --tint: #edf1f6;
+  --muted: #555;
+  --size: 9pt;
+  --lead: 1.32;
+  --pad-y: 10mm;
+  --pad-x: 12mm;
+  --section-gap: 3.4mm;
+  --entry-gap: 2.2mm;
+}
+
+body.density-1 {
+  --size: 8.6pt;
+  --lead: 1.27;
+  --pad-y: 8mm;
+  --pad-x: 11mm;
+  --section-gap: 2.6mm;
+  --entry-gap: 1.6mm;
+}
+
+body.density-2 {
+  --size: 8.2pt;
+  --lead: 1.22;
+  --pad-y: 6.5mm;
+  --pad-x: 10mm;
+  --section-gap: 2mm;
+  --entry-gap: 1.1mm;
+}
+
+/* the margins are the padding of the body: a CV is a single page */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  width: 210mm;
+  margin: 0 auto;
+  padding: var(--pad-y) var(--pad-x);
+  color: #1b1b1b;
+  background: #fff;
+  font: var(--size) / var(--lead) "Helvetica Neue", Helvetica, Arial,
+    "Liberation Sans", sans-serif;
+  overflow-wrap: anywhere; /* a long word or address never overflows */
+}
+
+@media screen {
+  html {
+    background: #d9dde3;
+  }
+
+  body {
+    min-height: 297mm; /* a page, in a browser */
+    margin: 8mm auto;
+    box-shadow: 0 1mm 4mm rgb(0 0 0 / 25%);
+  }
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---- the header ---------------------------------------------------- */
+
+.identity {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 6mm;
+  padding-bottom: 2.2mm;
+  border-bottom: 0.5mm solid var(--accent);
+}
+
+.identity h1 {
+  font-size: 2.35em;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.identity .role {
+  margin-top: 0.8mm;
+  font-size: 1.3em;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  text-align: right;
+  line-height: 1.4;
+}
+
+.degrees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6mm 6mm;
+  margin-top: 2mm;
+  padding: 1.3mm 2.5mm;
+  background: var(--tint);
+  border-left: 0.9mm solid var(--accent);
+  font-size: 0.98em;
+}
+
+/* ---- the sections -------------------------------------------------- */
+
+section {
+  margin-top: var(--section-gap);
+}
+
+section > h2 {
+  padding-bottom: 0.5mm;
+  border-bottom: 0.25mm solid var(--accent);
+  font-size: 0.95em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  break-after: avoid;
+}
+
+/* the same space under every heading, whatever follows it: the entries bring
+   their own space above, the lists and the summary do not */
+section > h2 {
+  margin-bottom: var(--entry-gap);
+}
+
+section > h2 + :is(.entry, .bullets, .plain, .summary) {
+  margin-top: 0;
+}
+
+.entry {
+  margin-top: var(--entry-gap);
+  break-inside: avoid;
+}
+
+.mission {
+  margin-left: 3.5mm;
+  padding-left: 2.5mm;
+  border-left: 0.3mm solid #c3ccd8;
+}
+
+.entry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4mm;
+  break-after: avoid;
+}
+
+.entry-head h3 {
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.entry-head .org {
+  font-weight: 800;
+}
+
+.entry-head .role {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.dates {
+  flex: none;
+  white-space: nowrap;
+  font-size: 0.95em;
+  color: var(--muted);
+}
+
+.context {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.entry > .bullets {
+  margin-top: 0.4mm;
+}
+
+.bullets {
+  padding-left: 4mm;
+  list-style: disc;
+}
+
+.bullets li {
+  padding-left: 0.5mm;
+}
+
+/* the technologies are what a recruiter looks for: as dark as the text, and a
+   label in the accent colour to find the line */
+.stack {
+  margin-top: 0.6mm;
+  font-size: 0.96em;
+  font-weight: 700; /* the technologies; the label has its own look below */
+}
+
+.stack strong {
+  font-size: 0.9em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.plain {
+  padding: 0;
+  list-style: none;
+}
+
+.plain li + li {
+  margin-top: 0.3mm;
+}
+
+/* languages and interests: a heading and its line side by side */
+section.languages,
+section.interests {
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+  margin-top: calc(var(--section-gap) * 0.7);
+}
+
+section.languages > h2,
+section.interests > h2 {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plain.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4mm;
+}
+
+.plain.inline li + li {
+  margin: 0;
+}
+
+p:empty,
+ul:empty {
+  display: none;
+}

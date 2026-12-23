@@ -156,13 +156,15 @@ class CvBrief(BaseModel):
 
     cv: CvSource = Field(
         description="the user's CV: the facts a CV may state, and nothing else; "
-        "its entries have an id"
+        "write_cv takes its entries by their id"
     )
     allowed_sections: list[CvSection] = Field(
         description="the sections a CV may have, in their order; write one only if "
         "the user's CV has content for it, and never the others"
     )
-    max_pages: int = Field(description="a longer PDF is refused: shorten the CV")
+    max_pages: int = Field(
+        description="the CV is this many pages, no more: a longer one is refused"
+    )
     language: str = Field(description='"en" or "fr": the language to write it in')
 
 

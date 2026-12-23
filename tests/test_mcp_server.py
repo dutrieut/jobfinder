@@ -14,6 +14,7 @@ from jobfinder import LLMServiceConfig
 from jobfinder.cli import build_parser
 from jobfinder.commands import mcp as mcp_command
 from jobfinder.config import build_companies_config, build_config
+from jobfinder.cv.pdf import BrowserError
 from jobfinder.cv.source import build_cv_source
 from jobfinder.mcp import build_server
 from jobfinder.scoring import ScoreService
@@ -21,6 +22,8 @@ from jobfinder.scoring.message_builder import rubric_text
 from jobfinder.scoring.rubric import load_rubric
 from jobfinder.storage import StoreError
 from jobfinder.storage.providers import SqliteStore
+
+chromium = pytest.mark.chromium
 
 LIKED_AT = datetime(2026, 9, 3, tzinfo=UTC)
 # the page of the jobs view: the tests never read the one shipped in the package
@@ -614,7 +617,7 @@ def test_an_invalid_rubric_is_an_error_naming_the_file(
 
 
 def test_get_cv_gives_the_cv_and_the_format_to_write(mcp_store, user_files, cv_file):
-    cv_config = build_config({"cv": {"max_pages": 1, "language": "fr"}}).cv
+    cv_config = build_config({"cv": {"language": "fr"}}).cv
 
     assert result(mcp_store, user_files, "get_cv", cv_config=cv_config) == {
         "cv": build_cv_source(cv_source()).model_dump(mode="json"),
@@ -694,7 +697,14 @@ def write_cv(store, user_files, cv_config, cv=None, uid=PYTHON):
     return call(store, user_files, "write_cv", arguments, cv_config)
 
 
-def test_write_cv_writes_the_pdf_in_the_downloads(mcp_store, user_files, downloads_dir):
+def pdf_text(path) -> str:
+    return "\n".join(page.extract_text() for page in PdfReader(path).pages)
+
+
+@chromium
+def test_write_cv_writes_the_pdf_in_the_downloads(
+    mcp_store, user_files, cv_file, downloads_dir
+):
     answer = write_cv(mcp_store, user_files, cv_format())
 
     assert not answer.is_error, answer.content
@@ -704,7 +714,24 @@ def test_write_cv_writes_the_pdf_in_the_downloads(mcp_store, user_files, downloa
     assert "Alex Martin" in PdfReader(path).pages[0].extract_text()
 
 
-def test_write_cv_writes_in_the_configured_directory(mcp_store, user_files, tmp_path):
+@chromium
+def test_write_cv_takes_the_facts_from_the_users_cv(
+    mcp_store, user_files, cv_file, downloads_dir
+):
+    document = cv_document()
+    document["experience"][0]["bullets"] = ["Wrote the stock service."]
+
+    write_cv(mcp_store, user_files, cv_format(), document)
+
+    text = pdf_text(downloads_dir / "cv-atek-1.pdf")
+    assert "Tailspin Toys, Lyon" in text
+    assert "April 2020 - September 2020" in text
+
+
+@chromium
+def test_write_cv_writes_in_the_configured_directory(
+    mcp_store, user_files, cv_file, tmp_path
+):
     output = tmp_path / "my" / "cvs"
 
     answer = write_cv(mcp_store, user_files, cv_format(output_dir=str(output)))
@@ -713,54 +740,69 @@ def test_write_cv_writes_in_the_configured_directory(mcp_store, user_files, tmp_
     assert (output / "cv-atek-1.pdf").is_file()
 
 
+@chromium
 def test_writing_the_cv_of_a_job_again_replaces_its_pdf(
-    mcp_store, user_files, downloads_dir
+    mcp_store, user_files, cv_file, downloads_dir
 ):
     write_cv(mcp_store, user_files, cv_format())
     cv = cv_document()
-    cv["header"]["title"] = "Platform engineer"
+    cv["title"] = "Platform engineer"
 
     write_cv(mcp_store, user_files, cv_format(), cv)
 
     assert [p.name for p in downloads_dir.iterdir()] == ["cv-atek-1.pdf"]
-    text = PdfReader(downloads_dir / "cv-atek-1.pdf").pages[0].extract_text()
-    assert "PLATFORM ENGINEER" in text
+    assert "Platform engineer" in pdf_text(downloads_dir / "cv-atek-1.pdf")
 
 
-def test_a_cv_longer_than_the_format_is_refused(mcp_store, user_files, downloads_dir):
-    cv = cv_document()
-    cv["experience"][0]["bullets"] = ["Did one more thing, described at length."] * 8
-    cv["experience"] = [
-        dict(cv["experience"][0], start=f"20{n:02}-01", end=f"20{n:02}-06")
-        for n in range(10, 16)
+@chromium
+def test_a_cv_longer_than_the_format_is_refused(
+    mcp_store, user_files, write_user_file, downloads_dir
+):
+    source = cv_source()
+    job = source["experience"][0]
+    job["bullets"] = ["Did one more thing, described at length."] * 5
+    source["experience"] = [
+        dict(job, id=f"job{n}", start=f"20{n:02}-01", end=f"20{n:02}-06")
+        for n in range(10, 20)
     ]
+    write_user_file("cv.yaml", source)
+    cv = cv_document() | {
+        "experience": [
+            {"id": f"job{n}", "bullets": job["bullets"]} for n in range(10, 20)
+        ]
+    }
 
     message = error(
         mcp_store,
         user_files,
         "write_cv",
         {"uid": PYTHON, "cv": cv},
-        cv_format(max_pages=1),
+        cv_format(),
     )
 
-    assert re.search(r"the CV takes \d+ pages, for 1 at most: shorten it", message)
+    assert re.search(
+        r"the CV takes \d+ pages even at the tightest layout, for 1 at most: "
+        "shorten it",
+        message,
+    )
     assert not downloads_dir.exists()
 
 
+@chromium
 def test_a_section_the_cv_has_nothing_for_is_left_out(
-    mcp_store, user_files, downloads_dir
+    mcp_store, user_files, cv_file, downloads_dir
 ):
-    cv = cv_document()
-    del cv["projects"]  # the user's CV tells no project
+    cv = cv_document() | {"projects": []}  # the user's CV tells no project
 
     answer = write_cv(mcp_store, user_files, cv_format(), cv)
 
     assert not answer.is_error, answer.content
-    text = PdfReader(downloads_dir / "cv-atek-1.pdf").pages[0].extract_text()
-    assert "PERSONAL PROJECTS" not in text
+    assert "PERSONAL PROJECTS" not in pdf_text(downloads_dir / "cv-atek-1.pdf").upper()
 
 
-def test_a_section_out_of_the_format_is_refused(mcp_store, user_files, downloads_dir):
+def test_a_section_out_of_the_format_is_refused(
+    mcp_store, user_files, cv_file, downloads_dir
+):
     sections = ["summary", "experience", "skills", "languages"]
 
     message = error(
@@ -778,34 +820,107 @@ def test_a_section_out_of_the_format_is_refused(mcp_store, user_files, downloads
     assert not downloads_dir.exists()
 
 
-def test_an_invalid_cv_is_refused(mcp_store, user_files, downloads_dir):
+def test_an_invalid_cv_is_refused(mcp_store, user_files, cv_file, downloads_dir):
     cv = cv_document()
-    cv["education"][0]["date"] = "2017"
+    cv["experience"][0]["bullets"] = ["word " * 70]
 
     assert write_cv(mcp_store, user_files, cv_format(), cv).is_error
     assert not downloads_dir.exists()
 
 
-def test_a_character_the_pdf_cannot_write_is_an_error(mcp_store, user_files):
+def test_a_fact_the_agent_gives_is_refused(
+    mcp_store, user_files, cv_file, downloads_dir
+):
     cv = cv_document()
-    cv["header"]["name"] = "Łukasz Nowak"
+    cv["experience"][0]["start"] = "2001-01"
+
+    assert write_cv(mcp_store, user_files, cv_format(), cv).is_error
+    assert not downloads_dir.exists()
+
+
+def test_an_entry_the_users_cv_does_not_have_is_refused(
+    mcp_store, user_files, cv_file, downloads_dir
+):
+    cv = cv_document()
+    cv["experience"].append({"id": "initech"})
 
     message = error(
         mcp_store, user_files, "write_cv", {"uid": PYTHON, "cv": cv}, cv_format()
     )
 
-    assert "replace Ł" in message
+    assert "experience 'initech' is not in the user's CV" in message
+    assert not downloads_dir.exists()
 
 
-def test_writing_the_cv_of_an_unknown_uid_is_an_error(mcp_store, user_files):
+def test_write_cv_without_a_cv_yaml_says_how_to_fix_it(mcp_store, user_files):
+    message = error(
+        mcp_store,
+        user_files,
+        "write_cv",
+        {"uid": PYTHON, "cv": cv_document()},
+        cv_format(),
+    )
+
+    assert "CV not found" in message
+
+
+def test_an_unknown_layout_is_an_error(mcp_store, user_files, cv_file, downloads_dir):
+    message = error(
+        mcp_store,
+        user_files,
+        "write_cv",
+        {"uid": PYTHON, "cv": cv_document()},
+        cv_format(layout="fancy"),
+    )
+
+    assert "cv.layout 'fancy' does not exist" in message
+    assert not downloads_dir.exists()
+
+
+def test_a_missing_chromium_is_an_error_saying_how_to_install_it(
+    mcp_store, user_files, cv_file, downloads_dir, monkeypatch
+):
+    async def no_chromium(html, max_pages):
+        raise BrowserError("Chromium is not installed: run `playwright install`")
+
+    monkeypatch.setattr("jobfinder.cv.pdf.render_pdf", no_chromium)
+
+    message = error(
+        mcp_store,
+        user_files,
+        "write_cv",
+        {"uid": PYTHON, "cv": cv_document()},
+        cv_format(),
+    )
+
+    assert "Chromium is not installed" in message
+    assert not downloads_dir.exists()
+
+
+@chromium
+def test_a_character_beyond_western_europe_is_written(
+    mcp_store, user_files, write_user_file, downloads_dir
+):
+    source = cv_source()
+    source["header"]["name"] = "Łukasz Nowak"
+    write_user_file("cv.yaml", source)
+
+    answer = write_cv(mcp_store, user_files, cv_format())
+
+    assert not answer.is_error, answer.content
+    assert "Łukasz Nowak" in pdf_text(downloads_dir / "cv-atek-1.pdf")
+
+
+def test_writing_the_cv_of_an_unknown_uid_is_an_error(mcp_store, user_files, cv_file):
     answer = write_cv(mcp_store, user_files, cv_format(), uid="greenhouse:atek:404")
 
     assert answer.is_error
     assert "greenhouse:atek:404" in answer.content[0].text
 
 
+@chromium
 def test_write_cv_for_a_posting_that_is_not_stored(
-    mcp_store, user_files, downloads_dir
+    mcp_store, user_files, cv_file, downloads_dir
 ):
     arguments = {"cv": cv_document(), "company": "ClickHouse", "title": "Support Eng"}
 
@@ -816,7 +931,7 @@ def test_write_cv_for_a_posting_that_is_not_stored(
 
 
 def test_write_cv_needs_a_uid_or_a_company_and_a_title(
-    mcp_store, user_files, downloads_dir
+    mcp_store, user_files, cv_file, downloads_dir
 ):
     for extra in ({}, {"company": "Acme"}, {"uid": PYTHON, "company": "Acme"}):
         arguments = {"cv": cv_document(), **extra}
@@ -826,8 +941,9 @@ def test_write_cv_needs_a_uid_or_a_company_and_a_title(
     assert not downloads_dir.exists()
 
 
+@chromium
 def test_a_directory_that_cannot_be_written_is_an_error(
-    mcp_store, user_files, tmp_path
+    mcp_store, user_files, cv_file, tmp_path
 ):
     not_a_directory = tmp_path / "file"
     not_a_directory.write_text("", encoding="utf-8")

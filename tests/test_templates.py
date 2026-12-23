@@ -51,7 +51,6 @@ def test_the_config_examples_are_valid_settings(
     assert config.llm.service.max_async_requests == 2
     assert config.http.timeout_s == 40
     assert config.http.retry.number == 5  # what the example does not name is kept
-    assert config.cv.max_pages == 1
     assert config.cv.sections == [
         "summary",
         "experience",
@@ -59,8 +58,9 @@ def test_the_config_examples_are_valid_settings(
         "education",
         "languages",
     ]
-    assert (config.cv.language, config.cv.output_dir) == (
+    assert (config.cv.language, config.cv.layout, config.cv.output_dir) == (
         "fr",
+        "classic",
         Path("~/Documents/CV"),
     )
 

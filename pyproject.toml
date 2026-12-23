@@ -16,7 +16,6 @@ classifiers = [
 ]
 dependencies = [
     "beautifulsoup4>=4.12",
-    "fpdf2>=2.9.0",
     "httpx>=0.28.1",
     "httpx-retries>=0.6.0",
     "jinja2>=3.1.6",
@@ -71,6 +70,7 @@ testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 markers = [
     "real_defaults: read the built-in files shipped with the application, not the tests' description of them",
+    "chromium: print a PDF with Chromium (`playwright install chromium`); skipped when it is not installed, except in the CI",
 ]
 
 [tool.ruff]
